@@ -2,6 +2,7 @@
 
 import RootDialog from "@/components/reusable/RootDialog";
 import { useGetSinglePublicationQuery } from "@/feature/slice/jobs/publicationSlice";
+import { sanitizeHtml } from "@/lib/utils";
 import { PdfIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
 import { Download, Eye, ThumbsUp, X } from "lucide-react";
@@ -170,7 +171,9 @@ export default function PublicationViewModal({
                   {isHtml ? (
                     <div
                       className="prose prose-sm max-w-none text-descriptionColor leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: rawAbstract }}
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(rawAbstract),
+                      }}
                     />
                   ) : (
                     <p className="whitespace-pre-line">{rawAbstract}</p>

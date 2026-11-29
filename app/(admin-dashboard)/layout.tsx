@@ -26,22 +26,27 @@ export default function DashboardLayout({
 
     try {
       const parts = token.split(".");
-      if (parts.length === 3) {
-        const payload = JSON.parse(
-          atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))
-        );
-        if (payload?.exp && payload.exp * 1000 <= Date.now()) {
-          Cookies.remove("accessToken");
-          router.push("/admin/login?expired=1");
-          return;
-        }
-        if (payload?.role && payload.role !== "admin") {
-          router.push("/mu/home");
-          return;
-        }
+      if (parts.length !== 3) {
+        router.replace("/admin/login");
+        return;
+      }
+
+      const payload = JSON.parse(
+        atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))
+      );
+      if (payload?.exp && payload.exp * 1000 <= Date.now()) {
+        Cookies.remove("accessToken");
+        router.replace("/admin/login?expired=1");
+        return;
+      }
+      if (payload?.role !== "admin" && payload?.role !== "super-admin") {
+        router.replace("/mu/home");
+        return;
       }
     } catch {
-      // fallback
+      Cookies.remove("accessToken");
+      router.replace("/admin/login");
+      return;
     }
 
     setChecked(true);

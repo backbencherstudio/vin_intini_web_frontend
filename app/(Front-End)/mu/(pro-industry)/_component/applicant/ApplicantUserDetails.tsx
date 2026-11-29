@@ -2,6 +2,7 @@
 
 import { useGetJobApplicantsQuery } from "@/feature/slice/jobs/jobSlice";
 import { JobApplicationDetailsType } from "@/lib/type";
+import { sanitizeHtml } from "@/lib/utils";
 import pdfImg from "@/public/icon/image 1.png";
 import { LeftAngleIcon } from "@/public/svgIcons/Icons";
 import { Download, Globe } from "lucide-react";
@@ -87,7 +88,7 @@ function ApplicantUserDetails({
                 <p
                   dangerouslySetInnerHTML={{
                     __html:
-                      applicant?.about_yourself ||
+                      sanitizeHtml(applicant?.about_yourself) ||
                       "No candidate description provided.",
                   }}
                   className="text-xs md:text-sm text-descriptionColor leading-relaxed whitespace-pre-line"
@@ -101,7 +102,7 @@ function ApplicantUserDetails({
                   <p
                     dangerouslySetInnerHTML={{
                       __html:
-                        applicant?.cover_letter ||
+                        sanitizeHtml(applicant?.cover_letter) ||
                         "No candidate description provided.",
                     }}
                     className="whitespace-pre-line leading-relaxed"

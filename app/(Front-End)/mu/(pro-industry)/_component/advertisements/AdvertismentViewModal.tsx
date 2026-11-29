@@ -7,6 +7,7 @@ import {
   useGetAdvertisemetEditeQuery,
 } from "@/feature/slice/jobs/advertisementSlice";
 import { useLikebyIndustryProductMutation } from "@/feature/slice/jobs/industrySlice";
+import { sanitizeHtml } from "@/lib/utils";
 import dayjs from "dayjs";
 import {
   Building2,
@@ -532,7 +533,9 @@ export default function AdvertismentViewModal({
                           ? "line-clamp-4 overflow-hidden"
                           : ""
                       }`}
-                      dangerouslySetInnerHTML={{ __html: ad.description }}
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(ad.description),
+                      }}
                     />
                     {isLongDescription && (
                       <button

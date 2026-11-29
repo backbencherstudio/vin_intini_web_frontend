@@ -284,13 +284,54 @@ export function htmlToPlainText(html: string): string {
 }
 
 /**
+ * Sanitizes untrusted HTML strings before rendering via dangerouslySetInnerHTML.
+ * Loops dangerous tag removal so nested tags (e.g. <<script>script>) cannot reconstruct.
+ */
+export function sanitizeHtml(html?: string | null): string {
+  if (!html) return "";
+
+  let cleaned = html;
+  let prev: string;
+  const blockedTags =
+    "script|style|iframe|object|embed|svg|math|form|input|button|textarea|select|meta|link|base|noscript|template";
+  const pairedTagRegex = new RegExp(
+    `<(${blockedTags})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`,
+    "gi",
+  );
+  const openOrSelfClosingRegex = new RegExp(
+    `<\\/?(${blockedTags})\\b[^>]*\\/?>`,
+    "gi",
+  );
+
+  do {
+    prev = cleaned;
+    cleaned = cleaned
+      .replace(pairedTagRegex, "")
+      .replace(openOrSelfClosingRegex, "");
+  } while (cleaned !== prev);
+
+  return cleaned
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(srcdoc|formaction)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(
+      /\s(href|src|action|poster|xlink:href)\s*=\s*(?:"[\s\x00-\x1F]*(?:javascript|vbscript|data):[^"]*"|'[\s\x00-\x1F]*(?:javascript|vbscript|data):[^']*'|[\s\x00-\x1F]*(?:javascript|vbscript|data):[^\s>]+)/gi,
+      ' $1="#"',
+    )
+    .replace(
+      /\sstyle\s*=\s*(?:"[^"]*(?:expression|url\s*\(|-moz-binding|behavior\s*:)[^"]*"|'[^']*(?:expression|url\s*\(|-moz-binding|behavior\s*:)[^']*')/gi,
+      "",
+    )
+    .trim();
+}
+
+/**
  * Formats post content for display in dangerouslySetInnerHTML.
  * If content is plain text, converts newlines to HTML paragraphs.
  */
 export function formatContentForDisplay(content?: string): string {
   if (!content) return "";
   if (/<[a-z][\s\S]*>/i.test(content)) {
-    return content;
+    return sanitizeHtml(content);
   }
   return textToHtml(content);
 }

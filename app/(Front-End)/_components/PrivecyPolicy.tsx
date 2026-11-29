@@ -1,6 +1,7 @@
 "use client";
 import TermsSkeletonLoader from "@/components/reusable/All Skleton/TermsSkeletonLoader";
 import { useGetPrivecyPolicyQuery } from "@/feature/slice/aboutUs/aboutUs";
+import { sanitizeHtml } from "@/lib/utils";
 
 export default function PrivecyPolicy() {
   const { data, isLoading, isError, error } = useGetPrivecyPolicyQuery({});
@@ -24,7 +25,9 @@ export default function PrivecyPolicy() {
         </div>
         {/* Render the HTML content safely */}
         <div className="p-4 md:p-6 lg:p-8 ">
-          <div dangerouslySetInnerHTML={{ __html: policy?.content || "" }} />
+          <div
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(policy?.content) }}
+          />
         </div>
       </div>
     </div>

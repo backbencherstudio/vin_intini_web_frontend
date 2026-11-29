@@ -1,7 +1,7 @@
 "use client";
 
 import { useLikeSinglePublicationMutation } from "@/feature/slice/jobs/publicationSlice";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeHtml } from "@/lib/utils";
 import { LikeIcon, OpenEyeIcon, PdfIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
 import { Download } from "lucide-react";
@@ -146,7 +146,7 @@ export default function PublicationsDetails({
                 "prose prose-sm max-w-none text-descriptionColor leading-relaxed text-xs sm:text-sm",
                 !isExpanded && isLongAbstract && "line-clamp-6",
               )}
-              dangerouslySetInnerHTML={{ __html: rawAbstract }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(rawAbstract) }}
             />
             {isLongAbstract && (
               <button
