@@ -53,10 +53,10 @@ function ProfileUpdateForm({
   const { control, register, handleSubmit, watch, reset } =
     useForm<ProfileFormValues>({
       defaultValues: {
-        firstName: profileData?.first_name || "Vin",
-        lastName: profileData?.last_name || "Intini",
-        title: profileData?.title || "CEO at MindUnite",
-        location: profileData?.country || "United States",
+        firstName: profileData?.first_name || "",
+        lastName: profileData?.last_name || "",
+        title: profileData?.title || "",
+        location: profileData?.country || "",
         current_position_id: profileData?.current_position?.id || "",
         current_institute_id: profileData?.current_institute?.id || "",
         skills: normalizeSkillsList(profileData?.skills) || [],

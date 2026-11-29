@@ -265,7 +265,11 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
               {displayName}
             </h4>
             <p className="text-grayColor1 text-sm">
-              {profileData?.title || "Software Engineer at Betopia Group"}
+              {profileData?.title ||
+                (Array.isArray(profileData?.profession) &&
+                profileData.profession.length > 0
+                  ? profileData.profession.join(", ")
+                  : "")}
             </p>
             <p className="text-grayColor1 text-sm">
               {profileData?.country || ""}
@@ -287,7 +291,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
                 <p>
                   {profileData?.current_position?.company_name ||
                     profileData?.current_position?.name ||
-                    "Software Engineer at Betopia Group"}
+                    ""}
                 </p>
               ) : (
                 <button

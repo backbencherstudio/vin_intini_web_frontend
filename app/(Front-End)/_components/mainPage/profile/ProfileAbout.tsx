@@ -28,6 +28,10 @@ function ProfileAbout({ userId }: { userId?: string }) {
       </div>
     );
   }
+  const interests: string[] = Array.isArray(data?.data?.interests)
+    ? data.data.interests.filter(Boolean)
+    : [];
+
   return (
     <div className="pb-4 border-b border-borderColor">
       <div className="flex justify-between items-center mb-4">
@@ -49,6 +53,24 @@ function ProfileAbout({ userId }: { userId?: string }) {
           "No about information available."}
       </p>
 
+      {interests.length > 0 && (
+        <div className="mt-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-descriptionColor/80">
+            Fields of Interest
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {interests.map((interest) => (
+              <span
+                key={interest}
+                className="rounded-full border border-borderColor bg-[#F9FAFB] px-3 py-1 text-xs font-medium text-headerColor"
+              >
+                {interest}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {isNotify && (
         <ProfileAboutUpdateForm
           open={isNotify}
@@ -56,7 +78,7 @@ function ProfileAbout({ userId }: { userId?: string }) {
           initialAbout={
             data?.data?.about ||
             data?.user?.profile?.about ||
-            "No about information available."
+            ""
           }
         />
       )}
