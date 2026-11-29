@@ -105,9 +105,191 @@ function clearAuthCookie(response: NextResponse) {
   return response;
 }
 
+function isSameApiHost(apiBaseUrl: string, requestHost: string): boolean {
+  try {
+    return new URL(apiBaseUrl).host === requestHost;
+  } catch {
+    return false;
+  }
+}
+
+function isPrefetchRequest(request: NextRequest): boolean {
+  const secPurpose = (request.headers.get("sec-purpose") || "").toLowerCase();
+  return (
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch" ||
+    secPurpose.includes("prefetch")
+  );
+}
+
+function buildUpdatedCookieHeader(
+  rawCookieHeader: string | null,
+  updates: Record<string, string>,
+): string {
+  const cookieMap = new Map<string, string>();
+  if (rawCookieHeader) {
+    for (const part of rawCookieHeader.split(";")) {
+      const idx = part.indexOf("=");
+      if (idx > 0) {
+        const name = part.slice(0, idx).trim();
+        const val = part.slice(idx + 1).trim();
+        if (name) cookieMap.set(name, val);
+      }
+    }
+  }
+  for (const [key, val] of Object.entries(updates)) {
+    cookieMap.set(key, val);
+  }
+  return Array.from(cookieMap.entries())
+    .map(([k, v]) => `${k}=${v}`)
+    .join("; ");
+}
+
+interface RefreshAttemptResult {
+  ok: boolean;
+  newToken: string | null;
+  shouldClearAuth: boolean;
+  setCookies: string[];
+}
+
+const REFRESH_CACHE_TTL_MS = 15_000;
+const MAX_RECENT_REFRESHES = 200;
+const inflightRefreshes = new Map<string, Promise<RefreshAttemptResult>>();
+const recentRefreshes = new Map<
+  string,
+  { result: RefreshAttemptResult; expiresAt: number }
+>();
+
+function pruneRecentRefreshes(now: number) {
+  for (const [k, entry] of recentRefreshes.entries()) {
+    if (entry.expiresAt <= now) {
+      recentRefreshes.delete(k);
+    }
+  }
+  while (recentRefreshes.size > MAX_RECENT_REFRESHES) {
+    const oldestKey = recentRefreshes.keys().next().value;
+    if (!oldestKey) break;
+    recentRefreshes.delete(oldestKey);
+  }
+}
+
+async function performDeduplicatedRefresh(params: {
+  cacheKey: string;
+  currentToken: string | null;
+  cookieHeader: string | null;
+  isSameOriginApi: boolean;
+  clientIp: string | null;
+  clientUserAgent: string | null;
+}): Promise<RefreshAttemptResult> {
+  const now = Date.now();
+  pruneRecentRefreshes(now);
+
+  const cached = recentRefreshes.get(params.cacheKey);
+  if (cached && cached.expiresAt > now) {
+    return cached.result;
+  }
+
+  const existingInflight = inflightRefreshes.get(params.cacheKey);
+  if (existingInflight) {
+    return existingInflight;
+  }
+
+  const refreshPromise = (async (): Promise<RefreshAttemptResult> => {
+    try {
+      const refreshHeaders: Record<string, string> = {
+        Accept: "application/json",
+      };
+      if (params.currentToken) {
+        refreshHeaders.Authorization = `Bearer ${params.currentToken}`;
+      }
+      // Only forward Cookie header when API shares the exact same host as Next.js;
+      // across subdomains/origins, mu_refresh_token belongs strictly to the API host.
+      if (params.isSameOriginApi && params.cookieHeader) {
+        refreshHeaders.Cookie = params.cookieHeader;
+      }
+      if (params.clientIp) {
+        refreshHeaders["X-Forwarded-For"] = params.clientIp;
+      }
+      if (params.clientUserAgent) {
+        refreshHeaders["User-Agent"] = params.clientUserAgent;
+      }
+
+      const refreshRes = await fetch(`${API_BASE_URL}/refresh`, {
+        method: "POST",
+        headers: refreshHeaders,
+        cache: "no-store",
+      });
+
+      const getSetCookie = (
+        refreshRes.headers as Headers & { getSetCookie?: () => string[] }
+      ).getSetCookie;
+      const setCookies =
+        params.isSameOriginApi && typeof getSetCookie === "function"
+          ? getSetCookie.call(refreshRes.headers)
+          : [];
+
+      if (refreshRes.ok) {
+        const refreshData = await refreshRes.json();
+        const newToken =
+          refreshData?.token || refreshData?.data?.token || null;
+        const result: RefreshAttemptResult = {
+          ok: Boolean(newToken),
+          newToken: typeof newToken === "string" ? newToken : null,
+          shouldClearAuth: false,
+          setCookies,
+        };
+        recentRefreshes.set(params.cacheKey, {
+          result,
+          expiresAt: Date.now() + REFRESH_CACHE_TTL_MS,
+        });
+        return result;
+      }
+
+      const shouldClearAuth =
+        refreshRes.status === 401 || refreshRes.status === 403;
+      const failResult: RefreshAttemptResult = {
+        ok: false,
+        newToken: null,
+        shouldClearAuth,
+        setCookies,
+      };
+      if (shouldClearAuth) {
+        recentRefreshes.set(params.cacheKey, {
+          result: failResult,
+          expiresAt: Date.now() + REFRESH_CACHE_TTL_MS,
+        });
+      }
+      return failResult;
+    } catch {
+      return {
+        ok: false,
+        newToken: null,
+        shouldClearAuth: false,
+        setCookies: [],
+      };
+    } finally {
+      inflightRefreshes.delete(params.cacheKey);
+    }
+  })();
+
+  inflightRefreshes.set(params.cacheKey, refreshPromise);
+  return refreshPromise;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isHttps = request.nextUrl.protocol === "https:";
+  const forwardedProto = (request.headers.get("x-forwarded-proto") || "").toLowerCase();
+  const isHttps =
+    request.nextUrl.protocol === "https:" || forwardedProto.includes("https");
+  const requestHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    request.nextUrl.host
+  )
+    .split(",")[0]
+    .trim();
+  const isSameOriginApi = isSameApiHost(API_BASE_URL, requestHost);
+  const isPrefetch = isPrefetchRequest(request);
 
   // Static files and internal routes bypass
   if (
@@ -141,46 +323,50 @@ export async function middleware(request: NextRequest) {
   let payload = currentToken ? parseJwtPayload(currentToken) : null;
   let expired = isTokenExpired(payload);
   let refreshedSetCookies: string[] = [];
+  let shouldClearAuth = false;
 
-  // 2. Silent Refresh: If token expired (or missing accessToken while HttpOnly refresh cookie exists), attempt server refresh
-  const hasRefreshCookie = Boolean(request.cookies.get("mu_refresh_token")?.value);
-  if ((currentToken && expired) || (!currentToken && hasRefreshCookie)) {
-    try {
-      const refreshHeaders: Record<string, string> = {
-        Accept: "application/json",
-      };
-      if (currentToken) {
-        refreshHeaders.Authorization = `Bearer ${currentToken}`;
-      }
-      const cookieHeader = request.headers.get("cookie");
-      if (cookieHeader) {
-        refreshHeaders.Cookie = cookieHeader;
-      }
+  // Never mutate or rotate auth tokens during speculative background link prefetches.
+  if (isPrefetch && (!currentToken || !payload || expired)) {
+    return new NextResponse(null, { status: 204 });
+  }
 
-      const refreshRes = await fetch(`${API_BASE_URL}/refresh`, {
-        method: "POST",
-        headers: refreshHeaders,
-      });
+  // 2. Silent Refresh: Only trigger on actual navigations, deduplicated per token/session.
+  // Across separate API/frontend hosts, only refresh using an expired Bearer token (never stale frontend cookies).
+  const refreshCookieVal = request.cookies.get("mu_refresh_token")?.value;
+  const hasRefreshCookie = Boolean(refreshCookieVal);
+  const shouldAttemptRefresh =
+    Boolean(currentToken && expired) ||
+    Boolean(isSameOriginApi && !currentToken && hasRefreshCookie);
 
-      if (refreshRes.ok) {
-        const getSetCookie = (
-          refreshRes.headers as Headers & { getSetCookie?: () => string[] }
-        ).getSetCookie;
-        if (typeof getSetCookie === "function") {
-          refreshedSetCookies = getSetCookie.call(refreshRes.headers);
-        }
+  if (shouldAttemptRefresh) {
+    const cacheKey = isSameOriginApi
+      ? `same:${refreshCookieVal || ""}:${currentToken || ""}`
+      : `bearer:${currentToken || ""}`;
 
-        const refreshData = await refreshRes.json();
-        const newToken = refreshData?.token || refreshData?.data?.token;
-        if (newToken) {
-          currentToken = newToken;
-          tokenFromQuery = newToken;
-          payload = parseJwtPayload(newToken);
-          expired = false;
-        }
-      }
-    } catch {
-      // Network error or backend down
+    const refreshResult = await performDeduplicatedRefresh({
+      cacheKey,
+      currentToken,
+      cookieHeader: request.headers.get("cookie"),
+      isSameOriginApi,
+      clientIp:
+        request.headers.get("cf-connecting-ip") ||
+        request.headers.get("x-forwarded-for") ||
+        request.headers.get("x-real-ip"),
+      clientUserAgent: request.headers.get("user-agent"),
+    });
+
+    refreshedSetCookies = refreshResult.setCookies;
+
+    if (refreshResult.ok && refreshResult.newToken) {
+      currentToken = refreshResult.newToken;
+      tokenFromQuery = refreshResult.newToken;
+      payload = parseJwtPayload(refreshResult.newToken);
+      expired = false;
+    } else if (refreshResult.shouldClearAuth) {
+      currentToken = null;
+      payload = null;
+      expired = false;
+      shouldClearAuth = true;
     }
   }
 
@@ -188,17 +374,35 @@ export async function middleware(request: NextRequest) {
   const userRole = isValidToken ? payload?.role || "user" : null;
   const isAdmin = userRole === "admin" || userRole === "super-admin";
 
-  // Header propagation for downstream components
+  // Header propagation for downstream Server Components
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-current-path", pathname);
   const segments = pathname.split("/").filter(Boolean);
   const lastParam = segments.length > 0 ? segments[segments.length - 1] : "";
   requestHeaders.set("x-current-params", lastParam);
+  if (tokenFromQuery && currentToken) {
+    requestHeaders.set(
+      "cookie",
+      buildUpdatedCookieHeader(request.headers.get("cookie"), {
+        accessToken: currentToken,
+        accessTokenIssuedAt: Date.now().toString(),
+      }),
+    );
+  }
 
   const attachCookiesToResponse = (response: NextResponse) => {
-    if (tokenFromQuery && currentToken) {
+    if (shouldClearAuth) {
+      response = clearAuthCookie(response);
+    } else if (tokenFromQuery && currentToken) {
       response = setAuthCookie(response, currentToken, isHttps);
     }
+
+    if (!isSameOriginApi && hasRefreshCookie) {
+      // Clean up any legacy host-only mu_refresh_token copied onto the frontend origin
+      // so stale cookies cannot persist across logins or domain/server migrations.
+      response.cookies.delete("mu_refresh_token");
+    }
+
     for (const sc of refreshedSetCookies) {
       response.headers.append("set-cookie", sc);
     }
@@ -221,6 +425,9 @@ export async function middleware(request: NextRequest) {
     return attachCookiesToResponse(response);
   };
 
+  const createRedirect = (target: URL) =>
+    attachCookiesToResponse(NextResponse.redirect(target));
+
   const isPublicPath = PUBLIC_PATHS.some((path) =>
     path === "/"
       ? pathname === "/"
@@ -233,13 +440,13 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/") {
     if (isValidToken && currentToken) {
       if (isAdmin) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+        return createRedirect(new URL("/dashboard", request.url));
       }
       const status = await resolveOnboardingStatus(currentToken);
       if (!status.valid) {
         return clearAuthCookie(createNextResponse());
       }
-      return NextResponse.redirect(
+      return createRedirect(
         new URL(
           status.isOnboarded === false ? "/onboarding" : "/mu/home",
           request.url,
@@ -254,11 +461,11 @@ export async function middleware(request: NextRequest) {
   // -------------------------------------------------------------
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
     if (!isValidToken) {
-      return NextResponse.redirect(new URL("/admin/login", request.url));
+      return createRedirect(new URL("/admin/login", request.url));
     }
 
     if (!isAdmin) {
-      return NextResponse.redirect(new URL("/mu/home", request.url));
+      return createRedirect(new URL("/mu/home", request.url));
     }
 
     return createNextResponse();
@@ -269,7 +476,7 @@ export async function middleware(request: NextRequest) {
   // -------------------------------------------------------------
   if (pathname === "/admin/login") {
     if (isValidToken && isAdmin) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      return createRedirect(new URL("/dashboard", request.url));
     }
     return createNextResponse();
   }
@@ -280,13 +487,13 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/login" || pathname === "/sign-up") {
     if (isValidToken && currentToken) {
       if (isAdmin) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+        return createRedirect(new URL("/dashboard", request.url));
       }
       const status = await resolveOnboardingStatus(currentToken);
       if (!status.valid) {
         return clearAuthCookie(createNextResponse());
       }
-      return NextResponse.redirect(
+      return createRedirect(
         new URL(
           status.isOnboarded === false ? "/onboarding" : "/mu/home",
           request.url,
@@ -301,24 +508,20 @@ export async function middleware(request: NextRequest) {
   // -------------------------------------------------------------
   if (pathname === "/mu" || pathname.startsWith("/mu/")) {
     if (!isValidToken || !currentToken) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return clearAuthCookie(createRedirect(new URL("/login", request.url)));
     }
 
     if (isAdmin) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      return createRedirect(new URL("/dashboard", request.url));
     }
 
     const status = await resolveOnboardingStatus(currentToken);
     if (!status.valid) {
-      return clearAuthCookie(
-        NextResponse.redirect(new URL("/login", request.url)),
-      );
+      return clearAuthCookie(createRedirect(new URL("/login", request.url)));
     }
 
     if (status.isOnboarded === false) {
-      return attachCookiesToResponse(
-        NextResponse.redirect(new URL("/onboarding", request.url)),
-      );
+      return createRedirect(new URL("/onboarding", request.url));
     }
 
     return createNextResponse();
@@ -329,24 +532,20 @@ export async function middleware(request: NextRequest) {
   // -------------------------------------------------------------
   if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) {
     if (!isValidToken || !currentToken) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return clearAuthCookie(createRedirect(new URL("/login", request.url)));
     }
 
     if (isAdmin) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      return createRedirect(new URL("/dashboard", request.url));
     }
 
     const status = await resolveOnboardingStatus(currentToken);
     if (!status.valid) {
-      return clearAuthCookie(
-        NextResponse.redirect(new URL("/login", request.url)),
-      );
+      return clearAuthCookie(createRedirect(new URL("/login", request.url)));
     }
 
     if (status.isOnboarded === true) {
-      return attachCookiesToResponse(
-        NextResponse.redirect(new URL("/mu/home", request.url)),
-      );
+      return createRedirect(new URL("/mu/home", request.url));
     }
 
     return createNextResponse();
@@ -357,20 +556,16 @@ export async function middleware(request: NextRequest) {
   // -------------------------------------------------------------
   if (!isPublicPath) {
     if (!isValidToken || !currentToken) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return clearAuthCookie(createRedirect(new URL("/login", request.url)));
     }
 
     if (!isAdmin) {
       const status = await resolveOnboardingStatus(currentToken);
       if (!status.valid) {
-        return clearAuthCookie(
-          NextResponse.redirect(new URL("/login", request.url)),
-        );
+        return clearAuthCookie(createRedirect(new URL("/login", request.url)));
       }
       if (status.isOnboarded === false) {
-        return attachCookiesToResponse(
-          NextResponse.redirect(new URL("/onboarding", request.url)),
-        );
+        return createRedirect(new URL("/onboarding", request.url));
       }
     }
   }

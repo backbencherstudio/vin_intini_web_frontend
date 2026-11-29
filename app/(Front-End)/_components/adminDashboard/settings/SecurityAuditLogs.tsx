@@ -85,12 +85,14 @@ function formatEventDetails(item: AuditItem): {
     recovery_email_verified: "Recovery email verified",
     account_delete_requested: "Account deletion requested",
     account_restored: "Account reactivated",
-    refresh_token_reuse_detected: "Refresh token reuse detected & blocked",
+    refresh_token_reuse_detected: "Expired session signed out for safety",
   };
 
   let summary: string | null = null;
   if (typeof meta.device === "string" && meta.device) {
     summary = meta.device;
+  } else if (item.event === "refresh_token_reuse_detected") {
+    summary = "An older session token was automatically closed to protect your account";
   } else if (typeof meta.deleted_count === "number") {
     summary = `${meta.deleted_count} record(s) removed`;
   } else if (typeof meta.count === "number") {
@@ -167,7 +169,7 @@ const SEVERITY_STYLES: Record<
     borderHover: "hover:border-amber-300/80",
   },
   critical: {
-    badgeLabel: "Critical",
+    badgeLabel: "Security Alert",
     badgeClass: "border-red-300 bg-red-50 text-red-700",
     iconBg: "bg-red-50 ring-1 ring-red-200",
     iconColor: "text-red-600",

@@ -28,36 +28,56 @@ let refreshPromise: Promise<string | null> | null = null;
 
 const AUTH_EXEMPT_ENDPOINTS = ["/login", "/admin/login", "/register", "/sign-up", "/refresh", "/logout"];
 
+async function runTokenRefresh(tokenBeforeLock: string | null): Promise<string | null> {
+  // Another browser tab may have already rotated the token while we waited for the lock.
+  const latestToken = await getToken();
+  if (latestToken && tokenBeforeLock && latestToken !== tokenBeforeLock) {
+    return latestToken;
+  }
+
+  const activeToken = latestToken || tokenBeforeLock;
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  if (activeToken) {
+    headers.Authorization = `Bearer ${activeToken}`;
+  }
+
+  const refreshRes = await fetch(`${API_BASE_URL}/refresh`, {
+    method: "POST",
+    credentials: "include",
+    headers,
+  });
+
+  if (!refreshRes.ok) {
+    return null;
+  }
+
+  const refreshData = await refreshRes.json();
+  const newToken = refreshData?.token || refreshData?.data?.token;
+  if (typeof newToken === "string" && newToken.length > 0) {
+    await setToken(newToken);
+    return newToken;
+  }
+
+  return null;
+}
+
 async function refreshAccessTokenOnce(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const currentToken = await getToken();
-        const headers: Record<string, string> = {
-          Accept: "application/json",
-        };
-        if (currentToken) {
-          headers.Authorization = `Bearer ${currentToken}`;
+        const tokenBeforeLock = await getToken();
+        const locks =
+          typeof navigator !== "undefined" ? navigator.locks : undefined;
+
+        if (locks && typeof locks.request === "function") {
+          return await locks.request("mu_auth_refresh", () =>
+            runTokenRefresh(tokenBeforeLock),
+          );
         }
 
-        const refreshRes = await fetch(`${API_BASE_URL}/refresh`, {
-          method: "POST",
-          credentials: "include",
-          headers,
-        });
-
-        if (!refreshRes.ok) {
-          return null;
-        }
-
-        const refreshData = await refreshRes.json();
-        const newToken = refreshData?.token || refreshData?.data?.token;
-        if (typeof newToken === "string" && newToken.length > 0) {
-          await setToken(newToken);
-          return newToken;
-        }
-
-        return null;
+        return await runTokenRefresh(tokenBeforeLock);
       } catch {
         return null;
       } finally {
