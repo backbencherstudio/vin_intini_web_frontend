@@ -4,26 +4,56 @@ import ReusableInput from "@/components/reusable/InputFiled/ReusableInput";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useRegistrationMutation } from "@/feature/slice/auth/authSlice";
 import { OpenEyeIcon } from "@/public/svgIcons/Icons";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "react-hot-toast";
 import { FiEyeOff } from "react-icons/fi";
 import SocialShare from "./SociaShare";
+
 interface RegFromData {
   email: string;
   password: string;
   terms: boolean;
 }
+
+interface RegistrationErrorPayload {
+  data?: {
+    message?: string;
+    errors?: Record<string, string[]>;
+  };
+}
+
+function getPasswordChecks(password: string) {
+  return [
+    {
+      id: "length",
+      label: "At least 8 characters",
+      met: password.length >= 8,
+    },
+    {
+      id: "letter",
+      label: "At least one letter (A-Z or a-z)",
+      met: /[a-zA-Z]/.test(password),
+    },
+    {
+      id: "number",
+      label: "At least one number (0-9)",
+      met: /\d/.test(password),
+    },
+  ];
+}
+
 function RegistrationForm() {
   const {
     register,
     handleSubmit,
-    watch,
     control,
     formState: { errors },
   } = useForm<RegFromData>({
+    mode: "onChange",
     defaultValues: {
       email: "",
       password: "",
@@ -32,26 +62,33 @@ function RegistrationForm() {
   });
   const [registration, { isLoading }] = useRegistrationMutation();
   const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordRules, setShowPasswordRules] = useState(false);
   const route = useRouter();
-  const onSubmit = async (data: RegFromData) => {
-  
+  const passwordValue =
+    useWatch({
+      control,
+      name: "password",
+      defaultValue: "",
+    }) || "";
+  const passwordChecks = getPasswordChecks(passwordValue);
+  const allPasswordRulesMet = passwordChecks.every((rule) => rule.met);
 
+  const onSubmit = async (data: RegFromData) => {
     try {
       const response = await registration(data).unwrap();
-      if (response.error) {
-        const status =
-          "status" in response.error ? response.error.status : undefined;
-        if (status === 401) {
-          toast.error("Invalid email or password");
-        }
-      }
-
       toast.success(response?.message || "Registration successful!");
       localStorage.setItem("regEmail", data.email);
       route.push(`/sign-up/verify-email?email=${encodeURIComponent(data.email)}`);
     } catch (error) {
+      const err = error as RegistrationErrorPayload;
+      const fieldErrors = err?.data?.errors;
+      const firstFieldError = fieldErrors
+        ? Object.values(fieldErrors).flat().find(Boolean)
+        : undefined;
       toast.error(
-        error?.data?.message || "Registration failed. Please try again.",
+        firstFieldError ||
+          err?.data?.message ||
+          "Registration failed. Please try again.",
       );
     }
   };
@@ -91,7 +128,7 @@ function RegistrationForm() {
               className="block text-sm font-medium text-descriptionColor mb-2"
             >
               Password{" "}
-              <span className="font-normal"> (6 or more characters)</span>
+              <span className="font-normal">(8 or more characters)</span>
             </label>
             <div className="relative">
               <ReusableInput
@@ -101,14 +138,24 @@ function RegistrationForm() {
                 {...register("password", {
                   required: "Password is required",
                   minLength: {
-                    value: 6,
-                    message: "Password must be at least 6 characters",
+                    value: 8,
+                    message: "Password must be at least 8 characters",
+                  },
+                  validate: {
+                    hasLetter: (val) =>
+                      /[a-zA-Z]/.test(val) ||
+                      "Password must contain at least one letter",
+                    hasNumber: (val) =>
+                      /\d/.test(val) ||
+                      "Password must contain at least one number",
                   },
                 })}
-                className=" rounded-lg "
+                onFocus={() => setShowPasswordRules(true)}
+                className="rounded-lg pr-10"
               />
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={togglePasswordVisibility}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-3 top-1/2 cursor-pointer active:scale-95 -translate-y-1/2 text-[#4A4C56] hover:text-primaryColor transition-colors"
@@ -116,6 +163,35 @@ function RegistrationForm() {
                 {showPassword ? <FiEyeOff size={18} /> : <OpenEyeIcon />}
               </button>
             </div>
+            {showPasswordRules && (
+              <ul
+                aria-label="Password requirements"
+                className="mt-2.5 space-y-1.5 rounded-lg border border-borderColor/70 bg-[#F9FAFB] px-3 py-2.5"
+              >
+                {passwordChecks.map((rule) => (
+                  <li
+                    key={rule.id}
+                    className={`flex items-center gap-2 text-xs transition-colors ${
+                      rule.met
+                        ? "font-medium text-emerald-700"
+                        : "text-descriptionColor/80"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        rule.met
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-gray-300 bg-white text-transparent"
+                      }`}
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
+                    <span>{rule.label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {errors.password && (
               <span className="text-xs text-red-500 mt-1 block">
                 {errors.password.message}
@@ -165,8 +241,8 @@ function RegistrationForm() {
 
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full h-12 active:scale-95 cursor-pointer disabled:bg-gray-400 disabled:text-gray-500 disabled:cursor-not-allowed rounded-lg bg-buttonColor text-white font-medium hover:opacity-90 transition-opacity"
+            disabled={isLoading || !allPasswordRulesMet}
+            className="w-full h-12 active:scale-95 cursor-pointer disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed disabled:active:scale-100 rounded-lg bg-buttonColor text-white font-medium hover:opacity-90 transition-opacity"
           >
             {isLoading ? "Connecting..." : "Register"}
           </button>
