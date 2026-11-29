@@ -80,7 +80,7 @@ export const postApi = baseApiSlice.injectEndpoints({
         url: `/industry/follow/${id}`,
         method: "POST",
       }),
-      invalidatesTags: ["Post"],
+      invalidatesTags: ["Post", "User"],
     }),
     likebyIndustryProduct: builder.mutation({
       query: (id) => ({

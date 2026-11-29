@@ -71,7 +71,7 @@ function ProfileExpreanceCard({
           </div>
         )}
 
-        {item.skills_data.length > 0 && (
+        {Array.isArray(item.skills_data) && item.skills_data.length > 0 && (
           <div className="mt-4 ">
             <h5 className="text-sm font-semibold text-descriptionColor">
               Skills
@@ -79,7 +79,7 @@ function ProfileExpreanceCard({
             <div className="mt-2 flex flex-wrap gap-2">
               {item.skills_data.map((skill, skillIndex) => (
                 <span
-                  key={`${item.id}-${skill}-${skillIndex}`}
+                  key={`${item.id}-${skill?.id ?? skill?.name ?? skillIndex}`}
                   className="rounded-full bg-bgLightColor px-4 py-1.5 text-base font-medium text-headerColor"
                 >
                   {skill?.name || "Skill Name"}

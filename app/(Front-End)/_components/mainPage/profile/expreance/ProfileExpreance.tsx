@@ -25,9 +25,9 @@ function ProfileExpreance({ userId }: { userId?: string }) {
 
 
   return (
-    <section className=" pb-4 mt-6 lg:mt-8">
-      <div className="mb-3 lg:mb-6 flex items-center justify-between">
-        <h2 className="text-xl font-semibold leading-[120%] text-headerColor">
+    <section className="pb-4 mt-6 lg:mt-8 border-b border-borderColor">
+      <div className="mb-3 lg:mb-5 flex items-center justify-between">
+        <h2 className="text-lg md:text-xl font-semibold leading-[120%] text-headerColor">
           Experience
         </h2>
         <div className="flex items-center gap-3">
@@ -54,10 +54,10 @@ function ProfileExpreance({ userId }: { userId?: string }) {
 
       <div>
         {profileData?.length > 0 ? (
-          profileData?.map((experience: any, index: number) => (
+          profileData.map((experience: any, index: number) => (
             <div
               key={experience?.id || `experience-${index}`}
-              className="border-b border-borderColor py-4"
+              className="border-b border-borderColor py-4 last:border-b-0"
             >
               <div className="flex items-start gap-2.5">
                 <div className="h-11 w-11 shrink-0 flex items-center justify-center bg-primaryColor rounded-md">

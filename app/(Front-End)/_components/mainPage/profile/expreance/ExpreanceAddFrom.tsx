@@ -17,7 +17,6 @@ import {
   monthOptions,
   yearOptions,
 } from "@/public/demoData/RealData";
-import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -121,7 +120,6 @@ function ExpreanceAddFrom({
   onSubmitData,
   initialValues,
 }: ExpreanceAddFromProps) {
-  const [showSkillsPicker, setShowSkillsPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addExperience, { isLoading }] = useAddExperienceMutation();
   const {
@@ -141,14 +139,6 @@ function ExpreanceAddFrom({
     updateExperience,
     { isLoading: isCompanyLoading, isError: isCompanyError },
   ] = useUpdateExperienceMutation();
-
-  useEffect(() => {
-    if (!open) return;
-
-    const mergedValues = normalizeExperienceValues(initialValues);
-
-    setShowSkillsPicker(mergedValues.skills.length > 0);
-  }, [open, initialValues]);
 
   useEffect(() => {
     if (!open) return;
@@ -173,7 +163,6 @@ function ExpreanceAddFrom({
   }, [isCurrent, reset, getValues]);
 
   const descriptionCount = watch("description")?.length || 0;
-  const selectedSkills = watch("skills") || [];
 
   const onSubmit = async (values: ExperienceFormValues) => {
     try {
@@ -204,8 +193,8 @@ function ExpreanceAddFrom({
       setOpen={setOpen}
       className="sm:max-w-205 rounded-xl"
     >
-      <div className=" flex h-[85vh] max-h-[85vh] flex-col">
-        <h2 className="md:text-[32px] text-lg font-semibold leading-[1.1] px-4 pt-4 md:pt-5 sm:px-5 text-headerColor sm:text-[30px]">
+      <div className="flex h-[85vh] max-h-[85vh] flex-col">
+        <h2 className="md:text-[32px] text-lg font-semibold leading-[1.1] px-4 py-4 pr-12 md:py-5 sm:px-5 text-headerColor sm:text-[30px] border-b border-borderColor shadow-[0_2px_8px_rgba(0,0,0,0.06)] bg-white rounded-t-xl">
           {initialValues ? "Edit Experience" : "Add Experience"}
         </h2>
 
@@ -214,7 +203,7 @@ function ExpreanceAddFrom({
           onChange={() => error && setError(null)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             <ReusableInput
               id="title"
               label="Title"
@@ -482,42 +471,31 @@ function ExpreanceAddFrom({
                 Up to 5 skills in this experience.
               </p>
 
-              {showSkillsPicker && (
-                <Controller
-                  name="skills"
-                  control={control}
-                  render={({ field }) => (
-                    <CommonSelectField
-                      isMulti
-                      allowCustomInput
-                      maxCount={5}
-                      values={field.value || []}
-                      onChangeValues={(value) => {
-                        field.onChange(value);
-                        if (error) setError(null);
-                      }}
-                      options={
-                        skillsData?.data?.map((skill: { name: string }) => ({
-                          value: skill.name,
-                          label: skill.name,
-                        })) || []
-                      }
-                      placeholder="Select skill here..."
-                      className="mb-2.5 w-full  [&_.ant-select-selector]:min-h-13! [&_.ant-select-selector]:rounded-lg! [&_.ant-select-selector]:border-borderColor! [&_.ant-select-selector]:px-3! [&_.ant-select-selection-placeholder]:text-descriptionColor!"
-                    />
-                  )}
-                />
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowSkillsPicker(true)}
-                disabled={selectedSkills.length >= 5}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-full border border-primaryColor px-4 py-1.5 text-base font-semibold text-primaryColor transition-colors hover:bg-primaryColor hover:text-whiteColor disabled:cursor-not-allowed disabled:border-borderColor disabled:text-descriptionColor"
-              >
-                <Plus className="h-4 w-4" />
-                Add skill
-              </button>
+              <Controller
+                name="skills"
+                control={control}
+                render={({ field }) => (
+                  <CommonSelectField
+                    isMulti
+                    allowCustomInput
+                    maxCount={5}
+                    values={field.value || []}
+                    onChangeValues={(value) => {
+                      field.onChange(value);
+                      if (error) setError(null);
+                    }}
+                    options={
+                      skillsData?.data?.map((skill: { name: string }) => ({
+                        value: skill.name,
+                        label: skill.name,
+                      })) || []
+                    }
+                    placeholder="Type or select skills..."
+                    menuPlacement="top"
+                    className="mb-2.5 w-full"
+                  />
+                )}
+              />
             </div>
           </div>
           <div className="border-t border-borderColor py-2 md:py-5">

@@ -29,9 +29,9 @@ function ProfileEducationList({ userId }: { userId?: string }) {
 
 
   return (
-    <section className=" pb-4">
+    <section className="pb-4 mt-6 border-b border-borderColor">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-xl font-semibold leading-[120%] text-headerColor">
+        <h2 className="text-lg md:text-xl font-semibold leading-[120%] text-headerColor">
           Education
         </h2>
         {data?.is_own_education && (
@@ -52,7 +52,7 @@ function ProfileEducationList({ userId }: { userId?: string }) {
             <ProfileEducationSkeleton key={`education-skeleton-${index}`} />
           ))
         ) : educationItems.length > 0 ? (
-          educationItems.map((item, index) => (
+          educationItems.map((item) => (
             <ProfileEducationCard
               is_own_experience={data?.is_own_education}
               key={item.id}

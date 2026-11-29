@@ -11,6 +11,7 @@ import {
 import { useGetStudyQuery } from "@/feature/slice/user/studySlice";
 import { useProfileAboutUpdateMutation } from "@/feature/slice/user/userSlice";
 import { normalizeSkillsList } from "@/lib/utils";
+import { countries } from "@/public/demoData/RealData";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -28,9 +29,28 @@ type ProfileFormValues = {
   lastName: string;
   title: string;
   location: string;
+  postalCode: string;
   current_position_id: string;
   current_institute_id: string;
   skills: string[];
+};
+
+const dedupeSelectOptions = (
+  items: any[] | undefined,
+  getOption: (
+    item: any,
+  ) => { value: string | number | undefined; label?: string } | null,
+): { value: string; label: string }[] => {
+  const seen = new Map<string, { value: string; label: string }>();
+  for (const item of items || []) {
+    const opt = getOption(item);
+    if (opt?.value == null || opt.value === "") continue;
+    const value = String(opt.value);
+    if (!seen.has(value)) {
+      seen.set(value, { value, label: opt.label || "" });
+    }
+  }
+  return Array.from(seen.values());
 };
 
 function ProfileUpdateForm({
@@ -38,7 +58,6 @@ function ProfileUpdateForm({
   setOpen,
   profileData,
 }: ProfileUpdateFormProps & { profileData: any }) {
-  const [showSkillsPicker, setShowSkillsPicker] = useState(false);
   const [openExperienceForm, setOpenExperienceForm] = useState(false);
   const [openEducationForm, setOpenEducationForm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,15 +69,20 @@ function ProfileUpdateForm({
     useGetStudyQuery("institution-suggestions");
   const [profileAboutUpdate, { isLoading: isProfileAboutUpdating }] =
     useProfileAboutUpdateMutation();
-  const { control, register, handleSubmit, watch, reset } =
+  const { control, register, handleSubmit, reset } =
     useForm<ProfileFormValues>({
       defaultValues: {
         firstName: profileData?.first_name || "",
         lastName: profileData?.last_name || "",
         title: profileData?.title || "",
         location: profileData?.country || "",
-        current_position_id: profileData?.current_position?.id || "",
-        current_institute_id: profileData?.current_institute?.id || "",
+        postalCode: profileData?.postal_code || "",
+        current_position_id: profileData?.current_position?.id
+          ? String(profileData.current_position.id)
+          : "",
+        current_institute_id: profileData?.current_institute?.id
+          ? String(profileData.current_institute.id)
+          : "",
         skills: normalizeSkillsList(profileData?.skills) || [],
       },
     });
@@ -71,31 +95,34 @@ function ProfileUpdateForm({
       lastName: profileData?.last_name || "",
       title: profileData?.title || "",
       location: profileData?.country || "",
-      current_position_id: profileData?.current_position?.id || "",
-      current_institute_id: profileData?.current_institute?.id || "",
+      postalCode: profileData?.postal_code || "",
+      current_position_id: profileData?.current_position?.id
+        ? String(profileData.current_position.id)
+        : "",
+      current_institute_id: profileData?.current_institute?.id
+        ? String(profileData.current_institute.id)
+        : "",
       skills: normalizeSkillsList(profileData?.skills) || [],
     });
-
-    setShowSkillsPicker(normalizeSkillsList(profileData?.skills).length > 0);
   }, [open, profileData, reset]);
 
-  const selectedSkills = watch("skills") || [];
-
   const onSubmit = async (values: ProfileFormValues) => {
+    setError(null);
     try {
       const payload = {
         first_name: values.firstName,
         last_name: values.lastName,
         title: values.title,
         country: values.location,
+        postal_code: values.postalCode,
         current_position_id: values.current_position_id || null,
         current_institute_id: values.current_institute_id || null,
         skills: values.skills,
       };
-      const response: any = await profileAboutUpdate(payload);
-      toast.success(response.message || "Profile updated successfully!");
+      const response: any = await profileAboutUpdate(payload).unwrap();
+      toast.success(response?.message || "Profile updated successfully!");
       setOpen(false);
-    } catch (error) {
+    } catch (error: any) {
       setError(error?.data?.message || "Failed to update profile.");
     }
   };
@@ -108,7 +135,7 @@ function ProfileUpdateForm({
         className="sm:max-w-205 rounded-xl"
       >
         <div className="flex h-[85vh] max-h-[85vh] flex-col">
-          <h2 className="md:text-[32px] text-lg font-semibold leading-[1.1] px-4 pt-4 md:pt-5 sm:px-5 text-headerColor sm:text-[30px]">
+          <h2 className="md:text-[32px] text-lg font-semibold leading-[1.1] px-4 py-4 pr-12 md:py-5 sm:px-5 text-headerColor sm:text-[30px] border-b border-borderColor shadow-[0_2px_8px_rgba(0,0,0,0.06)] bg-white rounded-t-xl">
             Edit Profile
           </h2>
 
@@ -116,7 +143,7 @@ function ProfileUpdateForm({
             onSubmit={handleSubmit(onSubmit)}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
               <div>
                 <label className="mb-1.5 block text-[14px] font-semibold text-descriptionColor">
                   First Name <span className="text-redColor">*</span>
@@ -150,15 +177,39 @@ function ProfileUpdateForm({
                 />
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-[14px] font-semibold text-descriptionColor">
-                  Location <span className="text-redColor">*</span>
-                </label>
-                <ReusableInput
-                  id="location"
-                  {...register("location")}
-                  className="h-12 w-full rounded-lg border border-borderColor px-4 text-base text-headerColor outline-none transition focus:ring-2 focus:ring-primaryColor/20"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="mb-1.5 block text-[14px] font-semibold text-descriptionColor">
+                    Location <span className="text-redColor">*</span>
+                  </label>
+                  <Controller
+                    name="location"
+                    control={control}
+                    render={({ field }) => (
+                      <CreatableSelectField
+                        placeholder="Select Country/Region"
+                        value={field.value || undefined}
+                        onChange={field.onChange}
+                        options={dedupeSelectOptions(countries, (country: any) => ({
+                          value: country?.country,
+                          label: country?.country,
+                        }))}
+                        allowCustomInput
+                      />
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-[14px] font-semibold text-descriptionColor">
+                    Postal/Zip Code
+                  </label>
+                  <ReusableInput
+                    id="postalCode"
+                    {...register("postalCode")}
+                    className="h-12 w-full rounded-lg border border-borderColor px-4 text-base text-headerColor outline-none transition focus:ring-2 focus:ring-primaryColor/20"
+                  />
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -173,14 +224,28 @@ function ProfileUpdateForm({
                     <CreatableSelectField
                       value={field.value || undefined}
                       onChange={field.onChange}
-                      options={
-                        companyData?.data?.map((company: any) => ({
+                      options={dedupeSelectOptions(
+                        [
+                          ...(profileData?.current_position?.id
+                            ? [
+                                {
+                                  company: {
+                                    id: profileData.current_position.id,
+                                    name:
+                                      profileData.current_position.company_name ||
+                                      profileData.current_position.name,
+                                  },
+                                },
+                              ]
+                            : []),
+                          ...(companyData?.data || []),
+                        ],
+                        (company: any) => ({
                           value: company.company?.id,
                           label: company.company?.name,
-                        })) || []
-                      }
-                      placeholder="Select Role here..."
-                      allowCustomInput
+                        }),
+                      )}
+                      placeholder="Select company..."
                     />
                   )}
                 />
@@ -207,14 +272,27 @@ function ProfileUpdateForm({
                     <CreatableSelectField
                       value={field.value || undefined}
                       onChange={field.onChange}
-                      options={
-                        institutionData?.data?.map((institution: any) => ({
+                      options={dedupeSelectOptions(
+                        [
+                          ...(profileData?.current_institute?.id
+                            ? [
+                                {
+                                  institution_id:
+                                    profileData.current_institute.id,
+                                  institution: {
+                                    name: profileData.current_institute.name,
+                                  },
+                                },
+                              ]
+                            : []),
+                          ...(institutionData?.data || []),
+                        ],
+                        (institution: any) => ({
                           value: institution.institution_id,
                           label: institution.institution?.name,
-                        })) || []
-                      }
-                      placeholder="Select Role here..."
-                      allowCustomInput
+                        }),
+                      )}
+                      placeholder="Select school..."
                     />
                   )}
                 />
@@ -234,43 +312,31 @@ function ProfileUpdateForm({
                   Skills
                 </label>
                 <p className="mb-2 text-sm text-descriptionColor">
-                  Up to 5 skills in this experience.
+                  Up to 5 skills on your profile.
                 </p>
 
-                {showSkillsPicker && (
-                  <Controller
-                    name="skills"
-                    control={control}
-                    render={({ field }) => (
-                      <CreatableSelectField
-                        isMulti
-                        allowCustomInput
-                        maxCount={5}
-                        values={field.value || []}
-                        onChangeValues={field.onChange}
-                        options={
-                          skillsData?.data?.map((skill: { name: string }) => ({
-                            value: skill.name,
-                            label: skill.name,
-                          })) || []
-                        }
-                        placeholder="Select skill here..."
-                        className="mb-2.5 w-full  [&_.ant-select-selector]:min-h-13! [&_.ant-select-selector]:rounded-lg! [&_.ant-select-selector]:border-borderColor! [&_.ant-select-selector]:px-3! [&_.ant-select-selection-placeholder]:text-descriptionColor!"
-                      />
-                    )}
-                  />
-                )}
-                {!showSkillsPicker && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSkillsPicker(true)}
-                    disabled={selectedSkills.length >= 5}
-                    className="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-full border border-primaryColor px-4 py-1.5 text-base font-semibold text-primaryColor transition-colors hover:bg-primaryColor hover:text-whiteColor disabled:cursor-not-allowed disabled:border-borderColor disabled:text-descriptionColor"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add skill
-                  </button>
-                )}
+                <Controller
+                  name="skills"
+                  control={control}
+                  render={({ field }) => (
+                    <CreatableSelectField
+                      isMulti
+                      allowCustomInput
+                      maxCount={5}
+                      values={field.value || []}
+                      onChangeValues={field.onChange}
+                      options={
+                        skillsData?.data?.map((skill: { name: string }) => ({
+                          value: skill.name,
+                          label: skill.name,
+                        })) || []
+                      }
+                      placeholder="Type or select skills..."
+                      menuPlacement="top"
+                      className="mb-2.5 w-full"
+                    />
+                  )}
+                />
               </div>
             </div>
             <div className="border-t border-borderColor py-2 md:py-4">

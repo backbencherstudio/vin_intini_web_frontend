@@ -218,7 +218,7 @@ function ProfileConnectionAction({ profileData, userId }: any) {
             </div>
           )}
           {profileData?.connection_status?.state === "not_connected" && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <ButtonReuseable
                 title={profileData?.connection_status?.action_label || "Connect"}
                 icon={<PlusUserIcon />}

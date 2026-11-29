@@ -1,3 +1,54 @@
+export type ProfileRoleIconKey =
+  | "student"
+  | "professional"
+  | "researcher"
+  | "clinical"
+  | "industry";
+
+export interface ProfileRoleCardOption {
+  title: string;
+  subtitle: string;
+  icon: ProfileRoleIconKey;
+}
+
+export const PROFILE_ROLE_CARDS: readonly ProfileRoleCardOption[] = [
+  {
+    title: "High School Student",
+    subtitle:
+      "High School Student exploring a future as a PSYC/NSCI Undergrad Student",
+    icon: "student",
+  },
+  {
+    title: "College/University Student",
+    subtitle: "Undergrad/Grad Student exploring PSYC/NSCI education, etc.",
+    icon: "student",
+  },
+  {
+    title: "Early-Career Professional",
+    subtitle: "Postbac; Entry-level clinician, etc.",
+    icon: "professional",
+  },
+  {
+    title: "Academic/Researcher",
+    subtitle: "Professor; Lab Director; Postdoc; Research Assistant, etc.",
+    icon: "researcher",
+  },
+  {
+    title: "Clinical Professional",
+    subtitle: "Psychologist, Psychiatrist; Neurologist; Neurosurgeon; etc.",
+    icon: "clinical",
+  },
+  {
+    title: "Industry/Organization",
+    subtitle: "Biotech Co; Pharma Co; Professional Publication, etc.",
+    icon: "industry",
+  },
+];
+
+export const PROFILE_ROLE_OPTIONS: readonly string[] = PROFILE_ROLE_CARDS.map(
+  (item) => item.title,
+);
+
 export const BRAIN_HEALTH_INTEREST_OPTIONS: readonly string[] = [
   "Psychology",
   "Neuroscience",

@@ -15,7 +15,7 @@ type PostCardProps = {
   meta?: any;
 };
 
-function PostCard({ post, userId, meta }: PostCardProps) {
+function PostCard({ post, meta }: PostCardProps) {
   const { user, media } = post || {};
   const mediaItems = media ?? [];
 
@@ -149,8 +149,10 @@ function PostCard({ post, userId, meta }: PostCardProps) {
           <p>{`${likesCount} likes`}</p>
           <p>{`${post?.total_comment || 0} comments`}</p>
         </div>
-        <div className="mt-2 -mx-2.5 md:-mx-3 border-t text-center text-primaryColor underline text-base font-semibold border-borderColor pt-2 px-2.5 md:px-3">
-          <Link href={`/mu/profile/${userId}/posts`}>View Details</Link>
+        <div className="mt-2 -mx-2.5 md:-mx-3 border-t text-center text-primaryColor text-base font-semibold border-borderColor pt-2 px-2.5 md:px-3">
+          <Link href={post?.id ? `/mu/post/${post.id}` : "#"} className="no-underline">
+            View Details
+          </Link>
         </div>
       </div>
     </article>

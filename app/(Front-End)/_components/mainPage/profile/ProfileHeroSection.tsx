@@ -16,12 +16,12 @@ import logoPreview from "@/public/empty_user.jpg";
 import coverPreview from "@/public/images/cover imager.png";
 import {
   EditeSquareIcon,
-  GroupUserIcon,
   PencileIcon,
 } from "@/public/svgIcons/Icons";
-import { Expand, Plus } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { Expand, Plus } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { MdWorkOutline } from "react-icons/md";
 import { PiStudent } from "react-icons/pi";
@@ -71,86 +71,74 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
     ? experienceData.data
     : [];
   const [isNotify, setIsNotify] = useState(false);
-  const [coverImage, setCoverImage] = useState<string | null>(null);
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
-  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [profilePreview, setProfilePreview] = useState<string | null>(null);
   const [photoViewerMode, setPhotoViewerMode] =
     useState<ProfilePhotoMode | null>(null);
   const coverImgRef = useRef<HTMLInputElement>(null);
   const profileImgRef = useRef<HTMLInputElement>(null);
 
+  const coverImage = coverPreview ?? profileData?.cover_image_url ?? null;
+  const profileImage =
+    profilePreview ?? profileData?.profile_image_url ?? null;
+
   const displayName =
     [profileData?.first_name, profileData?.last_name]
       .filter(Boolean)
       .join(" ") || "MindUnite Member";
-  
 
-  useEffect(() => {
-    if (!coverImageFile) {
-      setCoverImage(profileData?.cover_image_url || null);
-    }
-  }, [profileData?.cover_image_url, coverImageFile]);
+  const uploadProfileMedia = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    field: "cover_image" | "profile_image",
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
 
-  useEffect(() => {
-    if (!profileImageFile) {
-      setProfileImage(profileData?.profile_image_url || null);
-    }
-  }, [profileData?.profile_image_url, profileImageFile]);
-
-  useEffect(() => {
-    if (!coverImageFile && !profileImageFile) {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file.");
       return;
     }
 
-    const timeoutId = setTimeout(async () => {
-      const formData = new FormData();
+    const maxBytes = 20 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      toast.error("Image size must be 20MB or less.");
+      return;
+    }
 
-      if (profileImageFile) {
-        formData.append("profile_image", profileImageFile);
-      }
+    const previewUrl = URL.createObjectURL(file);
+    const setPreview =
+      field === "cover_image" ? setCoverPreview : setProfilePreview;
 
-      if (coverImageFile) {
-        formData.append("cover_image", coverImageFile);
-      }
+    setPreview(previewUrl);
+    const formData = new FormData();
+    formData.append(field, file);
 
-      try {
-        await profileImageUpdate(formData).unwrap();
-        setProfileImageFile(null);
-        toast.success("Succesfully Update Profile Image");
-        setCoverImageFile(null);
-      } catch (error) {
-        toast.error(error?.data?.message || "Failed to update profile image");
-      }
-    }, 3000);
-
-    return () => clearTimeout(timeoutId);
-  }, [coverImageFile, profileImageFile, profileImageUpdate]);
+    try {
+      await profileImageUpdate(formData).unwrap();
+      toast.success(
+        field === "cover_image"
+          ? "Cover photo updated successfully."
+          : "Profile photo updated successfully.",
+      );
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to update profile image.");
+    } finally {
+      setPreview(null);
+      URL.revokeObjectURL(previewUrl);
+    }
+  };
 
   const handleCoverImageChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    setCoverImageFile(file);
-    setCoverImage(URL.createObjectURL(file));
+    void uploadProfileMedia(event, "cover_image");
   };
 
   const handleProfileImageChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    setProfileImageFile(file);
-    setProfileImage(URL.createObjectURL(file));
+    void uploadProfileMedia(event, "profile_image");
   };
 
   if (isLoading) {
@@ -161,9 +149,37 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
     );
   }
 
+  const professions: string[] = Array.isArray(profileData?.profession)
+    ? profileData.profession.filter(Boolean)
+    : [];
+  const locationText = profileData?.country || "";
+
+  const mutualCount = Number(profileData?.mutual_connections?.count || 0);
+  const mutualPreview: Array<{
+    id?: number;
+    full_name?: string;
+    profile_image_url?: string | null;
+  }> = Array.isArray(profileData?.mutual_connections?.preview)
+    ? profileData.mutual_connections.preview
+    : [];
+
+  const mutualSummaryText = (() => {
+    if (mutualCount <= 0 || mutualPreview.length === 0) return null;
+    const first = mutualPreview[0]?.full_name || "1 connection";
+    if (mutualCount === 1) {
+      return `${first} is a mutual connection`;
+    }
+    if (mutualCount === 2 && mutualPreview[1]?.full_name) {
+      return `${first} and ${mutualPreview[1].full_name} are mutual connections`;
+    }
+    const others = mutualCount - 1;
+    return `${first} and ${others} ${others === 1 ? "other" : "others"} mutual ${others === 1 ? "connection" : "connections"}`;
+  })();
+
   return (
     <section>
-      <div className="relative h-36 sm:h-44 md:h-48 w-full bg-linear-to-r rounded-md from-cyan-100 to-blue-200">
+      {/* Cover Banner */}
+      <div className="relative h-36 sm:h-44 md:h-48 w-full rounded-md bg-linear-to-r from-cyan-100 to-blue-200">
         <button
           type="button"
           onClick={() => setPhotoViewerMode("cover")}
@@ -199,91 +215,128 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
               e.stopPropagation();
               coverImgRef.current?.click();
             }}
-            className="absolute top-2.5 right-2.5 z-10 cursor-pointer p-1.5 rounded-full bg-primaryColor shadow-sm hover:opacity-90 transition-opacity"
+            className="absolute top-3 right-3 z-10 cursor-pointer p-1.5 rounded-full bg-primaryColor shadow-sm hover:opacity-90 transition-opacity"
           >
             <EditeSquareIcon className="text-whiteColor" />
           </button>
         )}
+      </div>
 
-        {/* Floating Logo Box */}
-        <div className="flex px-3 sm:px-4 justify-between items-start w-full">
-          <div className="-mt-10 sm:-mt-12 relative z-10 border-2 sm:border-[3px] border-white h-20 w-20 sm:h-24 sm:w-24 bg-bgLightColor rounded-full shadow-sm flex items-center justify-center">
+      {/* Overlapping Avatar + Top Edit Action */}
+      <div className="px-3 sm:px-4 flex items-start justify-between">
+        <div className="-mt-10 sm:-mt-12 relative z-10 h-20 w-20 sm:h-24 sm:w-24 rounded-full border-2 sm:border-[3px] border-white bg-bgLightColor shadow-sm flex items-center justify-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setPhotoViewerMode("profile")}
+            aria-label="View profile photo"
+            className="group relative w-full h-full rounded-full overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor"
+          >
+            <Image
+              src={profileImage || logoPreview}
+              unoptimized={Boolean(profileImage)}
+              className="w-full h-full object-cover transition-all duration-200 group-hover:brightness-90"
+              alt={`${displayName} profile photo`}
+              width={96}
+              height={96}
+            />
+          </button>
+          <input
+            type="file"
+            accept="image/*,video/*"
+            ref={profileImgRef}
+            className="hidden"
+            onChange={handleProfileImageChange}
+          />
+          {profileData?.is_own_profile && (
             <button
               type="button"
-              onClick={() => setPhotoViewerMode("profile")}
-              aria-label="View profile photo"
-              className="group relative w-full h-full rounded-full overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor"
+              aria-label="Edit profile photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                profileImgRef.current?.click();
+              }}
+              className="absolute bottom-0 right-0 z-10 bg-primaryColor p-1 rounded-full cursor-pointer shadow-sm hover:opacity-90 transition-opacity"
             >
-              <Image
-                src={profileImage || logoPreview}
-                unoptimized={Boolean(profileImage)}
-                className="w-full h-full object-cover transition-all duration-200 group-hover:brightness-90"
-                alt={`${displayName} profile photo`}
-                width={96}
-                height={96}
-              />
+              <EditeSquareIcon className="text-whiteColor" />
             </button>
-            <input
-              type="file"
-              accept="image/*,video/*"
-              ref={profileImgRef}
-              className="hidden"
-              onChange={handleProfileImageChange}
-            />
-            {profileData?.is_own_profile && (
-              <button
-                type="button"
-                aria-label="Edit profile photo"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  profileImgRef.current?.click();
-                }}
-                className="absolute bottom-0 right-0 z-10 bg-primaryColor p-1 rounded-full cursor-pointer shadow-sm hover:opacity-90 transition-opacity"
-              >
-                <EditeSquareIcon className="text-whiteColor" />
-              </button>
-            )}
-          </div>
-          {profileData?.is_own_profile && (
-            <div className="flex gap-6 pt-2">
-              <button
-                type="button"
-                aria-label="notify-open"
-                onClick={() => setIsNotify(true)}
-                className="cursor-pointer"
-              >
-                <PencileIcon />
-              </button>
-            </div>
           )}
         </div>
+
+        {profileData?.is_own_profile && (
+          <div className="flex gap-6 pt-2">
+            <button
+              type="button"
+              aria-label="Edit profile details"
+              onClick={() => setIsNotify(true)}
+              className="cursor-pointer"
+            >
+              <PencileIcon />
+            </button>
+          </div>
+        )}
       </div>
-      <div className="mt-12 sm:mt-14 border-b border-borderColor pb-3">
+
+      {/* Main Identity + Current Org Body */}
+      <div className="mt-3 border-b border-borderColor pb-3">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-          <div className="md:col-span-2">
-            <h4 className="text-lg font-semibold text-headerColor leading-[150%]">
+          <div className="md:col-span-2 min-w-0">
+            <h4 className="text-lg font-semibold text-headerColor leading-[150%] wrap-break-word">
               {displayName}
             </h4>
-            <p className="text-grayColor1 text-sm">
-              {profileData?.title ||
-                (Array.isArray(profileData?.profession) &&
-                profileData.profession.length > 0
-                  ? profileData.profession.join(", ")
-                  : "")}
-            </p>
-            <p className="text-grayColor1 text-sm">
-              {profileData?.country || ""}
-            </p>
-            <div className="flex items-center gap-2.5 my-2 text-grayColor1">
-              <GroupUserIcon />
-              <p className="text-sm   line-clamp-3">
-                {profileData?.total_connections || 0} Connection
+            {(profileData?.title || professions.length > 0) && (
+              <p className="text-grayColor1 text-sm wrap-break-word">
+                {profileData?.title || professions.join(", ")}
               </p>
+            )}
+
+            {locationText && (
+              <p className="text-grayColor1 text-sm">{locationText}</p>
+            )}
+
+            <div className="my-2 text-grayColor1">
+              {profileData?.is_own_profile ? (
+                <Link
+                  href="/mu/my-network/my-connection"
+                  className="text-sm hover:underline"
+                >
+                  {profileData?.total_connections || 0}{" "}
+                  {(profileData?.total_connections || 0) === 1
+                    ? "Connection"
+                    : "Connections"}
+                </Link>
+              ) : (
+                <p className="text-sm">
+                  {profileData?.total_connections || 0}{" "}
+                  {(profileData?.total_connections || 0) === 1
+                    ? "Connection"
+                    : "Connections"}
+                </p>
+              )}
             </div>
+
+            {!profileData?.is_own_profile && mutualSummaryText && (
+              <div className="mt-2 flex items-center gap-2 text-xs sm:text-sm text-descriptionColor">
+                <div className="flex -space-x-2 shrink-0">
+                  {mutualPreview.map((mutual, index) => (
+                    <Image
+                      key={mutual.id ?? index}
+                      src={mutual.profile_image_url || logoPreview}
+                      unoptimized={Boolean(mutual.profile_image_url)}
+                      alt={mutual.full_name || "Mutual connection"}
+                      width={24}
+                      height={24}
+                      className="h-6 w-6 rounded-full border-2 border-white object-cover bg-bgLightColor"
+                    />
+                  ))}
+                </div>
+                <span className="min-w-0 truncate">{mutualSummaryText}</span>
+              </div>
+            )}
           </div>
+
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center text-descriptionColor font-semibold gap-2">
-              <MdWorkOutline size={22} />
+              <MdWorkOutline size={22} className="shrink-0" />
               {!profileData?.is_own_profile &&
               !profileData?.current_position ? (
                 <div>---</div>
@@ -307,16 +360,16 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
                       setOpenExperienceForm(true);
                     }
                   }}
-                  className={`${BUTTON_STYLES.primary} flex items-center gap-1 py-1.5! text-sm! px-2.5! `}
+                  className={`${BUTTON_STYLES.borderBtn} flex items-center gap-1 py-1.5! text-sm! px-2.5!`}
                 >
                   <Plus className="h-4 w-4" />
                   Add Experience
                 </button>
               )}
             </div>
-            <div className="flex items-center text-descriptionColor font-semibold gap-1.5">
-              <PiStudent size={24} className="" />
 
+            <div className="flex items-center text-descriptionColor font-semibold gap-1.5">
+              <PiStudent size={24} className="shrink-0" />
               {!profileData?.is_own_profile &&
               !profileData?.current_institute ? (
                 <div>---</div>
@@ -338,7 +391,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
                       setOpenEducationForm(true);
                     }
                   }}
-                  className={`${BUTTON_STYLES.primary} flex items-center gap-1 py-1.5! text-sm! px-2.5! `}
+                  className={`${BUTTON_STYLES.borderBtn} flex items-center gap-1 py-1.5! text-sm! px-2.5!`}
                 >
                   <Plus className="h-4 w-4" />
                   Add Institute
@@ -347,9 +400,15 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
             </div>
           </div>
         </div>
-      </div>
-      <div className="mt-4 lg:mt-5">
-        <ProfileConnectionAction profileData={profileData} userId={userId} />
+
+        {!profileData?.is_own_profile && (
+          <div className="mt-4">
+            <ProfileConnectionAction
+              profileData={profileData}
+              userId={userId}
+            />
+          </div>
+        )}
       </div>
 
       {photoViewerMode !== null && (
@@ -563,7 +622,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
           setOpen={setIsNotify}
         />
       )}
-    </section>
+      </section>
   );
 }
 

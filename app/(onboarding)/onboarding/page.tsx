@@ -7,9 +7,10 @@ import {
   setStep,
   updateFormData,
 } from "@/feature/slice/onboarding/onboardingSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { countries } from "@/public/demoData/RealData";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import OnboardingWrapper from "../_component/OnboardingWrapper";
@@ -27,10 +28,13 @@ function Page() {
     (state: { onboarding?: { formData?: Partial<StepOneData> } }) =>
       state.onboarding?.formData,
   );
+  const { data: meData } = useGetUserProfileQuery(undefined);
   const {
     register,
     handleSubmit,
     control,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<StepOneData>({
     defaultValues: {
@@ -44,6 +48,24 @@ function Page() {
   const router = useRouter();
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
+  const hasPrefilledFromMe = useRef(false);
+
+  useEffect(() => {
+    if (hasPrefilledFromMe.current) return;
+    const userObj = meData?.data ?? meData?.user ?? meData;
+    if (!userObj) return;
+
+    const firstName = userObj?.first_name ? String(userObj.first_name).trim() : "";
+    const lastName = userObj?.last_name ? String(userObj.last_name).trim() : "";
+
+    if (firstName && !getValues("first_name")) {
+      setValue("first_name", firstName);
+    }
+    if (lastName && !getValues("last_name")) {
+      setValue("last_name", lastName);
+    }
+    hasPrefilledFromMe.current = true;
+  }, [meData, getValues, setValue]);
 
   const onSubmit = (data: StepOneData) => {
     setIsLoading(true);
@@ -63,8 +85,8 @@ function Page() {
   return (
     <div>
       <OnboardingWrapper
-        title="Personalize your MindUnite profile"
-        description="Tell us your name, headline, and location to get started."
+        title="Personalize your Mind Unite profile"
+        description="Tell us your name, title, and location to get started."
       >
         <form
           onSubmit={handleSubmit(onSubmit)}
@@ -113,15 +135,15 @@ function Page() {
           <div>
             <ReusableInput
               id="title"
-              label="Headline / Title"
+              label="Title"
               required
               type="text"
               placeholder="e.g. Neuroscience Researcher, Clinical Psychologist"
               {...register("title", {
-                required: "Headline / Title is required",
+                required: "Title is required",
                 maxLength: {
                   value: 120,
-                  message: "Headline must be at most 120 characters",
+                  message: "Title must be at most 120 characters",
                 },
               })}
               className="rounded-lg"

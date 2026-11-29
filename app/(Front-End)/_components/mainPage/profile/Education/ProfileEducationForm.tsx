@@ -16,7 +16,6 @@ import {
   monthOptions,
   yearOptions,
 } from "@/public/demoData/RealData";
-import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -71,9 +70,6 @@ function ProfileEducationForm({
   setOpen,
   initialValues,
 }: ProfileEducationFormProps) {
-  const [showSkillsPicker, setShowSkillsPicker] = useState(
-    initialValues ? true : false,
-  );
   const { data: skillsData } = useGetSkillSuggestionsQuery("skill-suggestions");
   const { data: schoolData } =
     useGetInstitutionSuggestionsQuery("school-suggestions");
@@ -107,8 +103,6 @@ function ProfileEducationForm({
 
   const isCurrent = watch("is_current");
   const descriptionCount = watch("description")?.length || 0;
-  const selectedSkills =
-    watch("skills") || normalizeSkillsList(initialValues?.skills_data);
 
   useEffect(() => {
     if (isCurrent) {
@@ -145,8 +139,8 @@ function ProfileEducationForm({
       setOpen={setOpen}
       className="sm:max-w-205 rounded-xl"
     >
-      <div className=" flex h-[85vh] max-h-[85vh] flex-col">
-        <h2 className="md:text-[32px] text-lg  font-semibold leading-[1.1] px-4 pt-4 md:pt-5 sm:px-5 text-headerColor sm:text-[30px]">
+      <div className="flex h-[85vh] max-h-[85vh] flex-col">
+        <h2 className="md:text-[32px] text-lg font-semibold leading-[1.1] px-4 py-4 pr-12 md:py-5 sm:px-5 text-headerColor sm:text-[30px] border-b border-borderColor shadow-[0_2px_8px_rgba(0,0,0,0.06)] bg-white rounded-t-xl">
           {initialValues ? "Edit Education" : "Add Education"}
         </h2>
 
@@ -155,7 +149,7 @@ function ProfileEducationForm({
           onSubmit={handleSubmit(onSubmit)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-descriptionColor">
                 Institution <span className="text-redColor">*</span>
@@ -424,42 +418,31 @@ function ProfileEducationForm({
                 Skills
               </label>
               <p className="mb-2 text-sm text-descriptionColor">
-                Up to 5 skills in this experience.
+                Up to 5 skills in this education.
               </p>
 
-              {showSkillsPicker && (
-                <Controller
-                  name="skills"
-                  control={control}
-                  render={({ field }) => (
-                    <CreatableSelectField
-                      isMulti
-                      allowCustomInput
-                      maxCount={5}
-                      values={field.value || []}
-                      onChangeValues={field.onChange}
-                      options={
-                        skillsData?.data?.map((skill: { name: string }) => ({
-                          value: skill.name,
-                          label: skill.name,
-                        })) || []
-                      }
-                      placeholder="Select skill here..."
-                      className="mb-2.5 w-full [&_.ant-select-selector]:min-h-13! [&_.ant-select-selector]:rounded-lg! [&_.ant-select-selector]:border-borderColor! [&_.ant-select-selector]:px-3! [&_.ant-select-selection-placeholder]:text-descriptionColor!"
-                    />
-                  )}
-                />
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowSkillsPicker(true)}
-                disabled={selectedSkills.length >= 5}
-                className="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-full border border-primaryColor px-4 py-1.5 text-base font-semibold text-primaryColor transition-colors hover:bg-primaryColor hover:text-whiteColor disabled:cursor-not-allowed disabled:border-borderColor disabled:text-descriptionColor"
-              >
-                <Plus className="h-4 w-4" />
-                Add skill
-              </button>
+              <Controller
+                name="skills"
+                control={control}
+                render={({ field }) => (
+                  <CreatableSelectField
+                    isMulti
+                    allowCustomInput
+                    maxCount={5}
+                    values={field.value || []}
+                    onChangeValues={field.onChange}
+                    options={
+                      skillsData?.data?.map((skill: { name: string }) => ({
+                        value: skill.name,
+                        label: skill.name,
+                      })) || []
+                    }
+                    placeholder="Type or select skills..."
+                    menuPlacement="top"
+                    className="mb-2.5 w-full"
+                  />
+                )}
+              />
             </div>
           </div>
           <div className="border-t border-borderColor py-2 md:py-5">

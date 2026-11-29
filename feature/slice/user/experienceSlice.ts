@@ -51,7 +51,7 @@ const experienceSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: payload,
       }),
-      invalidatesTags: ["experience"],
+      invalidatesTags: ["experience", "User"],
     }),
     updateExperience: builder.mutation({
       query: ({ id, payload }) => ({
@@ -59,14 +59,14 @@ const experienceSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: payload,
       }),
-      invalidatesTags: ["experience"],
+      invalidatesTags: ["experience", "User"],
     }),
     deleteExperience: builder.mutation({
       query: (id) => ({
         url: `/experience/delete/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["experience"],
+      invalidatesTags: ["experience", "User"],
     }),
   }),
 });

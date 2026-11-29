@@ -31,7 +31,7 @@ const studySlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: payload,
       }),
-      invalidatesTags: ["study"],
+      invalidatesTags: ["study", "User"],
     }),
     updateStudy: builder.mutation({
       query: ({ id, payload }) => ({
@@ -39,14 +39,14 @@ const studySlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: payload,
       }),
-      invalidatesTags: ["study"],
+      invalidatesTags: ["study", "User"],
     }),
     deleteStudy: builder.mutation({
       query: (id) => ({
         url: `/education/delete/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["study"],
+      invalidatesTags: ["study", "User"],
     }),
   }),
 });

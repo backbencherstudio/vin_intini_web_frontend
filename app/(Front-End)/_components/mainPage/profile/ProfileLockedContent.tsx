@@ -3,8 +3,10 @@ import ProfileUserSkleton from "@/components/reusable/All Skleton/ProfileUserSkl
 import { useGetProfileByIdQuery } from "@/feature/slice/user/userSlice";
 import ProfileEducationList from "./Education/ProfileEducationList";
 import ProfileAbout from "./ProfileAbout";
+import ProfileFocusAreasCard from "./ProfileFocusAreasCard";
 import ProfileLockDesign from "./ProfileLockDesign";
 import ProfilePostList from "./ProfilePostList";
+import ProfileSkillsCard from "./ProfileSkillsCard";
 import ProfileExpreance from "./expreance/ProfileExpreance";
 
 function ProfileLockedContent({ userId }: { userId: string }) {
@@ -21,11 +23,13 @@ function ProfileLockedContent({ userId }: { userId: string }) {
   }
 
   return (
-    <div>
+    <div className="space-y-4 sm:space-y-5">
       <ProfileAbout userId={userId} />
       <ProfilePostList />
       <ProfileExpreance userId={userId} />
       <ProfileEducationList userId={userId} />
+      <ProfileSkillsCard userId={userId} />
+      <ProfileFocusAreasCard userId={userId} />
     </div>
   );
 }

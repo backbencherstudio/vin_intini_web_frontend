@@ -29,10 +29,13 @@ function ProfileTimelinePost({ userId }: { userId: string | number }) {
   return (
     <div className="w-full relative grid  h-full">
       {posts.length > 2 && (
-        <button onClick={goPrev}>
-          <div className="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white/90 text-gray-700 shadow-sm transition-colors hover:bg-white">
-            <ChevronLeft className="h-5 w-5" />
-          </div>
+        <button
+          type="button"
+          onClick={goPrev}
+          aria-label="Previous posts"
+          className="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white/90 text-gray-700 shadow-sm transition-colors hover:bg-white"
+        >
+          <ChevronLeft className="h-5 w-5" />
         </button>
       )}
 
@@ -48,7 +51,7 @@ function ProfileTimelinePost({ userId }: { userId: string | number }) {
         <Swiper
           slidesPerView={1}
           spaceBetween={20}
-          loop={true}
+          loop={posts.length > 2}
           speed={1000}
           autoplay={{
             delay: 300000,
@@ -87,10 +90,13 @@ function ProfileTimelinePost({ userId }: { userId: string | number }) {
         </div>
       )}
       {posts.length > 2 && (
-        <button onClick={goNext}>
-          <div className="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white/90 text-gray-700 shadow-sm transition-colors hover:bg-white">
-            <ChevronRight className="h-5 w-5" />
-          </div>
+        <button
+          type="button"
+          onClick={goNext}
+          aria-label="Next posts"
+          className="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white/90 text-gray-700 shadow-sm transition-colors hover:bg-white"
+        >
+          <ChevronRight className="h-5 w-5" />
         </button>
       )}
     </div>

@@ -27,6 +27,8 @@ type CreatableSelectFieldProps = {
   type?: "text" | "number";
   isDisabled?: boolean;
   error?: string | boolean;
+  menuPlacement?: "auto" | "top" | "bottom";
+  menuPosition?: "fixed" | "absolute";
 };
 
 function isGroupedOption(option: any): option is GroupedOption {
@@ -92,7 +94,7 @@ const selectStyles: StylesConfig<FlatOption, boolean, GroupBase<FlatOption>> = {
   }),
   menu: (base) => ({
     ...base,
-    zIndex: 30,
+    zIndex: 60,
     fontSize: "0.875rem",
   }),
   multiValue: (base) => ({
@@ -115,6 +117,8 @@ function CreatableSelectField({
   type = "text",
   isDisabled = false,
   error,
+  menuPlacement = "auto",
+  menuPosition = "absolute",
 }: CreatableSelectFieldProps) {
   const flatOptions = useMemo(() => {
     if (!options) return [];
@@ -234,6 +238,8 @@ function CreatableSelectField({
       onKeyDown={handleKeyDown}
       className={className}
       classNamePrefix="common-select"
+      menuPlacement={menuPlacement}
+      menuPosition={menuPosition}
       styles={mergedStyles}
       formatCreateLabel={(inputValue) => `Create "${inputValue}"`}
       noOptionsMessage={() => "No options"}

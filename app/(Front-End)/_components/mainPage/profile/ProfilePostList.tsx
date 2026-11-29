@@ -1,11 +1,15 @@
 "use client";
+import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
+import { useGetProfileTimelineQuery } from "@/feature/slice/post/postSlice";
 import {
   useGetMyProfileQuery,
   useGetProfileByIdQuery,
 } from "@/feature/slice/user/userSlice";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import CreatePostDialog from "./CreatePostDialog";
 import ProfileComment from "./ProfileComment";
 import { ProfileTabs } from "./ProfileTabs";
 import ProfileTimelinePost from "./ProfileTimelinePost";
@@ -23,6 +27,7 @@ function ProfilePostList() {
         { id: 2, name: "Comments" },
       ];
   const [activeFilter, setActiveFilter] = useState("Post");
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
 
   useEffect(() => {
     if (!profileFilter.some((filter) => filter.name === activeFilter)) {
@@ -39,20 +44,34 @@ function ProfilePostList() {
     }
   };
 
+  const targetUserId = userProfile?.user?.id || userProfile?.data?.id;
+  const isOwnProfile = Boolean(userProfile?.data?.is_own_profile);
+  const resolvedUserId = id ? id : targetUserId;
+  const { data: timelineData } = useGetProfileTimelineQuery(
+    {
+      userId: resolvedUserId,
+      query: "page=1&per_page=10",
+    },
+    { skip: !resolvedUserId },
+  );
+  const posts = Array.isArray(timelineData?.data) ? timelineData.data : [];
 
   return (
-    <div className="pt-4">
-      <div className="flex justify-between items-center mb-4">
+    <section className="py-5 border-b border-borderColor">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
         <h2 className="text-lg md:text-xl font-semibold text-headerColor">
           Activity
         </h2>
 
-        <Link
-          href={`/mu/profile/${userProfile?.user?.id || userProfile?.data?.id}/posts`}
-          className="cursor-pointer text-base font-semibold text-descriptionColor hover:text-primaryColor transition-colors"
-        >
-          See all posts
-        </Link>
+        {isOwnProfile && posts.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsCreatePostOpen(true)}
+            className={`${BUTTON_STYLES.primary} px-4! py-1.5! text-xs! sm:text-sm!`}
+          >
+            Create a post
+          </button>
+        )}
       </div>
       <div>
         <ProfileTabs
@@ -64,7 +83,7 @@ function ProfilePostList() {
       <div className="mt-3">
         {activeFilter === "Post" ? (
           <div>
-            <ProfileTimelinePost userId={userProfile?.user?.id || userProfile?.data?.id} />
+            <ProfileTimelinePost userId={targetUserId} />
           </div>
         ) : (
           <div>
@@ -72,7 +91,26 @@ function ProfilePostList() {
           </div>
         )}
       </div>
-    </div>
+
+      {targetUserId && activeFilter === "Post" && posts.length > 2 && (
+        <div className="mt-4 border-t border-borderColor/80 pt-3 text-center">
+          <Link
+            href={`/mu/profile/${targetUserId}/posts`}
+            className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-descriptionColor hover:text-primaryColor transition-colors"
+          >
+            <span>Show all posts</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
+
+      {isCreatePostOpen && (
+        <CreatePostDialog
+          isOpen={isCreatePostOpen}
+          setIsOpen={setIsCreatePostOpen}
+        />
+      )}
+    </section>
   );
 }
 
