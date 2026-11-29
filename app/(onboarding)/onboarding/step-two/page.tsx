@@ -2,7 +2,6 @@
 
 import ButtonReuseable from "@/components/reusable/CustomButton";
 import {
-  onboardingReset,
   updateFormData,
 } from "@/feature/slice/onboarding/onboardingSlice";
 import { useProfileSetupMutation } from "@/feature/slice/user/userSlice";
@@ -98,6 +97,7 @@ function Page() {
   );
   const router = useRouter();
   const dispatch = useDispatch();
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [profileSetup, { isLoading: isSubmitting }] =
     useProfileSetupMutation();
 
@@ -144,12 +144,15 @@ function Page() {
       formData.set("notify_offers", "true");
 
       const result = await profileSetup(formData).unwrap();
-      dispatch(onboardingReset());
+      setIsRedirecting(true);
       toast.success(
         result?.message || "Welcome to MindUnite! Your profile is ready.",
       );
-      router.replace("/mu/home");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.replace("/mu/home");
+      } else {
+        router.replace("/mu/home");
+      }
     } catch (error: unknown) {
       const err = error as {
         data?: { message?: string; errors?: Record<string, string[]> };
@@ -209,10 +212,10 @@ function Page() {
           <ButtonReuseable
             type="button"
             onClick={handleCompleteOnboarding}
-            loading={isSubmitting}
-            sendingMsg="Setting up..."
+            loading={isSubmitting || isRedirecting}
+            sendingMsg={isRedirecting ? "Redirecting..." : "Setting up..."}
             title="Finish Setup"
-            disabled={selectedOptions.length === 0}
+            disabled={selectedOptions.length === 0 || isRedirecting}
             className="w-full lg:py-4!"
           />
         </div>

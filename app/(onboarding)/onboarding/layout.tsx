@@ -25,14 +25,20 @@ function OnboardingGuardLayout({ children }: { children: React.ReactNode }) {
       state.onboarding?.currentStep || 1,
   );
   const { data: userProfile } = useGetUserProfileQuery("user");
-  const isOnboarded = Boolean(userProfile?.is_onboarding);
+  const isOnboarded = Boolean(
+    userProfile?.is_onboarding ?? userProfile?.data?.is_onboarding,
+  );
   const requiredStep = pathStepMap[pathname];
   const activeStep = requiredStep ?? currentStep;
   const isStepOutOfOrder = Boolean(requiredStep && requiredStep > currentStep);
 
   useEffect(() => {
     if (isOnboarded) {
-      router.replace("/mu/home");
+      if (typeof window !== "undefined") {
+        window.location.replace("/mu/home");
+      } else {
+        router.replace("/mu/home");
+      }
       return;
     }
 
@@ -45,7 +51,11 @@ function OnboardingGuardLayout({ children }: { children: React.ReactNode }) {
   }, [isOnboarded, pathname, requiredStep, currentStep, router]);
 
   if (isOnboarded || isStepOutOfOrder) {
-    return null;
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center px-4 text-sm font-medium text-descriptionColor">
+        Redirecting...
+      </div>
+    );
   }
 
   return (
