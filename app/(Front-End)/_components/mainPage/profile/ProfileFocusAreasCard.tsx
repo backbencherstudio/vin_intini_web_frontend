@@ -98,6 +98,88 @@ function ProfileFocusAreasCard({ userId }: { userId?: string }) {
   )
     ? profileData.followed_industries
     : [];
+  const suggestedIndustries: FollowedIndustryItem[] =
+    isOwnProfile && Array.isArray(profileData?.suggested_industries)
+      ? profileData.suggested_industries
+      : [];
+
+  const renderIndustryCard = (industry: FollowedIndustryItem) => {
+    const isFollowing = Boolean(industry.is_following);
+    const isUpdating = pendingIndustryId === industry.id;
+
+    return (
+      <div
+        key={industry.id}
+        className="flex items-center justify-between gap-3 rounded-lg border border-borderColor bg-white p-3.5 transition-colors hover:border-primaryColor/40 hover:bg-[#FCFCFD]"
+      >
+        <Link
+          href={`/mu/industry/${industry.id}`}
+          className="flex min-w-0 flex-1 items-center gap-3"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-borderColor/60 bg-bgLightColor">
+            {industry.logo ? (
+              <Image
+                src={industry.logo}
+                unoptimized
+                alt={industry.name || "Industry"}
+                width={44}
+                height={44}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <Building2 className="h-5 w-5 text-primaryColor" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-headerColor sm:text-base">
+              {industry.name || "Industry"}
+            </p>
+            <p className="truncate text-xs text-descriptionColor">
+              {[
+                industry.category,
+                `${industry.followers_count ?? 0} ${(industry.followers_count ?? 0) === 1 ? "follower" : "followers"}`,
+              ]
+                .filter(Boolean)
+                .join(" • ")}
+            </p>
+          </div>
+        </Link>
+
+        <button
+          type="button"
+          disabled={isUpdating}
+          onClick={async () => {
+            setPendingIndustryId(industry.id);
+            try {
+              await followIndustry({ id: industry.id }).unwrap();
+            } catch (err: unknown) {
+              const code = (err as { data?: { code?: string } })?.data?.code;
+              if (code !== "PROFILE_SETUP_INCOMPLETE") {
+                toast.error("Failed to update follow status.");
+              }
+            } finally {
+              setPendingIndustryId(null);
+            }
+          }}
+          className={`${BUTTON_STYLES.borderBtn} inline-flex shrink-0 items-center gap-1 px-3! py-1.5! text-xs!`}
+        >
+          {isUpdating ? (
+            "..."
+          ) : isFollowing ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              <span>Following</span>
+            </>
+          ) : (
+            <>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Follow</span>
+            </>
+          )}
+        </button>
+      </div>
+    );
+  };
 
   if (
     !isOwnProfile &&
@@ -116,28 +198,30 @@ function ProfileFocusAreasCard({ userId }: { userId?: string }) {
 
   return (
     <section className="pb-6 mt-6">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-headerColor sm:text-xl">
           Interests
         </h2>
-        {isOwnProfile && activeTab !== "industries" && (
-          <button
-            type="button"
-            aria-label={
-              activeTab === "interests"
-                ? "Edit brain health interests"
-                : "Edit roles"
-            }
-            onClick={() =>
-              activeTab === "interests"
-                ? setOpenInterests(true)
-                : setOpenRoles(true)
-            }
-            className="cursor-pointer rounded-full p-1.5 text-headerColor hover:bg-bgLightColor hover:text-primaryColor transition-colors"
-          >
-            <PencileIcon className="h-4 w-4" />
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {isOwnProfile && activeTab !== "industries" && (
+            <button
+              type="button"
+              aria-label={
+                activeTab === "interests"
+                  ? "Edit brain health interests"
+                  : "Edit roles"
+              }
+              onClick={() =>
+                activeTab === "interests"
+                  ? setOpenInterests(true)
+                  : setOpenRoles(true)
+              }
+              className="cursor-pointer rounded-full p-1.5 text-headerColor hover:bg-bgLightColor hover:text-primaryColor transition-colors"
+            >
+              <PencileIcon className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Underline tabs */}
@@ -253,87 +337,30 @@ function ProfileFocusAreasCard({ userId }: { userId?: string }) {
         )}
 
         {activeTab === "industries" && (
-          <div>
+          <div className="space-y-5">
             {followedIndustries.length > 0 ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {followedIndustries.map((industry) => {
-                  const isFollowing = Boolean(industry.is_following);
-                  const isUpdating = pendingIndustryId === industry.id;
-                  return (
-                    <div
-                      key={industry.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-borderColor bg-white p-3.5 transition-colors hover:border-primaryColor/40 hover:bg-[#FCFCFD]"
-                    >
-                      <Link
-                        href={`/mu/industry/${industry.id}`}
-                        className="flex min-w-0 flex-1 items-center gap-3"
-                      >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-borderColor/60 bg-bgLightColor">
-                          {industry.logo ? (
-                            <Image
-                              src={industry.logo}
-                              unoptimized
-                              alt={industry.name || "Industry"}
-                              width={44}
-                              height={44}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <Building2 className="h-5 w-5 text-primaryColor" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-headerColor sm:text-base">
-                            {industry.name || "Industry"}
-                          </p>
-                          <p className="truncate text-xs text-descriptionColor">
-                            {[
-                              industry.category,
-                              `${industry.followers_count ?? 0} ${(industry.followers_count ?? 0) === 1 ? "follower" : "followers"}`,
-                            ]
-                              .filter(Boolean)
-                              .join(" • ")}
-                          </p>
-                        </div>
-                      </Link>
-
-                      <button
-                        type="button"
-                        disabled={isUpdating}
-                        onClick={async () => {
-                          setPendingIndustryId(industry.id);
-                          try {
-                            await followIndustry({ id: industry.id }).unwrap();
-                          } catch {
-                            toast.error("Failed to update follow status.");
-                          } finally {
-                            setPendingIndustryId(null);
-                          }
-                        }}
-                        className={`${BUTTON_STYLES.borderBtn} inline-flex shrink-0 items-center gap-1 px-3! py-1.5! text-xs!`}
-                      >
-                        {isUpdating ? (
-                          "..."
-                        ) : isFollowing ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            <span>Following</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Follow</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
+                {followedIndustries.map((industry) => renderIndustryCard(industry))}
               </div>
             ) : (
               <p className="text-sm text-descriptionColor">
-                No industries followed yet.
+                {isOwnProfile && suggestedIndustries.length > 0
+                  ? "No industries followed yet. Follow suggested industries below:"
+                  : "No industries followed yet."}
               </p>
+            )}
+
+            {isOwnProfile && suggestedIndustries.length > 0 && (
+              <div className="space-y-3 border-t border-borderColor/70 pt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-descriptionColor">
+                  Suggested Industries to Follow
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {suggestedIndustries.map((industry) =>
+                    renderIndustryCard(industry),
+                  )}
+                </div>
+              </div>
             )}
           </div>
         )}

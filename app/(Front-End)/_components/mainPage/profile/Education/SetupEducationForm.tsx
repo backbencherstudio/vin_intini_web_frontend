@@ -325,7 +325,7 @@ function SetupEducationForm({
             {initialValues ? "Edit Education" : "Add Education"}
           </h2>
           <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
-            Please select your highest degree achieved.
+            Please select your degree completed or in-progress.
           </p>
         </div>
 
@@ -337,13 +337,13 @@ function SetupEducationForm({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-headerColor">
-                Highest Degree In-Progress/Completed{" "}
+                Degree Completed or In-Progress{" "}
                 <span className="text-redColor">*</span>
               </label>
               <Controller
                 name="degree"
                 control={control}
-                rules={{ required: "Highest degree is required." }}
+                rules={{ required: "Degree is required." }}
                 render={({ field }) => (
                   <CreatableSelectField
                     value={field.value || undefined}

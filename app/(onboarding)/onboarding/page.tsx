@@ -138,7 +138,7 @@ function Page() {
               label="Title"
               required
               type="text"
-              placeholder="e.g. Neuroscience Researcher, Clinical Psychologist"
+              placeholder="Psychology Major, Neurologist, Lab Director"
               {...register("title", {
                 required: "Title is required",
                 maxLength: {

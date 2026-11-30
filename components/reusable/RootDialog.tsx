@@ -8,6 +8,8 @@ import {
   VisuallyHidden,
 } from "../ui/dialog";
 
+let activeScrollLockCount = 0;
+
 function RootDialog({
   open,
   setOpen,
@@ -26,15 +28,18 @@ function RootDialog({
   React.useEffect(() => {
     if (!open) return;
 
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
+    if (activeScrollLockCount === 0) {
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+    }
+    activeScrollLockCount += 1;
 
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
+      activeScrollLockCount = Math.max(0, activeScrollLockCount - 1);
+      if (activeScrollLockCount === 0) {
+        document.body.style.overflow = "";
+        document.documentElement.style.overflow = "";
+      }
     };
   }, [open]);
 

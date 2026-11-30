@@ -1,19 +1,36 @@
 "use client";
 
-import { useGetMyProfileQuery } from "@/feature/slice/user/userSlice";
+import {
+  useGetMyProfileQuery,
+  useGetUserProfileQuery,
+} from "@/feature/slice/user/userSlice";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import ProfileSetupStepsGrid from "./ProfileSetupStepsGrid";
 import type { SetupChecklistState } from "./setupGateEvents";
 
 function ProfileSetupChecklist() {
-  const { data, isLoading } = useGetMyProfileQuery("profile");
+  const { data, isLoading, refetch } = useGetMyProfileQuery("profile");
+  const { refetch: refetchMe } = useGetUserProfileQuery("userProfile");
   const profileData = data?.data;
   const isOwnProfile = Boolean(profileData?.is_own_profile);
   const setupChecklist: SetupChecklistState | undefined =
     profileData?.setup_checklist;
 
   const [isExpanded, setIsExpanded] = useState<boolean | null>(null);
+
+  const handleStepSaved = useCallback(() => {
+    setIsExpanded(true);
+    void refetch();
+    void refetchMe();
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        document
+          .getElementById("setup-checklist")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+    }
+  }, [refetch, refetchMe]);
 
   if (
     isLoading ||
@@ -26,6 +43,7 @@ function ProfileSetupChecklist() {
 
   const totalSteps = Number(setupChecklist.total_steps ?? 4);
   const completedCount = Number(setupChecklist.completed_count ?? 0);
+  const remainingCount = Math.max(0, totalSteps - completedCount);
   const progressPercent = Number(setupChecklist.progress_percent ?? 0);
   const showPanel = isExpanded !== null ? isExpanded : true;
 
@@ -42,16 +60,23 @@ function ProfileSetupChecklist() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-headerColor sm:text-lg">
-              Setup your profile
+              {remainingCount === 1
+                ? "Almost done — 1 step left"
+                : "Setup your profile"}
             </h2>
-            <span className="rounded-full border border-[#287F6E]/25 bg-[#EDF8F6] px-2.5 py-0.5 text-xs font-medium text-[#287F6E]">
-              {completedCount}/{totalSteps} completed
+            <span className="rounded-full border border-primaryColor/25 bg-primaryColor/10 px-2.5 py-0.5 text-xs font-medium text-primaryColor">
+              {completedCount} of {totalSteps} done
             </span>
           </div>
+          <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
+            {remainingCount === 1
+              ? "Complete the highlighted step below to unlock posting, connecting, messaging, and job applications."
+              : `Complete the ${remainingCount} highlighted steps below to unlock posting, connecting, messaging, and job applications.`}
+          </p>
           <div className="mt-2.5 flex items-center gap-3">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
               <div
-                className="h-full rounded-full bg-[#287F6E] transition-all duration-300"
+                className="h-full rounded-full bg-primaryColor transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -72,6 +97,7 @@ function ProfileSetupChecklist() {
           <ProfileSetupStepsGrid
             profileData={profileData}
             setupChecklist={setupChecklist}
+            onStepSaved={handleStepSaved}
           />
         </div>
       )}

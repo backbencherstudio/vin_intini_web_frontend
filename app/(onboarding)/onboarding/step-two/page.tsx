@@ -43,7 +43,7 @@ const ROLE_OPTIONS: RoleOption[] = [
   {
     id: 2,
     title: "Early-Career Professional",
-    subtitle: "Postbacc; Entry-level clinician, etc.",
+    subtitle: "Undergrad Degree, Post-Bacc, Entry-Level Clinician, Researcher",
     Icon: ProfessionalIcon,
   },
   {
@@ -149,9 +149,9 @@ function Page() {
         result?.message || "Welcome to MindUnite! Your profile is ready.",
       );
       if (typeof window !== "undefined") {
-        window.location.replace("/mu/home");
+        window.location.replace("/mu/home?setup=welcome");
       } else {
-        router.replace("/mu/home");
+        router.replace("/mu/home?setup=welcome");
       }
     } catch (error: unknown) {
       const err = error as {
@@ -208,6 +208,11 @@ function Page() {
               );
             })}
           </div>
+
+          <p className="text-center text-xs text-descriptionColor sm:text-sm">
+            Please finish setting up your profile for your customized information
+            feed.
+          </p>
 
           <ButtonReuseable
             type="button"

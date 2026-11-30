@@ -1,17 +1,19 @@
 "use client";
 
-import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
+import { useGetStudyQuery } from "@/feature/slice/user/studySlice";
 import { useProfileImageUpdateMutation } from "@/feature/slice/user/userSlice";
+import { EducationType } from "@/lib/type";
 import {
+  ArrowRight,
   Bell,
   Camera,
   CheckCircle2,
-  Circle,
   GraduationCap,
+  type LucideIcon,
   Sparkles,
   UserPen,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import SetupEducationForm from "./Education/SetupEducationForm";
 import ProfileAboutUpdateForm from "./ProfileAboutUpdateForm";
@@ -26,7 +28,7 @@ export type SetupProfileData = {
   about?: string | null;
   profile_image_url?: string | null;
   interests?: string[];
-  educations?: unknown[];
+  educations?: EducationType[];
   educations_count?: number;
   notify_jobs?: boolean;
   notify_publications?: boolean;
@@ -39,24 +41,71 @@ type ProfileSetupStepsGridProps = {
   profileData?: SetupProfileData | null;
   setupChecklist: SetupChecklistState;
   onStepSaved?: () => void;
+  onActiveDialogChange?: (hasActiveDialog: boolean) => void;
+  renderLayout?: (stepsContent: ReactNode, dialogs: ReactNode) => ReactNode;
 };
+
+type SetupStepItem = {
+  key: string;
+  title: string;
+  description: string;
+  completedSummary: string;
+  completed: boolean;
+  icon: LucideIcon;
+  pendingActions: ReactNode;
+  completedActions?: ReactNode;
+};
+
+const PRIMARY_CTA_CLASS =
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-primaryColor px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-primaryColor/90 disabled:cursor-not-allowed disabled:opacity-60";
+
+const SUBTLE_EDIT_LINK_CLASS =
+  "cursor-pointer text-xs font-medium text-primaryColor transition-colors hover:text-primaryColor/80 hover:underline";
 
 /**
  * Shared 4-step interactive checklist cards and nested setup modals.
- * Reused across the profile setup panel and the action-gate modal.
+ * Separates pending steps (with clear primary CTAs) from completed steps to avoid clutter.
  */
 function ProfileSetupStepsGrid({
   profileData,
   setupChecklist,
   onStepSaved,
+  onActiveDialogChange,
+  renderLayout,
 }: ProfileSetupStepsGridProps) {
   const [uploadPhoto, { isLoading: isUploadingPhoto }] =
     useProfileImageUpdateMutation();
 
-  const [openEducation, setOpenEducation] = useState(false);
-  const [openAboutEdit, setOpenAboutEdit] = useState(false);
-  const [openInterestsDialog, setOpenInterestsDialog] = useState(false);
-  const [openAlertsDialog, setOpenAlertsDialog] = useState(false);
+  const [openEducation, setOpenEducationState] = useState(false);
+  const [openAboutEdit, setOpenAboutEditState] = useState(false);
+  const [openInterestsDialog, setOpenInterestsDialogState] = useState(false);
+  const [openAlertsDialog, setOpenAlertsDialogState] = useState(false);
+
+  const setOpenEducation = (nextOpen: boolean) => {
+    setOpenEducationState(nextOpen);
+    onActiveDialogChange?.(nextOpen);
+  };
+
+  const setOpenAboutEdit = (nextOpen: boolean) => {
+    setOpenAboutEditState(nextOpen);
+    onActiveDialogChange?.(nextOpen);
+  };
+
+  const setOpenInterestsDialog = (nextOpen: boolean) => {
+    setOpenInterestsDialogState(nextOpen);
+    onActiveDialogChange?.(nextOpen);
+  };
+
+  const setOpenAlertsDialog = (nextOpen: boolean) => {
+    setOpenAlertsDialogState(nextOpen);
+    onActiveDialogChange?.(nextOpen);
+  };
+
+  useEffect(() => {
+    return () => {
+      onActiveDialogChange?.(false);
+    };
+  }, [onActiveDialogChange]);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
 
@@ -70,13 +119,27 @@ function ProfileSetupStepsGrid({
   const hasBio = Boolean(setupChecklist.has_bio);
   const hasProfileEssentials = Boolean(setupChecklist.has_profile_essentials);
   const hasAlertsReviewed = Boolean(setupChecklist.has_alerts_reviewed);
-  const educationCount = Array.isArray(profileData?.educations)
-    ? profileData.educations.length
-    : Number(profileData?.educations_count ?? (hasEducation ? 1 : 0));
+  const profileEducations = Array.isArray(profileData?.educations)
+    ? profileData.educations
+    : [];
+  const { data: studyListResponse, isLoading: isLoadingStudy } =
+    useGetStudyQuery(undefined, {
+      skip: !hasEducation || profileEducations.length > 0,
+    });
+  const studyEducations: EducationType[] = Array.isArray(
+    studyListResponse?.data,
+  )
+    ? studyListResponse.data
+    : [];
+  const primaryEducation = profileEducations[0] ?? studyEducations[0];
+  const educationCount = profileEducations.length
+    ? profileEducations.length
+    : studyEducations.length ||
+      Number(profileData?.educations_count ?? (hasEducation ? 1 : 0));
 
   const missingProfileParts = [
-    !hasPhoto ? "photo" : null,
-    !hasBio ? "bio" : null,
+    !hasPhoto ? "profile photo" : null,
+    !hasBio ? "short bio" : null,
   ].filter(Boolean);
 
   const handlePhotoUpload = async (
@@ -108,210 +171,238 @@ function ProfileSetupStepsGrid({
     }
   };
 
-  return (
-    <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {/* 1. Education */}
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-lg border p-3.5 transition-colors ${
-            hasEducation
-              ? "border-[#287F6E]/40 bg-[#EDF8F6]/70"
-              : "border-borderColor/80 bg-[#FCFCFD]"
-          }`}
+  const steps: SetupStepItem[] = [
+    {
+      key: "education",
+      title: "Education Background",
+      description: "Add your degree, field of study, and institution.",
+      completedSummary: `${educationCount} education ${educationCount === 1 ? "entry" : "entries"} added`,
+      completed: hasEducation,
+      icon: GraduationCap,
+      pendingActions: (
+        <button
+          type="button"
+          onClick={() => setOpenEducation(true)}
+          className={PRIMARY_CTA_CLASS}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5 min-w-0">
-              {hasEducation ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#287F6E]" />
-              ) : (
-                <Circle className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
-              )}
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-headerColor">
-                  <GraduationCap className="h-4 w-4 shrink-0 text-primaryColor" />
-                  Education Background
-                </p>
-                <p className="mt-0.5 text-xs text-descriptionColor">
-                  {hasEducation
-                    ? `${educationCount} education entry added.`
-                    : "Add your degree, field of study, and institution."}
-                </p>
-              </div>
-            </div>
-            {hasEducation && (
-              <span className="shrink-0 rounded-full bg-[#287F6E] px-2 py-0.5 text-[11px] font-medium text-white">
-                Completed
-              </span>
-            )}
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => setOpenEducation(true)}
-              className={`${BUTTON_STYLES.borderBtn} px-3! py-1.5! text-xs!`}
-            >
-              {hasEducation ? "Add Another Education" : "Add Education"}
-            </button>
-          </div>
-        </div>
-
-        {/* 2. Fields of Interest */}
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-lg border p-3.5 transition-colors ${
-            hasInterests
-              ? "border-[#287F6E]/40 bg-[#EDF8F6]/70"
-              : "border-borderColor/80 bg-[#FCFCFD]"
-          }`}
+          Add Education
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      ),
+      completedActions: (
+        <button
+          type="button"
+          disabled={isLoadingStudy && !primaryEducation}
+          onClick={() => setOpenEducation(true)}
+          className={`${SUBTLE_EDIT_LINK_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5 min-w-0">
-              {hasInterests ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#287F6E]" />
-              ) : (
-                <Circle className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
-              )}
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-headerColor">
-                  <Sparkles className="h-4 w-4 shrink-0 text-primaryColor" />
-                  Brain Health Interests
-                </p>
-                <p className="mt-0.5 text-xs text-descriptionColor">
-                  {hasInterests
-                    ? `${currentInterests.length} field(s) of interest selected.`
-                    : "Choose Psychology, Neuroscience, or Research focus areas."}
-                </p>
-              </div>
-            </div>
-            {hasInterests && (
-              <span className="shrink-0 rounded-full bg-[#287F6E] px-2 py-0.5 text-[11px] font-medium text-white">
-                Completed
-              </span>
-            )}
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => setOpenInterestsDialog(true)}
-              className={`${BUTTON_STYLES.borderBtn} px-3! py-1.5! text-xs!`}
-            >
-              {hasInterests ? "Edit Interests" : "Select Interests"}
-            </button>
-          </div>
-        </div>
-
-        {/* 3. Profile Photo & Bio */}
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-lg border p-3.5 transition-colors ${
-            hasProfileEssentials
-              ? "border-[#287F6E]/40 bg-[#EDF8F6]/70"
-              : "border-borderColor/80 bg-[#FCFCFD]"
-          }`}
+          Edit
+        </button>
+      ),
+    },
+    {
+      key: "interests",
+      title: "Brain Health Interests",
+      description:
+        "Choose Psychology, Neuroscience, or Research focus areas.",
+      completedSummary: `${currentInterests.length} focus ${currentInterests.length === 1 ? "area" : "areas"} selected`,
+      completed: hasInterests,
+      icon: Sparkles,
+      pendingActions: (
+        <button
+          type="button"
+          onClick={() => setOpenInterestsDialog(true)}
+          className={PRIMARY_CTA_CLASS}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5 min-w-0">
-              {hasProfileEssentials ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#287F6E]" />
-              ) : (
-                <Circle className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
-              )}
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-headerColor">
-                  <UserPen className="h-4 w-4 shrink-0 text-primaryColor" />
-                  Profile Photo & Bio
-                </p>
-                <p className="mt-0.5 text-xs text-descriptionColor">
-                  {hasProfileEssentials
-                    ? "Your profile photo and bio are set."
-                    : `Still missing: ${missingProfileParts.join(", ")}.`}
-                </p>
-              </div>
-            </div>
-            {hasProfileEssentials && (
-              <span className="shrink-0 rounded-full bg-[#287F6E] px-2 py-0.5 text-[11px] font-medium text-white">
-                Completed
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
+          Select Interests
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      ),
+      completedActions: (
+        <button
+          type="button"
+          onClick={() => setOpenInterestsDialog(true)}
+          className={SUBTLE_EDIT_LINK_CLASS}
+        >
+          Edit
+        </button>
+      ),
+    },
+    {
+      key: "profile_essentials",
+      title: "Profile Photo & Bio",
+      description: `Add your ${missingProfileParts.join(" and ")} so others can recognize you.`,
+      completedSummary: "Profile photo and bio are set",
+      completed: hasProfileEssentials,
+      icon: UserPen,
+      pendingActions: (
+        <div className="flex flex-wrap items-center gap-2">
+          {!hasPhoto && (
             <button
               type="button"
               disabled={isUploadingPhoto}
               onClick={() => photoInputRef.current?.click()}
-              className={`${BUTTON_STYLES.borderBtn} inline-flex items-center gap-1 px-3! py-1.5! text-xs!`}
+              className={PRIMARY_CTA_CLASS}
             >
               <Camera className="h-3.5 w-3.5" />
-              {isUploadingPhoto
-                ? "Uploading..."
-                : hasPhoto
-                  ? "Change Photo"
-                  : "Upload Photo"}
+              {isUploadingPhoto ? "Uploading..." : "Upload Photo"}
             </button>
+          )}
+          {!hasBio && (
             <button
               type="button"
               onClick={() => setOpenAboutEdit(true)}
-              className={`${BUTTON_STYLES.borderBtn} px-3! py-1.5! text-xs!`}
+              className={PRIMARY_CTA_CLASS}
             >
-              {hasBio ? "Edit Bio" : "Add Bio"}
+              Add Bio
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
-              className="hidden"
-              onChange={handlePhotoUpload}
-            />
-          </div>
+          )}
         </div>
-
-        {/* 4. Alert Preferences */}
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-lg border p-3.5 transition-colors ${
-            hasAlertsReviewed
-              ? "border-[#287F6E]/40 bg-[#EDF8F6]/70"
-              : "border-borderColor/80 bg-[#FCFCFD]"
-          }`}
+      ),
+      completedActions: (
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            disabled={isUploadingPhoto}
+            onClick={() => photoInputRef.current?.click()}
+            className={SUBTLE_EDIT_LINK_CLASS}
+          >
+            {isUploadingPhoto ? "Uploading..." : "Photo"}
+          </button>
+          <span className="text-gray-300">|</span>
+          <button
+            type="button"
+            onClick={() => setOpenAboutEdit(true)}
+            className={SUBTLE_EDIT_LINK_CLASS}
+          >
+            Bio
+          </button>
+        </div>
+      ),
+    },
+    {
+      key: "alerts",
+      title: "Alert Preferences",
+      description:
+        "Choose which job, publication, and research alerts you want.",
+      completedSummary: "Alert preferences reviewed",
+      completed: hasAlertsReviewed,
+      icon: Bell,
+      pendingActions: (
+        <button
+          type="button"
+          onClick={() => setOpenAlertsDialog(true)}
+          className={PRIMARY_CTA_CLASS}
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5 min-w-0">
-              {hasAlertsReviewed ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#287F6E]" />
-              ) : (
-                <Circle className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
-              )}
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-headerColor">
-                  <Bell className="h-4 w-4 shrink-0 text-primaryColor" />
-                  Alert Preferences
-                </p>
-                <p className="mt-0.5 text-xs text-descriptionColor">
-                  {hasAlertsReviewed
-                    ? "Alert preferences reviewed."
-                    : "Review email alerts and research updates."}
-                </p>
-              </div>
-            </div>
-            {hasAlertsReviewed && (
-              <span className="shrink-0 rounded-full bg-[#287F6E] px-2 py-0.5 text-[11px] font-medium text-white">
-                Completed
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setOpenAlertsDialog(true)}
-              className={`${BUTTON_STYLES.borderBtn} px-3! py-1.5! text-xs!`}
-            >
-              Configure Alerts
-            </button>
+          Review Alerts
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      ),
+      completedActions: (
+        <button
+          type="button"
+          onClick={() => setOpenAlertsDialog(true)}
+          className={SUBTLE_EDIT_LINK_CLASS}
+        >
+          Edit
+        </button>
+      ),
+    },
+  ];
+
+  const pendingSteps = steps.filter((step) => !step.completed);
+  const completedSteps = steps.filter((step) => step.completed);
+
+  const stepsContent = (
+    <div className="space-y-4">
+      {/* Highlighted remaining steps */}
+      {pendingSteps.length > 0 && (
+        <div className="space-y-2.5">
+          <p className="text-[11px] font-semibold tracking-wide text-amber-800 uppercase">
+            {pendingSteps.length === 1
+              ? "Action Needed (1 Step Left)"
+              : `To Do (${pendingSteps.length} Steps Left)`}
+          </p>
+          <div className="space-y-2.5">
+            {pendingSteps.map((step) => {
+              const StepIcon = step.icon;
+              return (
+                <div
+                  key={step.key}
+                  className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50/45 p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                      <StepIcon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-headerColor">
+                        {step.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-descriptionColor">
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="pl-12 sm:shrink-0 sm:pl-0">
+                    {step.pendingActions}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-      </div>
+      )}
 
-      {openEducation && (
+      {/* Quiet, compact summary of completed steps */}
+      {completedSteps.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold tracking-wide text-primaryColor uppercase">
+            Completed ({completedSteps.length})
+          </p>
+          <div className="space-y-1.5">
+            {completedSteps.map((step) => (
+              <div
+                key={step.key}
+                className="flex items-center justify-between gap-3 rounded-lg border border-primaryColor/25 bg-primaryColor/5 px-3 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primaryColor" />
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold text-headerColor sm:text-sm">
+                      {step.title}
+                    </span>
+                    <span className="hidden text-xs text-descriptionColor sm:inline">
+                      {" "}
+                      · {step.completedSummary}
+                    </span>
+                  </div>
+                </div>
+                <div className="shrink-0">{step.completedActions}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const dialogs = (
+    <>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp"
+        className="hidden"
+        onChange={handlePhotoUpload}
+      />
+
+      {openEducation && (!hasEducation || Boolean(primaryEducation)) && (
         <SetupEducationForm
           open={openEducation}
           setOpen={setOpenEducation}
+          initialValues={hasEducation ? primaryEducation : undefined}
           onSaved={onStepSaved}
         />
       )}
@@ -347,6 +438,17 @@ function ProfileSetupStepsGrid({
           onSaved={onStepSaved}
         />
       )}
+    </>
+  );
+
+  if (renderLayout) {
+    return <>{renderLayout(stepsContent, dialogs)}</>;
+  }
+
+  return (
+    <>
+      {stepsContent}
+      {dialogs}
     </>
   );
 }

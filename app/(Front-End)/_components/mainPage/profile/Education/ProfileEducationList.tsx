@@ -4,14 +4,24 @@ import ProfileEducationSkeleton from "@/components/reusable/All Skleton/ProfileE
 import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
 import { useGetEducationListByIdQuery } from "@/feature/slice/user/experienceSlice";
 import { useGetStudyQuery } from "@/feature/slice/user/studySlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { EducationType } from "@/lib/type";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import {
+  triggerProfileSetupGate,
+  type SetupChecklistState,
+} from "../setupGateEvents";
 import ProfileEducationCard from "./ProfileEducationCard";
 import ProfileEducationForm from "./ProfileEducationForm";
 
 function ProfileEducationList({ userId }: { userId?: string }) {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const { data: meData } = useGetUserProfileQuery("userProfile", {
+    skip: Boolean(userId),
+  });
+  const setupChecklist: SetupChecklistState | undefined =
+    meData?.setup_checklist;
   const profileEducationQuery = useGetEducationListByIdQuery(userId ?? "", {
     skip: !userId,
   });
@@ -21,25 +31,38 @@ function ProfileEducationList({ userId }: { userId?: string }) {
   const { data, isLoading } = userId
     ? profileEducationQuery
     : myEducationQuery;
+  const isSetupIncomplete =
+    Boolean(data?.is_own_education) &&
+    (!setupChecklist || !setupChecklist.is_completed);
   const educationItems: EducationType[] = data?.data || [];
 
   const openCreateForm = () => {
+    if (isLoading) return;
+
+    if (educationItems.length === 0) {
+      triggerProfileSetupGate({
+        actionLabel: "add your education",
+      });
+      return;
+    }
+
     setIsFormOpen(true);
   };
 
 
   return (
     <section className="pb-4 mt-6 border-b border-borderColor">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg md:text-xl font-semibold leading-[120%] text-headerColor">
           Education
         </h2>
         {data?.is_own_education && (
           <button
             type="button"
+            disabled={isLoading}
             aria-label="Add education"
             onClick={openCreateForm}
-            className="cursor-pointer text-headerColor hover:text-primaryColor"
+            className="cursor-pointer text-headerColor hover:text-primaryColor disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-5 w-5" />
           </button>
@@ -65,9 +88,11 @@ function ProfileEducationList({ userId }: { userId?: string }) {
               No Education added yet
             </h4>
             <p className="text-sm text-grayColor1">
-              Start building your profile by adding your education.
+              {isSetupIncomplete
+                ? "Add your education from the Setup your profile section above."
+                : "Start building your profile by adding your education."}
             </p>
-            {data?.is_own_education && (
+            {data?.is_own_education && !isSetupIncomplete && (
               <button
                 type="button"
                 onClick={() => setIsFormOpen(true)}

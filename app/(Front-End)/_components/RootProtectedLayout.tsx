@@ -12,7 +12,6 @@ import {
 import MainFooter from "@/components/reusable/MainFooter";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { clearToken, getToken } from "@/lib/token";
-import Link from "next/link";
 
 export default function RootProtectedLayout({
   children,
@@ -68,6 +67,34 @@ export default function RootProtectedLayout({
 
   const shouldUseContainer = !noContainerRoutes.includes(pathname);
 
+  const setupChecklist: SetupChecklistState | undefined =
+    userProfile?.setup_checklist;
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      isLoading ||
+      isOnboardingIncomplete ||
+      pathname !== "/mu/home" ||
+      !setupChecklist ||
+      setupChecklist.is_completed
+    ) {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("setup") === "welcome") {
+      params.delete("setup");
+      const nextSearch = params.toString();
+      const nextUrl = nextSearch ? `${pathname}?${nextSearch}` : pathname;
+      window.history.replaceState({}, "", nextUrl);
+      triggerProfileSetupGate({
+        message:
+          "Please finish setting up your profile for your customized information feed and to unlock all Mind Unite features.",
+      });
+    }
+  }, [isLoading, isOnboardingIncomplete, pathname, setupChecklist]);
+
   if (isLoading || (isFetching && isOnboardingIncomplete) || isOnboardingIncomplete) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
@@ -76,49 +103,40 @@ export default function RootProtectedLayout({
     );
   }
 
-  const setupChecklist: SetupChecklistState | undefined =
-    userProfile?.setup_checklist;
   const showGlobalSetupBanner =
-    Boolean(setupChecklist) &&
-    !setupChecklist?.is_completed &&
-    pathname !== "/mu/profile" &&
-    pathname !== "/mu/home";
+    Boolean(setupChecklist) && !setupChecklist?.is_completed;
 
   return (
     <div className="min-h-screen">
-      <MainNavbar />
+      <div className="sticky top-0 left-0 z-99 w-full">
+        <MainNavbar />
 
-      {showGlobalSetupBanner && setupChecklist && (
-        <div className="border-b border-[#287F6E]/25 bg-[#EDF8F6] px-4 py-2.5">
-          <div className="container flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex flex-wrap items-center gap-2 text-headerColor">
-              <span className="rounded-full bg-[#287F6E] px-2 py-0.5 text-[11px] font-semibold text-white">
-                {setupChecklist.completed_count}/{setupChecklist.total_steps}
-              </span>
-              <span>
-                Your profile setup is {setupChecklist.progress_percent}% complete.
-                Finish it to unlock posting, connecting, messaging, and job
-                applications.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => triggerProfileSetupGate()}
-                className="cursor-pointer rounded-md bg-[#287F6E] px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-              >
-                Finish Setup
-              </button>
-              <Link
-                href="/mu/profile"
-                className="text-xs font-medium text-[#287F6E] hover:underline"
-              >
-                Open Profile
-              </Link>
+        {showGlobalSetupBanner && setupChecklist && (
+          <div className="border-b border-amber-300 bg-amber-50 px-4 py-2.5 shadow-xs">
+            <div className="container flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-amber-950">
+                <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  {setupChecklist.completed_count}/{setupChecklist.total_steps}
+                </span>
+                <span>
+                  Your profile setup is {setupChecklist.progress_percent}% complete.
+                  Finish it to unlock posting, connecting, messaging, and job
+                  applications.
+                </span>
+              </div>
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => triggerProfileSetupGate()}
+                  className="cursor-pointer rounded-md bg-amber-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+                >
+                  Finish Setup
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {shouldUseContainer ? (
         <div className="container h-full w-full">{children}</div>
