@@ -163,17 +163,23 @@ function Page() {
               <Controller
                 control={control}
                 name="country"
-                rules={{ required: "Country is required" }}
+                rules={{
+                  required: "Country is required",
+                  validate: (value) =>
+                    countries.some((c) => c?.country === value) ||
+                    "Please select a country from the list",
+                }}
                 render={({ field }) => (
                   <CreatableSelectField
                     placeholder="Select Country/Region"
                     value={field.value || undefined}
                     onChange={field.onChange}
-                    options={countries.map((country) => ({
-                      value: country?.country || "",
-                      label: country?.country || "",
-                    }))}
-                    allowCustomInput
+                    options={countries
+                      .filter((country) => Boolean(country?.country))
+                      .map((country) => ({
+                        value: country.country,
+                        label: country.country,
+                      }))}
                     className="w-full h-12! md:h-13! rounded-md"
                   />
                 )}

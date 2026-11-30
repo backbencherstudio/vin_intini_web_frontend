@@ -43,7 +43,7 @@ const ROLE_OPTIONS: RoleOption[] = [
   {
     id: 2,
     title: "Early-Career Professional",
-    subtitle: "Postbac; Entry-level clinician, etc.",
+    subtitle: "Postbacc; Entry-level clinician, etc.",
     Icon: ProfessionalIcon,
   },
   {

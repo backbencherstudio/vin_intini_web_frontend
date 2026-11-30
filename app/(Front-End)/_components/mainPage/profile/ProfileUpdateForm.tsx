@@ -194,7 +194,6 @@ function ProfileUpdateForm({
                           value: country?.country,
                           label: country?.country,
                         }))}
-                        allowCustomInput
                       />
                     )}
                   />

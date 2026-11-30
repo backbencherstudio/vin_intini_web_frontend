@@ -25,7 +25,7 @@ export const PROFILE_ROLE_CARDS: readonly ProfileRoleCardOption[] = [
   },
   {
     title: "Early-Career Professional",
-    subtitle: "Postbac; Entry-level clinician, etc.",
+    subtitle: "Postbacc; Entry-level clinician, etc.",
     icon: "professional",
   },
   {
