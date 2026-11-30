@@ -148,8 +148,8 @@ function ProfileSetupGateModal() {
   const modalSubtitle =
     customMessage ||
     (remainingCount === 1
-      ? "Complete the highlighted step below to unlock posting, connecting, messaging, and job applications."
-      : `Complete the ${remainingCount} highlighted steps below to unlock posting, connecting, messaging, and job applications.`);
+      ? "Complete the highlighted step below so everything on Mind Unite is ready for you to use."
+      : `Complete the ${remainingCount} highlighted steps below so everything on Mind Unite is ready for you to use.`);
 
   if (!open) {
     return null;

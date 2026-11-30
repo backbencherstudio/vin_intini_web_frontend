@@ -119,9 +119,13 @@ export default function RootProtectedLayout({
                   {setupChecklist.completed_count}/{setupChecklist.total_steps}
                 </span>
                 <span>
-                  Your profile setup is {setupChecklist.progress_percent}% complete.
-                  Finish it to unlock posting, connecting, messaging, and job
-                  applications.
+                  {setupChecklist.completed_count === 0
+                    ? "Finish setting up your profile so everything on Mind Unite is ready for you to use."
+                    : setupChecklist.total_steps -
+                          setupChecklist.completed_count ===
+                        1
+                      ? "Almost done! Complete 1 last step to get full access to Mind Unite."
+                      : `Your profile setup is ${setupChecklist.progress_percent}% complete — finish the rest to access all Mind Unite features.`}
                 </span>
               </div>
               <div className="flex items-center">

@@ -146,7 +146,7 @@ function Page() {
       const result = await profileSetup(formData).unwrap();
       setIsRedirecting(true);
       toast.success(
-        result?.message || "Welcome to MindUnite! Your profile is ready.",
+        result?.message || "Welcome to Mind Unite! Your profile is ready.",
       );
       if (typeof window !== "undefined") {
         window.location.replace("/mu/home?setup=welcome");

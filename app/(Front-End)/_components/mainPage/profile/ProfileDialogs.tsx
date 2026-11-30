@@ -309,7 +309,7 @@ export function ProfileAlertsDialog({
           Alert Preferences
         </h3>
         <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
-          Choose which MindUnite email and research alerts you want to receive.
+          Choose which Mind Unite email and research alerts you want to receive.
         </p>
 
         <div className="mt-4 divide-y divide-borderColor/70">

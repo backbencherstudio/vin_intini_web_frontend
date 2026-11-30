@@ -70,8 +70,8 @@ function ProfileSetupChecklist() {
           </div>
           <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
             {remainingCount === 1
-              ? "Complete the highlighted step below to unlock posting, connecting, messaging, and job applications."
-              : `Complete the ${remainingCount} highlighted steps below to unlock posting, connecting, messaging, and job applications.`}
+              ? "Complete the highlighted step below so everything on Mind Unite is ready for you to use."
+              : `Complete the ${remainingCount} highlighted steps below so everything on Mind Unite is ready for you to use.`}
           </p>
           <div className="mt-2.5 flex items-center gap-3">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
