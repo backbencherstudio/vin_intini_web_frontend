@@ -60,10 +60,12 @@ export function ProfileInterestsDialog({
   open,
   setOpen,
   initialInterests,
+  onSaved,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
   initialInterests: string[];
+  onSaved?: () => void;
 }) {
   const [selected, setSelected] = useState<string[]>(initialInterests);
   const [search, setSearch] = useState("");
@@ -84,6 +86,7 @@ export function ProfileInterestsDialog({
   const handleSave = async () => {
     try {
       await updateProfile({ interests: selected }).unwrap();
+      onSaved?.();
       toast.success("Fields of interest updated!");
       setOpen(false);
     } catch {

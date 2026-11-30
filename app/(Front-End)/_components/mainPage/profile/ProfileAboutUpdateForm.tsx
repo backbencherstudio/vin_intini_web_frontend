@@ -11,6 +11,7 @@ type ProfileAboutUpdateFormProps = {
   open: boolean;
   setOpen: (open: boolean) => void;
   initialAbout?: string;
+  onSaved?: () => void;
 };
 
 type AboutFormValues = {
@@ -21,6 +22,7 @@ function ProfileAboutUpdateForm({
   open,
   setOpen,
   initialAbout = "",
+  onSaved,
 }: ProfileAboutUpdateFormProps) {
   const { register, handleSubmit, watch, reset } = useForm<AboutFormValues>({
     defaultValues: {
@@ -42,6 +44,7 @@ function ProfileAboutUpdateForm({
       const response = await profileAboutUpdate({
         about: values.about,
       }).unwrap();
+      onSaved?.();
       toast.success(response.message || "Profile about updated successfully!");
       setOpen(false);
     } catch (error) {

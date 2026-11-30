@@ -27,6 +27,7 @@ export type SetupProfileData = {
   profile_image_url?: string | null;
   interests?: string[];
   educations?: unknown[];
+  educations_count?: number;
   notify_jobs?: boolean;
   notify_publications?: boolean;
   notify_residency?: boolean;
@@ -37,6 +38,7 @@ export type SetupProfileData = {
 type ProfileSetupStepsGridProps = {
   profileData?: SetupProfileData | null;
   setupChecklist: SetupChecklistState;
+  onStepSaved?: () => void;
 };
 
 /**
@@ -46,6 +48,7 @@ type ProfileSetupStepsGridProps = {
 function ProfileSetupStepsGrid({
   profileData,
   setupChecklist,
+  onStepSaved,
 }: ProfileSetupStepsGridProps) {
   const [uploadPhoto, { isLoading: isUploadingPhoto }] =
     useProfileImageUpdateMutation();
@@ -67,6 +70,9 @@ function ProfileSetupStepsGrid({
   const hasBio = Boolean(setupChecklist.has_bio);
   const hasProfileEssentials = Boolean(setupChecklist.has_profile_essentials);
   const hasAlertsReviewed = Boolean(setupChecklist.has_alerts_reviewed);
+  const educationCount = Array.isArray(profileData?.educations)
+    ? profileData.educations.length
+    : Number(profileData?.educations_count ?? (hasEducation ? 1 : 0));
 
   const missingProfileParts = [
     !hasPhoto ? "photo" : null,
@@ -95,6 +101,7 @@ function ProfileSetupStepsGrid({
       const formData = new FormData();
       formData.append("profile_image", file);
       await uploadPhoto(formData).unwrap();
+      onStepSaved?.();
       toast.success("Profile photo updated!");
     } catch {
       toast.error("Failed to upload profile photo.");
@@ -126,7 +133,7 @@ function ProfileSetupStepsGrid({
                 </p>
                 <p className="mt-0.5 text-xs text-descriptionColor">
                   {hasEducation
-                    ? `${Array.isArray(profileData?.educations) ? profileData.educations.length : 0} education entry added.`
+                    ? `${educationCount} education entry added.`
                     : "Add your degree, field of study, and institution."}
                 </p>
               </div>
@@ -302,7 +309,11 @@ function ProfileSetupStepsGrid({
       </div>
 
       {openEducation && (
-        <SetupEducationForm open={openEducation} setOpen={setOpenEducation} />
+        <SetupEducationForm
+          open={openEducation}
+          setOpen={setOpenEducation}
+          onSaved={onStepSaved}
+        />
       )}
 
       {openAboutEdit && (
@@ -310,6 +321,7 @@ function ProfileSetupStepsGrid({
           open={openAboutEdit}
           setOpen={setOpenAboutEdit}
           initialAbout={profileData?.about || ""}
+          onSaved={onStepSaved}
         />
       )}
 
@@ -318,6 +330,7 @@ function ProfileSetupStepsGrid({
           open={openInterestsDialog}
           setOpen={setOpenInterestsDialog}
           initialInterests={currentInterests}
+          onSaved={onStepSaved}
         />
       )}
 
@@ -331,6 +344,7 @@ function ProfileSetupStepsGrid({
             notify_residency: profileData?.notify_residency ?? true,
             notify_offers: profileData?.notify_offers ?? true,
           }}
+          onSaved={onStepSaved}
         />
       )}
     </>

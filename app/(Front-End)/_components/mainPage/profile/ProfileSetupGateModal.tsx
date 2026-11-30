@@ -2,12 +2,17 @@
 
 import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
 import RootDialog from "@/components/reusable/RootDialog";
-import { useGetMyProfileQuery } from "@/feature/slice/user/userSlice";
+import {
+  useGetMyProfileQuery,
+  useGetUserProfileQuery,
+} from "@/feature/slice/user/userSlice";
 import { Lock } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import ProfileSetupStepsGrid from "./ProfileSetupStepsGrid";
+import ProfileSetupStepsGrid, {
+  type SetupProfileData,
+} from "./ProfileSetupStepsGrid";
 import {
   PROFILE_SETUP_REQUIRED_EVENT,
   type ProfileSetupRequiredDetail,
@@ -24,13 +29,64 @@ function ProfileSetupGateModal() {
   const [customMessage, setCustomMessage] = useState<string | undefined>();
   const sawIncompleteRef = useRef(false);
 
-  const { data, isLoading } = useGetMyProfileQuery("profile", {
+  const { data: userProfileData, refetch: refetchMe } =
+    useGetUserProfileQuery("userProfile");
+
+  const {
+    data: myProfileResponse,
+    isLoading: isLoadingMyProfile,
+    isFetching: isFetchingMyProfile,
+    isError: isMyProfileError,
+    refetch: refetchMyProfile,
+  } = useGetMyProfileQuery("profile", {
     skip: !open,
+    refetchOnMountOrArgChange: true,
   });
 
-  const profileData = data?.data;
-  const setupChecklist: SetupChecklistState | undefined =
-    profileData?.setup_checklist;
+  const meChecklist: SetupChecklistState | undefined =
+    userProfileData?.setup_checklist;
+
+  const fallbackProfileData = useMemo<SetupProfileData | undefined>(() => {
+    if (!userProfileData) return undefined;
+
+    return {
+      id: userProfileData.user?.id,
+      about: userProfileData.user?.profile?.about ?? "",
+      profile_image_url: userProfileData.user?.profile_image_url ?? null,
+      interests: Array.isArray(userProfileData.user?.profile?.interests)
+        ? userProfileData.user.profile.interests
+        : [],
+      educations_count: Number(userProfileData.user?.educations_count ?? 0),
+      notify_jobs: userProfileData.user?.profile?.notify_jobs ?? true,
+      notify_publications:
+        userProfileData.user?.profile?.notify_publications ?? true,
+      notify_residency:
+        userProfileData.user?.profile?.notify_residency ?? true,
+      notify_offers: userProfileData.user?.profile?.notify_offers ?? true,
+      setup_checklist: meChecklist,
+    };
+  }, [userProfileData, meChecklist]);
+
+  const myProfileData: SetupProfileData | undefined = myProfileResponse?.data;
+  const preferMeState =
+    Boolean(meChecklist) &&
+    (!myProfileData?.setup_checklist ||
+      (isFetchingMyProfile &&
+        meChecklist?.completed_count !==
+          myProfileData.setup_checklist.completed_count));
+  const setupChecklist: SetupChecklistState | undefined = preferMeState
+    ? meChecklist
+    : (myProfileData?.setup_checklist ?? meChecklist);
+  const resolvedProfileData: SetupProfileData | undefined = preferMeState
+    ? fallbackProfileData
+    : (myProfileData ?? fallbackProfileData);
+
+  const handleStepSaved = useCallback(() => {
+    void refetchMe();
+    if (open) {
+      void refetchMyProfile();
+    }
+  }, [open, refetchMe, refetchMyProfile]);
 
   useEffect(() => {
     const handleGateTrigger = (event: Event) => {
@@ -116,15 +172,31 @@ function ProfileSetupGateModal() {
         </div>
 
         <div className="mt-4">
-          {isLoading || !setupChecklist ? (
-            <div className="flex items-center justify-center py-10">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-primaryColor border-t-transparent" />
+          {setupChecklist ? (
+            <ProfileSetupStepsGrid
+              profileData={resolvedProfileData}
+              setupChecklist={setupChecklist}
+              onStepSaved={handleStepSaved}
+            />
+          ) : isMyProfileError ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+              <p className="text-xs text-descriptionColor sm:text-sm">
+                Could not load setup checklist. Please try again.
+              </p>
+              <button
+                type="button"
+                onClick={handleStepSaved}
+                className={`${BUTTON_STYLES.borderBtn} px-4! py-1.5! text-xs!`}
+              >
+                Retry
+              </button>
             </div>
           ) : (
-            <ProfileSetupStepsGrid
-              profileData={profileData}
-              setupChecklist={setupChecklist}
-            />
+            isLoadingMyProfile && (
+              <div className="flex items-center justify-center py-10">
+                <div className="h-7 w-7 animate-spin rounded-full border-2 border-primaryColor border-t-transparent" />
+              </div>
+            )
           )}
         </div>
 
