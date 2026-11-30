@@ -237,14 +237,6 @@ function SetupEducationForm({
     return Array.from(seen.values());
   }, [schoolData?.data]);
 
-  const endYearOptions = useMemo<OptionType[]>(() => {
-    const maxYear = new Date().getFullYear() + 10;
-    return Array.from({ length: maxYear - 1900 + 1 }, (_, index) => {
-      const year = String(maxYear - index);
-      return { value: year, label: year };
-    });
-  }, []);
-
   const onSubmit = async (values: SetupEducationFormValues) => {
     setError(null);
 
@@ -535,7 +527,7 @@ function SetupEducationForm({
                           if (error) setError(null);
                         }}
                         type="number"
-                        options={endYearOptions}
+                        options={yearOptions}
                         placeholder="Year"
                         isDisabled={isCurrent}
                         menuPlacement="top"
