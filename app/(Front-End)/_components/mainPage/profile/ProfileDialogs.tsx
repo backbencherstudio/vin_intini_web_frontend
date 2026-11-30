@@ -14,13 +14,16 @@ import {
 } from "@/lib/onboardingConstants";
 import {
   ClinicalIcon,
+  EmailIcon,
   IndustryIcon,
+  PremiumIcon,
   ProfessionalIcon,
+  ProgramIcon,
+  PublicationIcon,
   ResearcherIcon,
   StudentIcon,
 } from "@/public/svgIcons/Icons";
 import { Search } from "lucide-react";
-import Link from "next/link";
 import type { ComponentType } from "react";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -34,6 +37,16 @@ const ROLE_ICON_MAP: Record<
   researcher: ResearcherIcon,
   clinical: ClinicalIcon,
   industry: IndustryIcon,
+};
+
+const ALERT_ICON_MAP: Record<
+  "notify_jobs" | "notify_publications" | "notify_residency" | "notify_offers",
+  ComponentType<{ className?: string }>
+> = {
+  notify_jobs: EmailIcon,
+  notify_publications: PublicationIcon,
+  notify_residency: ProgramIcon,
+  notify_offers: PremiumIcon,
 };
 
 export type AlertState = {
@@ -297,54 +310,52 @@ export function ProfileAlertsDialog({
         </p>
 
         <div className="mt-4 divide-y divide-borderColor/70">
-          {PROFILE_ALERT_PREFERENCES.map((pref) => (
-            <div
-              key={pref.key}
-              className="flex items-center justify-between gap-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-headerColor">
-                  {pref.label}
-                </p>
-                <p className="text-xs text-descriptionColor">
-                  {pref.description}
-                </p>
+          {PROFILE_ALERT_PREFERENCES.map((pref) => {
+            const Icon = ALERT_ICON_MAP[pref.key];
+            return (
+              <div
+                key={pref.key}
+                className="flex items-center justify-between gap-4 py-3"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-descriptionColor" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-headerColor">
+                      {pref.label}
+                    </p>
+                    <p className="text-xs text-descriptionColor">
+                      {pref.description}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={alertPrefs[pref.key]}
+                  onCheckedChange={(checked) =>
+                    setAlertPrefs((prev) => ({ ...prev, [pref.key]: checked }))
+                  }
+                  aria-label={pref.label}
+                />
               </div>
-              <Switch
-                checked={alertPrefs[pref.key]}
-                onCheckedChange={(checked) =>
-                  setAlertPrefs((prev) => ({ ...prev, [pref.key]: checked }))
-                }
-                aria-label={pref.label}
-              />
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-borderColor pt-4">
-          <Link
-            href="/mu/settings/notifications"
-            className="text-xs font-medium text-primaryColor hover:underline"
+        <div className="mt-5 flex justify-end gap-2 border-t border-borderColor pt-4">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className={`${BUTTON_STYLES.borderBtn} px-4! py-2! text-xs! sm:text-sm!`}
           >
-            Open full notification settings
-          </Link>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className={`${BUTTON_STYLES.borderBtn} px-4! py-2! text-xs! sm:text-sm!`}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={handleSave}
-              className={`${BUTTON_STYLES.primary} px-4! py-2! text-xs! sm:text-sm!`}
-            >
-              {isLoading ? "Saving..." : "Save Alerts"}
-            </button>
-          </div>
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={handleSave}
+            className={`${BUTTON_STYLES.primary} px-4! py-2! text-xs! sm:text-sm!`}
+          >
+            {isLoading ? "Saving..." : "Save Alerts"}
+          </button>
         </div>
       </div>
     </RootDialog>
