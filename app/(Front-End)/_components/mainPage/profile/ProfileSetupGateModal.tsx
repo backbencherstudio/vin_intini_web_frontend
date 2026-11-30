@@ -15,7 +15,6 @@ import {
   useRef,
   useState,
 } from "react";
-import toast from "react-hot-toast";
 import ProfileSetupStepsGrid, {
   type SetupProfileData,
 } from "./ProfileSetupStepsGrid";
@@ -128,7 +127,6 @@ function ProfileSetupGateModal() {
       sawIncompleteRef.current = false;
       setHasSubDialogOpen(false);
       setOpen(false);
-      toast.success("Profile setup complete! All features are now unlocked.");
     }
   }, [open, setupChecklist]);
 

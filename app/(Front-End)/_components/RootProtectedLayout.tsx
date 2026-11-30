@@ -1,7 +1,8 @@
 "use client";
 
+import { CheckCircle2, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import MainNavbar from "./mainPage/MainNavbar";
 import ProfileSetupGateModal from "./mainPage/profile/ProfileSetupGateModal";
@@ -69,6 +70,33 @@ export default function RootProtectedLayout({
 
   const setupChecklist: SetupChecklistState | undefined =
     userProfile?.setup_checklist;
+  const hasChecklistData = Boolean(setupChecklist);
+  const isChecklistCompleted = Boolean(setupChecklist?.is_completed);
+  const [prevChecklistCompleted, setPrevChecklistCompleted] = useState<
+    boolean | null
+  >(null);
+  const [showCompletionCongrats, setShowCompletionCongrats] = useState(false);
+
+  if (hasChecklistData && prevChecklistCompleted !== isChecklistCompleted) {
+    setPrevChecklistCompleted(isChecklistCompleted);
+    if (prevChecklistCompleted === false && isChecklistCompleted) {
+      setShowCompletionCongrats(true);
+    } else if (!isChecklistCompleted && showCompletionCongrats) {
+      setShowCompletionCongrats(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!showCompletionCongrats) return;
+
+    const timerId = window.setTimeout(() => {
+      setShowCompletionCongrats(false);
+    }, 8000);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [showCompletionCongrats]);
 
   useEffect(() => {
     if (
@@ -140,6 +168,35 @@ export default function RootProtectedLayout({
             </div>
           </div>
         )}
+
+        {!showGlobalSetupBanner &&
+          showCompletionCongrats &&
+          setupChecklist?.is_completed && (
+            <div className="border-b border-emerald-300 bg-emerald-50 px-4 py-2.5 shadow-xs">
+              <div className="container flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <div className="flex flex-wrap items-center gap-2 text-emerald-950">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {setupChecklist.completed_count}/
+                    {setupChecklist.total_steps}
+                  </span>
+                  <span className="font-medium">
+                    Congratulations! Your profile setup is complete —
+                    everything on Mind Unite is now unlocked and ready for you
+                    to use.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Dismiss congratulations message"
+                  onClick={() => setShowCompletionCongrats(false)}
+                  className="cursor-pointer rounded-md p-1 text-emerald-800 transition-colors hover:bg-emerald-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
       </div>
 
       {shouldUseContainer ? (
