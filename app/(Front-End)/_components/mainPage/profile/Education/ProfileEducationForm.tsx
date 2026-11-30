@@ -121,9 +121,10 @@ function ProfileEducationForm({
         ? await updateStudy({ id: initialValues.id, payload }).unwrap()
         : await addStudy(payload).unwrap();
       toast.success(
-        response?.message || initialValues
-          ? "Education updated successfully."
-          : "Education saved successfully.",
+        response?.message ||
+          (initialValues
+            ? "Education updated successfully."
+            : "Education saved successfully."),
       );
       setOpen(false);
     } catch (error) {

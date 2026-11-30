@@ -17,13 +17,12 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
-import ProfileEducationForm from "./Education/ProfileEducationForm";
+import SetupEducationForm from "./Education/SetupEducationForm";
 import ProfileAboutUpdateForm from "./ProfileAboutUpdateForm";
 import {
   ProfileAlertsDialog,
   ProfileInterestsDialog,
 } from "./ProfileDialogs";
-import ProfileUpdateForm from "./ProfileUpdateForm";
 
 function ProfileSetupChecklist() {
   const { data, isLoading } = useGetMyProfileQuery("profile");
@@ -34,16 +33,16 @@ function ProfileSetupChecklist() {
     useProfileImageUpdateMutation();
 
   const [openEducation, setOpenEducation] = useState(false);
-  const [openProfileEdit, setOpenProfileEdit] = useState(false);
   const [openAboutEdit, setOpenAboutEdit] = useState(false);
   const [openInterestsDialog, setOpenInterestsDialog] = useState(false);
   const [openAlertsDialog, setOpenAlertsDialog] = useState(false);
-  const [alertsReviewed, setAlertsReviewed] = useState(false);
   const [isExpanded, setIsExpanded] = useState<boolean | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement>(null);
 
-  if (isLoading || !isOwnProfile) {
+  const setupChecklist = profileData?.setup_checklist;
+
+  if (isLoading || !isOwnProfile || !setupChecklist || setupChecklist.is_completed) {
     return null;
   }
 
@@ -51,34 +50,17 @@ function ProfileSetupChecklist() {
     ? profileData.interests.filter(Boolean)
     : [];
 
-  const hasEducation =
-    Array.isArray(profileData?.educations) && profileData.educations.length > 0;
-  const hasInterests = currentInterests.length > 0;
-  const hasPhoto = Boolean(profileData?.profile_image_url);
-  const hasBio = Boolean(profileData?.about?.trim());
-  const hasProfileEssentials = hasPhoto && hasBio;
-  const hasStoredAlertsReview =
-    typeof window !== "undefined" &&
-    Boolean(
-      profileData?.id &&
-        window.localStorage.getItem(`mu_alerts_reviewed_${profileData.id}`),
-    );
-  const hasAlertsReviewed = alertsReviewed || hasStoredAlertsReview;
+  const hasEducation = Boolean(setupChecklist.has_education);
+  const hasInterests = Boolean(setupChecklist.has_interests);
+  const hasPhoto = Boolean(setupChecklist.has_photo);
+  const hasBio = Boolean(setupChecklist.has_bio);
+  const hasProfileEssentials = Boolean(setupChecklist.has_profile_essentials);
+  const hasAlertsReviewed = Boolean(setupChecklist.has_alerts_reviewed);
 
-  const totalSteps = 4;
-  const completedCount = [
-    hasEducation,
-    hasInterests,
-    hasProfileEssentials,
-    hasAlertsReviewed,
-  ].filter(Boolean).length;
-  const progressPercent = Math.round((completedCount / totalSteps) * 100);
-  const allComplete = completedCount === totalSteps;
-  const showPanel = isExpanded !== null ? isExpanded : !allComplete;
-
-  if (allComplete) {
-    return null;
-  }
+  const totalSteps = Number(setupChecklist.total_steps ?? 4);
+  const completedCount = Number(setupChecklist.completed_count ?? 0);
+  const progressPercent = Number(setupChecklist.progress_percent ?? 0);
+  const showPanel = isExpanded !== null ? isExpanded : true;
 
   const handlePhotoUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -172,7 +154,7 @@ function ProfileSetupChecklist() {
                   </p>
                   <p className="mt-0.5 text-xs text-descriptionColor">
                     {hasEducation
-                      ? `${profileData.educations.length} education entry added.`
+                      ? `${Array.isArray(profileData?.educations) ? profileData.educations.length : 0} education entry added.`
                       : "Add your degree, field of study, and institution."}
                   </p>
                 </div>
@@ -292,13 +274,6 @@ function ProfileSetupChecklist() {
               >
                 {hasBio ? "Edit Bio" : "Add Bio"}
               </button>
-              <button
-                type="button"
-                onClick={() => setOpenProfileEdit(true)}
-                className={`${BUTTON_STYLES.borderBtn} px-3! py-1.5! text-xs!`}
-              >
-                Edit Details
-              </button>
               <input
                 ref={photoInputRef}
                 type="file"
@@ -356,17 +331,9 @@ function ProfileSetupChecklist() {
       )}
 
       {openEducation && (
-        <ProfileEducationForm
+        <SetupEducationForm
           open={openEducation}
           setOpen={setOpenEducation}
-        />
-      )}
-
-      {openProfileEdit && (
-        <ProfileUpdateForm
-          open={openProfileEdit}
-          setOpen={setOpenProfileEdit}
-          profileData={profileData}
         />
       )}
 
@@ -395,15 +362,6 @@ function ProfileSetupChecklist() {
             notify_publications: profileData?.notify_publications ?? true,
             notify_residency: profileData?.notify_residency ?? true,
             notify_offers: profileData?.notify_offers ?? true,
-          }}
-          onSaved={() => {
-            if (typeof window !== "undefined" && profileData?.id) {
-              window.localStorage.setItem(
-                `mu_alerts_reviewed_${profileData.id}`,
-                "1",
-              );
-            }
-            setAlertsReviewed(true);
           }}
         />
       )}
