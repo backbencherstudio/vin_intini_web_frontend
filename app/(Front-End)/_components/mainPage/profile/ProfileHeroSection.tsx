@@ -13,7 +13,7 @@ import {
   useProfileImageUpdateMutation,
 } from "@/feature/slice/user/userSlice";
 import logoPreview from "@/public/empty_user.jpg";
-import coverPreview from "@/public/images/cover imager.png";
+import defaultCoverImage from "@/public/images/cover imager.png";
 import {
   EditeSquareIcon,
   PencileIcon,
@@ -187,7 +187,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
           className="group relative block w-full h-full rounded-md overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor"
         >
           <Image
-            src={coverImage || coverPreview}
+            src={coverImage || defaultCoverImage}
             unoptimized={Boolean(coverImage)}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
             alt={`${displayName} cover photo`}
@@ -421,7 +421,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
           onModeChange={setPhotoViewerMode}
           userName={displayName}
           profileSrc={profileImage || logoPreview}
-          coverSrc={coverImage || coverPreview}
+          coverSrc={coverImage || defaultCoverImage}
           hasCustomProfile={Boolean(profileImage)}
           hasCustomCover={Boolean(coverImage)}
         />
