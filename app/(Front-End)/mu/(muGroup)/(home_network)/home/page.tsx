@@ -2,11 +2,13 @@ export const dynamic = "force-dynamic";
 import GroupSidbarWrapper from "@/app/(Front-End)/_components/mainPage/GroupSidbarWrapper";
 import CreatePostSection from "@/app/(Front-End)/_components/mainPage/post/CreatePostSection";
 import PostList from "@/app/(Front-End)/_components/mainPage/post/PostList";
+import HomeProfileSetupCard from "@/app/(Front-End)/_components/mainPage/profile/HomeProfileSetupCard";
 
 function Page() {
   return (
     <div className="md:grid grid-cols-12 gap-6">
       <div className="md:col-span-8 col-span-12 space-y-6">
+        <HomeProfileSetupCard />
         <CreatePostSection />
         <div>
           <PostList url="/newsfeed?page=1&per_page=10" />

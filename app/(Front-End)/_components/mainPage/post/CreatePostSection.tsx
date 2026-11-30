@@ -11,6 +11,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import CreatePostDialog from "../profile/CreatePostDialog";
+import { triggerProfileSetupGate } from "../profile/setupGateEvents";
 
 function CreatePostSection() {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,6 +22,16 @@ function CreatePostSection() {
     ? data?.industry?.company?.logo
     : data?.user?.profile_image_url;
   const [postText, setPostText] = useState("");
+  const isSetupIncomplete =
+    Boolean(data?.setup_checklist) && !data?.setup_checklist?.is_completed;
+
+  const handleOpenPostComposer = () => {
+    if (isSetupIncomplete) {
+      triggerProfileSetupGate({ actionLabel: "create a post" });
+      return;
+    }
+    setIsOpen(true);
+  };
 
   return (
     <div className="rounded-md border border-borderColor bg-[#f6f7f8] p-4">
@@ -40,7 +51,7 @@ function CreatePostSection() {
         <textarea
           placeholder="Type your post..."
           rows={2}
-          onClick={() => setIsOpen(true)}
+          onClick={handleOpenPostComposer}
           className="w-full resize-none bg-transparent text-sm text-headerColor  focus:outline-none"
           value={postText}
           onChange={(e) => setPostText(e.target.value)}
@@ -52,7 +63,7 @@ function CreatePostSection() {
           <div className="flex items-center gap-4 text-descriptionColor">
             <button
               type="button"
-              onClick={() => setIsOpen(true)}
+              onClick={handleOpenPostComposer}
               className="cursor-pointer transition-opacity hover:opacity-75"
               aria-label="Add image"
             >
@@ -60,14 +71,14 @@ function CreatePostSection() {
             </button>
             <button
               type="button"
-              onClick={() => setIsOpen(true)}
+              onClick={handleOpenPostComposer}
               className="cursor-pointer transition-opacity hover:opacity-75"
               aria-label="Add video"
             >
               <PlayIcon className="text-base" />
             </button>
             <button
-              onClick={() => setIsOpen(true)}
+              onClick={handleOpenPostComposer}
               type="button"
               className="cursor-pointer transition-opacity hover:opacity-75"
               aria-label="Add emoji"
@@ -78,6 +89,7 @@ function CreatePostSection() {
 
           <button
             type="button"
+            onClick={handleOpenPostComposer}
             className="cursor-pointer text-descriptionColor transition-opacity hover:opacity-75"
             aria-label="Post"
           >

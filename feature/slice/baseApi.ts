@@ -135,6 +135,23 @@ const baseQueryWithReauth: BaseQueryFn<
     }
   }
 
+  if (result.error && result.error.status === 403) {
+    const errorData = result.error.data as
+      | { code?: string; message?: string }
+      | undefined;
+
+    if (
+      typeof window !== "undefined" &&
+      errorData?.code === "PROFILE_SETUP_INCOMPLETE"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("mu:profile-setup-required", {
+          detail: { message: errorData.message },
+        }),
+      );
+    }
+  }
+
   return result;
 };
 
