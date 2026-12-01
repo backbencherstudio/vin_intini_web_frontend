@@ -63,7 +63,7 @@ const FIELD_OF_STUDY_OPTIONS: GroupedOptionType[] = [
   {
     label: "Psychology",
     options: [
-      { value: "Generic degree in Psychology", label: "Psychology" },
+      { value: "Psychology", label: "Psychology" },
       { value: "Clinical Psychology", label: "Clinical Psychology" },
       { value: "Counseling Psychology", label: "Counseling Psychology" },
       { value: "Abnormal Psychology", label: "Abnormal Psychology" },
@@ -80,7 +80,7 @@ const FIELD_OF_STUDY_OPTIONS: GroupedOptionType[] = [
   {
     label: "Counseling",
     options: [
-      { value: "Generic degree in Counseling", label: "Counseling" },
+      { value: "Counseling", label: "Counseling" },
       { value: "Mental Health Counseling", label: "Mental Health Counseling" },
       {
         value: "Marriage and Family Therapy",
@@ -105,7 +105,7 @@ const FIELD_OF_STUDY_OPTIONS: GroupedOptionType[] = [
   {
     label: "Neuroscience",
     options: [
-      { value: "Generic degree in Neuroscience", label: "Neuroscience" },
+      { value: "Neuroscience", label: "Neuroscience" },
       {
         value: "Molecular and Cellular Neuroscience",
         label: "Molecular and Cellular Neuroscience",
@@ -165,9 +165,13 @@ const MONTH_INDEX_MAP: Record<string, number> = {
 };
 
 function toFormValues(initialValues?: EducationType): SetupEducationFormValues {
+  const cleanedFieldStudy = initialValues?.field_study
+    ? initialValues.field_study.replace(/^Generic degree in\s+/i, "")
+    : "";
+
   return {
     degree: initialValues?.degree || "",
-    field_study: initialValues?.field_study || "",
+    field_study: cleanedFieldStudy,
     institution: initialValues?.institution?.name || "",
     start_month: initialValues?.start_month || "",
     start_year: initialValues?.start_year
@@ -317,7 +321,9 @@ function SetupEducationForm({
             {initialValues ? "Edit Education" : "Add Education"}
           </h2>
           <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
-            Please select your degree completed or in-progress.
+            {initialValues
+              ? "Update your degree, field of study, institution, or dates below."
+              : "Please select your degree completed or in-progress."}
           </p>
         </div>
 

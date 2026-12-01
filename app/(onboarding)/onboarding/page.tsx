@@ -138,7 +138,7 @@ function Page() {
               label="Title"
               required
               type="text"
-              placeholder="Psychology Major, Neurologist, Lab Director"
+              placeholder="e.g. Psychology Major, Neurologist, Lab Director, etc."
               {...register("title", {
                 required: "Title is required",
                 maxLength: {

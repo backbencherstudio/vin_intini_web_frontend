@@ -1,5 +1,6 @@
 "use client";
 
+import RootDialog from "@/components/reusable/RootDialog";
 import { useGetStudyQuery } from "@/feature/slice/user/studySlice";
 import { useProfileImageUpdateMutation } from "@/feature/slice/user/userSlice";
 import { EducationType } from "@/lib/type";
@@ -10,6 +11,8 @@ import {
   CheckCircle2,
   GraduationCap,
   type LucideIcon,
+  Pencil,
+  Plus,
   Sparkles,
   UserPen,
 } from "lucide-react";
@@ -76,14 +79,46 @@ function ProfileSetupStepsGrid({
   const [uploadPhoto, { isLoading: isUploadingPhoto }] =
     useProfileImageUpdateMutation();
 
-  const [openEducation, setOpenEducationState] = useState(false);
+  const [educationDialogMode, setEducationDialogMode] = useState<
+    "add" | "edit" | "pick" | null
+  >(null);
+  const [selectedEducation, setSelectedEducation] =
+    useState<EducationType | null>(null);
+  const [returnToPicker, setReturnToPicker] = useState(false);
   const [openAboutEdit, setOpenAboutEditState] = useState(false);
   const [openInterestsDialog, setOpenInterestsDialogState] = useState(false);
   const [openAlertsDialog, setOpenAlertsDialogState] = useState(false);
 
-  const setOpenEducation = (nextOpen: boolean) => {
-    setOpenEducationState(nextOpen);
-    onActiveDialogChange?.(nextOpen);
+  const openAddEducation = (fromPicker = false) => {
+    setReturnToPicker(fromPicker);
+    setSelectedEducation(null);
+    setEducationDialogMode("add");
+    onActiveDialogChange?.(true);
+  };
+
+  const openEditEducation = (education: EducationType, fromPicker = false) => {
+    setReturnToPicker(fromPicker);
+    setSelectedEducation(education);
+    setEducationDialogMode("edit");
+    onActiveDialogChange?.(true);
+  };
+
+  const closeAllEducationDialogs = () => {
+    setReturnToPicker(false);
+    setSelectedEducation(null);
+    setEducationDialogMode(null);
+    onActiveDialogChange?.(false);
+  };
+
+  const setOpenEducationForm = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      if (returnToPicker) {
+        setSelectedEducation(null);
+        setEducationDialogMode("pick");
+        return;
+      }
+      closeAllEducationDialogs();
+    }
   };
 
   const setOpenAboutEdit = (nextOpen: boolean) => {
@@ -131,11 +166,26 @@ function ProfileSetupStepsGrid({
   )
     ? studyListResponse.data
     : [];
-  const primaryEducation = profileEducations[0] ?? studyEducations[0];
-  const educationCount = profileEducations.length
-    ? profileEducations.length
-    : studyEducations.length ||
-      Number(profileData?.educations_count ?? (hasEducation ? 1 : 0));
+  const allEducations =
+    profileEducations.length > 0 ? profileEducations : studyEducations;
+  const primaryEducation = allEducations[0];
+  const educationCount = allEducations.length
+    ? allEducations.length
+    : Number(profileData?.educations_count ?? (hasEducation ? 1 : 0));
+
+  const handleEditEducationClick = () => {
+    if (allEducations.length > 1) {
+      setReturnToPicker(false);
+      setSelectedEducation(null);
+      setEducationDialogMode("pick");
+      onActiveDialogChange?.(true);
+      return;
+    }
+
+    if (primaryEducation) {
+      openEditEducation(primaryEducation, false);
+    }
+  };
 
   const missingProfileParts = [
     !hasPhoto ? "profile photo" : null,
@@ -182,7 +232,7 @@ function ProfileSetupStepsGrid({
       pendingActions: (
         <button
           type="button"
-          onClick={() => setOpenEducation(true)}
+          onClick={() => openAddEducation(false)}
           className={PRIMARY_CTA_CLASS}
         >
           Add Education
@@ -190,14 +240,24 @@ function ProfileSetupStepsGrid({
         </button>
       ),
       completedActions: (
-        <button
-          type="button"
-          disabled={isLoadingStudy && !primaryEducation}
-          onClick={() => setOpenEducation(true)}
-          className={`${SUBTLE_EDIT_LINK_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          Edit
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => openAddEducation(false)}
+            className={SUBTLE_EDIT_LINK_CLASS}
+          >
+            + Add
+          </button>
+          <span className="text-gray-300">|</span>
+          <button
+            type="button"
+            disabled={isLoadingStudy && !primaryEducation}
+            onClick={handleEditEducationClick}
+            className={`${SUBTLE_EDIT_LINK_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            Edit
+          </button>
+        </div>
       ),
     },
     {
@@ -398,11 +458,101 @@ function ProfileSetupStepsGrid({
         onChange={handlePhotoUpload}
       />
 
-      {openEducation && (!hasEducation || Boolean(primaryEducation)) && (
+      {educationDialogMode === "pick" && (
+        <RootDialog
+          open={educationDialogMode === "pick"}
+          setOpen={(nextOpen) => {
+            if (!nextOpen) closeAllEducationDialogs();
+          }}
+          ariaLabel="Select Education to Edit"
+          className="max-w-[95vw] sm:max-w-lg rounded-xl"
+        >
+          <div className="max-h-[85vh] overflow-y-auto p-4 sm:p-6">
+            <div className="pr-6">
+              <h3 className="text-base font-semibold text-headerColor sm:text-lg">
+                Your Education Entries ({allEducations.length})
+              </h3>
+              <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
+                Select an education entry to edit, or add another degree.
+              </p>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {allEducations.map((edu) => {
+                const cleanedField = edu.field_study
+                  ? edu.field_study.replace(/^Generic degree in\s+/i, "")
+                  : "";
+                const dateLabel = [
+                  [edu.start_month, edu.start_year].filter(Boolean).join(" "),
+                  edu.is_current
+                    ? "Present"
+                    : [edu.end_month, edu.end_year].filter(Boolean).join(" "),
+                ]
+                  .filter(Boolean)
+                  .join(" – ");
+
+                return (
+                  <div
+                    key={edu.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-borderColor bg-[#FCFCFD] p-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-headerColor">
+                        {edu.institution?.name || "Institution"}
+                      </p>
+                      <p className="truncate text-xs text-descriptionColor">
+                        {[edu.degree, cleanedField].filter(Boolean).join(" • ")}
+                      </p>
+                      {dateLabel && (
+                        <p className="mt-0.5 text-[11px] text-descriptionColor">
+                          {dateLabel}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openEditEducation(edu, true)}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-primaryColor/30 bg-primaryColor/10 px-3 py-1 text-xs font-medium text-primaryColor transition-colors hover:bg-primaryColor hover:text-white"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      Edit
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-borderColor pt-4">
+              <button
+                type="button"
+                onClick={() => openAddEducation(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primaryColor px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Another Degree
+              </button>
+              <button
+                type="button"
+                onClick={closeAllEducationDialogs}
+                className="cursor-pointer rounded-full border border-borderColor px-4 py-1.5 text-xs font-medium text-headerColor transition-colors hover:bg-gray-50"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </RootDialog>
+      )}
+
+      {(educationDialogMode === "add" ||
+        (educationDialogMode === "edit" && Boolean(selectedEducation))) && (
         <SetupEducationForm
-          open={openEducation}
-          setOpen={setOpenEducation}
-          initialValues={hasEducation ? primaryEducation : undefined}
+          open={educationDialogMode === "add" || educationDialogMode === "edit"}
+          setOpen={setOpenEducationForm}
+          initialValues={
+            educationDialogMode === "edit"
+              ? (selectedEducation ?? undefined)
+              : undefined
+          }
           onSaved={onStepSaved}
         />
       )}

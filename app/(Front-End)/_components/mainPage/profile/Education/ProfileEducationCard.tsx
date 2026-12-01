@@ -113,7 +113,14 @@ function ProfileEducationCard({
           </div>
 
           <p className="mt-1 text-sm text-descriptionColor">
-            {item.degree} • {item.field_study}
+            {[
+              item.degree,
+              item.field_study
+                ? item.field_study.replace(/^Generic degree in\s+/i, "")
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" • ")}
           </p>
           <p className="mt-1 text-sm text-descriptionColor">
             {[
