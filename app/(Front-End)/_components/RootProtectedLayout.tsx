@@ -11,6 +11,7 @@ import {
   triggerProfileSetupGate,
 } from "./mainPage/profile/setupGateEvents";
 import MainFooter from "@/components/reusable/MainFooter";
+import { DIALOG_LOCK_CHANGE_EVENT } from "@/components/reusable/RootDialog";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { clearToken, getToken } from "@/lib/token";
 
@@ -76,6 +77,7 @@ export default function RootProtectedLayout({
     boolean | null
   >(null);
   const [showCompletionCongrats, setShowCompletionCongrats] = useState(false);
+  const [isAnyDialogOpen, setIsAnyDialogOpen] = useState(false);
 
   if (hasChecklistData && prevChecklistCompleted !== isChecklistCompleted) {
     setPrevChecklistCompleted(isChecklistCompleted);
@@ -87,7 +89,23 @@ export default function RootProtectedLayout({
   }
 
   useEffect(() => {
-    if (!showCompletionCongrats) return;
+    const handleDialogLockChange = (event: Event) => {
+      const openCount = (event as CustomEvent<{ openCount?: number }>).detail
+        ?.openCount;
+      setIsAnyDialogOpen(Number(openCount ?? 0) > 0);
+    };
+
+    window.addEventListener(DIALOG_LOCK_CHANGE_EVENT, handleDialogLockChange);
+    return () => {
+      window.removeEventListener(
+        DIALOG_LOCK_CHANGE_EVENT,
+        handleDialogLockChange,
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showCompletionCongrats || isAnyDialogOpen) return;
 
     const timerId = window.setTimeout(() => {
       setShowCompletionCongrats(false);
@@ -96,7 +114,7 @@ export default function RootProtectedLayout({
     return () => {
       window.clearTimeout(timerId);
     };
-  }, [showCompletionCongrats]);
+  }, [showCompletionCongrats, isAnyDialogOpen]);
 
   useEffect(() => {
     if (
@@ -167,6 +185,7 @@ export default function RootProtectedLayout({
 
         {!showGlobalSetupBanner &&
           showCompletionCongrats &&
+          !isAnyDialogOpen &&
           setupChecklist?.is_completed && (
             <div className="border-b border-emerald-300 bg-emerald-50 px-4 py-2.5 shadow-xs">
               <div className="container flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">

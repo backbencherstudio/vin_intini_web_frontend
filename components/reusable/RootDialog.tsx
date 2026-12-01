@@ -8,7 +8,18 @@ import {
   VisuallyHidden,
 } from "../ui/dialog";
 
+export const DIALOG_LOCK_CHANGE_EVENT = "mu:dialog-lock-change";
+
 let activeScrollLockCount = 0;
+
+function notifyDialogLockChange() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<{ openCount: number }>(DIALOG_LOCK_CHANGE_EVENT, {
+      detail: { openCount: activeScrollLockCount },
+    }),
+  );
+}
 
 function RootDialog({
   open,
@@ -33,6 +44,7 @@ function RootDialog({
       document.documentElement.style.overflow = "hidden";
     }
     activeScrollLockCount += 1;
+    notifyDialogLockChange();
 
     return () => {
       activeScrollLockCount = Math.max(0, activeScrollLockCount - 1);
@@ -40,6 +52,7 @@ function RootDialog({
         document.body.style.overflow = "";
         document.documentElement.style.overflow = "";
       }
+      notifyDialogLockChange();
     };
   }, [open]);
 

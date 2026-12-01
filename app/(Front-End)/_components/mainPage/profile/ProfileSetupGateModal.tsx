@@ -123,12 +123,15 @@ function ProfileSetupGateModal() {
       return;
     }
 
-    if (sawIncompleteRef.current && setupChecklist.is_completed) {
+    if (
+      sawIncompleteRef.current &&
+      setupChecklist.is_completed &&
+      !hasSubDialogOpen
+    ) {
       sawIncompleteRef.current = false;
-      setHasSubDialogOpen(false);
       setOpen(false);
     }
-  }, [open, setupChecklist]);
+  }, [open, setupChecklist, hasSubDialogOpen]);
 
   const completedCount = Number(setupChecklist?.completed_count ?? 0);
   const totalSteps = Number(setupChecklist?.total_steps ?? 4);
@@ -158,13 +161,16 @@ function ProfileSetupGateModal() {
     setOpen(false);
   };
 
+  const shouldShowChecklistDialog =
+    open && !hasSubDialogOpen && !setupChecklist?.is_completed;
+
   const renderChecklistModal = (
     bodyContent: ReactNode,
     dialogsNode: ReactNode = null,
   ) => (
     <>
       <RootDialog
-        open={open && !hasSubDialogOpen}
+        open={shouldShowChecklistDialog}
         setOpen={(nextOpen) => {
           if (!nextOpen && !hasSubDialogOpen) {
             handleCloseChecklist();
