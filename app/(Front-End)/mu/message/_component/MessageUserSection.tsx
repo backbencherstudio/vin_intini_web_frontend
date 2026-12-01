@@ -24,7 +24,7 @@ import { truncateText } from "@/lib/utils";
 import emptyImage from "@/public/empty_user.jpg";
 import { MessageIcon, VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
-import { Archive, ArchiveRestore, Check, Loader2, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Loader2, ShieldBan, Trash2 } from "lucide-react";
 import Image from "next/image";
 import {
   useParams,
@@ -36,6 +36,11 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { IoMdDoneAll } from "react-icons/io";
 import { useDispatch } from "react-redux";
+import {
+  BlockedUsersModal,
+  ConfirmDialog,
+  ConversationRowActions,
+} from "./MessagingModals";
 
 function MessageUserSection() {
   const dispatch = useDispatch() as AppDispatch;
@@ -47,16 +52,22 @@ function MessageUserSection() {
   const searchQuery = searchParams.get("search") ?? "";
   const isCompaniesTab = activeTab === "companies";
   const [selectedCompanyModal, setSelectedCompanyModal] = useState<any>(null);
+  const [pendingDeleteConv, setPendingDeleteConv] = useState<any>(null);
+  const [isDeletingConv, setIsDeletingConv] = useState(false);
+  const [showBlockedModal, setShowBlockedModal] = useState(false);
 
   // Popup open/close state & ref for click-outside handling
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const { data } = useGetConversationListQuery(activeTab, {
-    skip: isCompaniesTab || activeTab === null,
-  });
+  const { data } = useGetConversationListQuery(
+    { status: activeTab, search: searchQuery },
+    {
+      skip: isCompaniesTab || activeTab === null,
+    },
+  );
 
-  const { data: industryConversationsData, isLoading: isIndustryListLoading } =
+  const { data: industryConversationsData, isLoading: isIndustryListLoading, refetch: refetchIndustryConversations } =
     useGetIndustryConversationListQuery(
       { mode: "user", status: "all", search: searchQuery },
       { skip: !isCompaniesTab },
@@ -105,7 +116,7 @@ function MessageUserSection() {
   const setTab = (tab: string) => {
     const currentParams = new URLSearchParams(searchParams.toString());
     currentParams.set("tab", tab);
-    router.push(`${pathname}?${currentParams.toString()}`);
+    router.replace(`${pathname}?${currentParams.toString()}`, { scroll: false });
   };
 
   const messageType = [
@@ -115,13 +126,9 @@ function MessageUserSection() {
     { id: 4, name: "archived" },
   ];
 
-  const handleReadMessage = async (messageId: number) => {
-    try {
-      await markReadMessage(messageId).unwrap();
-      router.push(`/mu/message/${messageId}?${searchParams.toString()}`);
-    } catch (error) {
-      console.error("Error marking message as read:", error);
-    }
+  const handleReadMessage = (messageId: number) => {
+    const query = searchParams.toString();
+    router.push(query ? `/mu/message/${messageId}?${query}` : `/mu/message/${messageId}`);
   };
 
   const handleToggleRead = async (msg: any) => {
@@ -130,10 +137,13 @@ function MessageUserSection() {
         await markReadMessage(msg.id).unwrap();
       } else {
         await markUnReadMessage(msg.id).unwrap();
-        router.push(`/mu/message?${searchParams.toString()}`);
+        if (Number(params?.id) === Number(msg.id)) {
+          const query = searchParams.toString();
+          router.push(query ? `/mu/message?${query}` : "/mu/message");
+        }
       }
-    } catch (error) {
-      console.error("Error toggling read status:", error);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not update read status.");
     }
   };
 
@@ -141,24 +151,33 @@ function MessageUserSection() {
     try {
       if (msg.is_archived) {
         await unarchiveMessage(msg.id).unwrap();
-        router.push(`/mu/message`);
+        toast.success("Chat unarchived.");
       } else {
         await archiveMessage(msg.id).unwrap();
-        router.push(`/mu/message`);
+        toast.success("Chat archived.");
       }
-    } catch (error) {
-      console.error("Error toggling archive status:", error);
+      if (Number(params?.id) === Number(msg.id)) {
+        router.push("/mu/message");
+      }
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not update archive status.");
     }
   };
 
-  const handleDeleteConversation = async (msg: any) => {
-    if (window.confirm("Are you sure you want to delete this conversation?")) {
-      try {
-        await deleteConversation(msg.id).unwrap();
+  const handleConfirmDeleteConversation = async () => {
+    if (!pendingDeleteConv) return;
+    setIsDeletingConv(true);
+    try {
+      await deleteConversation(pendingDeleteConv.id).unwrap();
+      toast.success("Conversation deleted.");
+      if (Number(params?.id) === Number(pendingDeleteConv.id)) {
         router.push("/mu/message");
-      } catch (error) {
-        console.error("Error deleting conversation:", error);
       }
+      setPendingDeleteConv(null);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not delete conversation.");
+    } finally {
+      setIsDeletingConv(false);
     }
   };
 
@@ -180,7 +199,7 @@ function MessageUserSection() {
     searchResults?.data?.data || searchResults?.data || [];
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="w-full flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-195px)] min-h-[420px] max-h-[680px]">
       {/* Search Bar + Floating Popup Dropdown Container */}
       <div ref={searchContainerRef} className="relative pb-4">
         <Search
@@ -261,28 +280,37 @@ function MessageUserSection() {
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-3 text-base font-medium text-blackColor">
-        {messageType.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => {
-              setTab(item.name);
-              router.push(`/mu/message?tab=${item.name}`);
-            }}
-            className={`py-1 rounded-sm px-4 border capitalize text-sm border-liteDescriptionColor/80 text-liteDescriptionColor cursor-pointer ${
-              activeTab === item?.name
-                ? "bg-primaryColor text-whiteColor border-0 font-medium"
-                : ""
-            }`}
-          >
-            {item.name}
-          </button>
-        ))}
+      {/* Tabs + Blocked Users */}
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide text-base font-medium text-blackColor">
+          {messageType.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.name)}
+              className={`py-1 rounded-sm px-3.5 border capitalize text-sm border-liteDescriptionColor/80 text-liteDescriptionColor cursor-pointer ${
+                activeTab === item?.name
+                  ? "bg-primaryColor text-whiteColor border-0 font-medium"
+                  : ""
+              }`}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowBlockedModal(true)}
+          aria-label="Manage blocked users"
+          title="Blocked users"
+          className="p-1.5 rounded-sm border border-gray-200 text-gray-500 hover:text-headerColor hover:bg-gray-50 transition cursor-pointer shrink-0"
+        >
+          <ShieldBan className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Main Conversation List */}
-      <div className="md:h-135 h-120 border-t overflow-y-auto">
+      <div className="flex-1 min-h-0 border-t overflow-y-auto">
         {isCompaniesTab ? (
           isIndustryListLoading ? (
             <div className="p-6 text-center text-gray-400 text-sm flex items-center justify-center gap-2">
@@ -316,10 +344,17 @@ function MessageUserSection() {
                         : ""}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 truncate mt-0.5">
-                    {item.last_message?.message
-                      ? truncateText(item.last_message.message, 32)
-                      : item.industry?.tagline || item.industry?.industry || "Company conversation"}
+                  <p className="text-xs flex justify-between items-center text-gray-500 truncate mt-0.5 gap-2">
+                    <span className="truncate">
+                      {item.last_message?.message
+                        ? truncateText(item.last_message.message, 32)
+                        : item.industry?.tagline || item.industry?.industry || "Company conversation"}
+                    </span>
+                    {item?.unread_count > 0 && (
+                      <span className="bg-redColor inline text-white text-xs px-2 rounded-full shrink-0">
+                        {item.unread_count}
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -331,12 +366,13 @@ function MessageUserSection() {
           )
         ) : data?.data?.length > 0 ? (
           data?.data?.map((msg: any) => {
+            const hasUnread = msg?.unread_count > 0;
             return (
               <ContextMenu key={msg.id}>
                 <ContextMenuTrigger asChild>
                   <div
                     onClick={() => handleReadMessage(msg.id)}
-                    className={`p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
+                    className={`group/row p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
                       Number(params?.id) === msg.id ? "bg-gray-100" : ""
                     }`}
                   >
@@ -350,20 +386,31 @@ function MessageUserSection() {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-center gap-2">
+                      <div className="flex justify-between items-center gap-1.5">
                         <div className="flex gap-1.5 items-center min-w-0">
-                          <p className="font-medium text-sm truncate">
+                          <p className={`text-sm truncate ${hasUnread ? "font-semibold text-gray-900" : "font-medium"}`}>
                             {msg?.user?.name}{" "}
                           </p>
                           {msg?.user?.has_premium && (
                             <VerifyBadgeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
                           )}
                         </div>
-                        <span className="text-xs text-gray-400 shrink-0 whitespace-nowrap">
-                          {dayjs(msg?.last_message?.created_at).fromNow()}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="text-xs text-gray-400 whitespace-nowrap">
+                            {msg?.last_message?.created_at
+                              ? dayjs(msg.last_message.created_at).fromNow()
+                              : ""}
+                          </span>
+                          <ConversationRowActions
+                            isArchived={Boolean(msg?.is_archived)}
+                            hasUnread={hasUnread}
+                            onToggleArchive={() => void handleToggleArchive(msg)}
+                            onToggleRead={() => void handleToggleRead(msg)}
+                            onRequestDelete={() => setPendingDeleteConv(msg)}
+                          />
+                        </div>
                       </div>
-                      <p className="text-xs flex justify-between text-gray-500 truncate">
+                      <p className={`text-xs flex justify-between truncate ${hasUnread ? "text-gray-800 font-medium" : "text-gray-500"}`}>
                         <span className="truncate">
                           {msg.last_message?.message
                             ? truncateText(msg.last_message?.message, 30)
@@ -379,63 +426,63 @@ function MessageUserSection() {
                                   ? "Sent a video"
                                   : "No message available"}
                         </span>
-                        {msg?.unread_count > 0 ? (
+                        {hasUnread ? (
                           <span className="bg-redColor inline text-white text-xs px-2 rounded-full shrink-0">
                             {msg?.unread_count}
                           </span>
-                        ) : (
-                          <IoMdDoneAll className="text-primaryColor shrink-0" />
-                        )}
+                        ) : msg?.last_message?.is_mine ? (
+                          <IoMdDoneAll
+                            className={`shrink-0 ${
+                              msg?.last_message?.is_seen
+                                ? "text-primaryColor"
+                                : "text-gray-400"
+                            }`}
+                          />
+                        ) : null}
                       </p>
                     </div>
                   </div>
                 </ContextMenuTrigger>
 
                 <ContextMenuContent className="w-48">
-                  <ContextMenuItem className="cursor-pointer flex items-center gap-2">
-                    <button
-                      onClick={() => handleToggleArchive(msg)}
-                      className="flex items-center gap-2 w-full"
-                    >
-                      {msg?.is_archived ? (
-                        <>
-                          <ArchiveRestore className="w-4 h-4 text-gray-600" />
-                          <span>Unarchive Chat</span>
-                        </>
-                      ) : (
-                        <>
-                          <Archive className="w-4 h-4 text-gray-600" />
-                          <span>Archive Chat</span>
-                        </>
-                      )}
-                    </button>
+                  <ContextMenuItem
+                    onSelect={() => void handleToggleArchive(msg)}
+                    className="cursor-pointer flex items-center gap-2"
+                  >
+                    {msg?.is_archived ? (
+                      <>
+                        <ArchiveRestore className="w-4 h-4 text-gray-600" />
+                        <span>Unarchive Chat</span>
+                      </>
+                    ) : (
+                      <>
+                        <Archive className="w-4 h-4 text-gray-600" />
+                        <span>Archive Chat</span>
+                      </>
+                    )}
                   </ContextMenuItem>
-                  <ContextMenuItem className="cursor-pointer flex items-center gap-2">
-                    <button
-                      onClick={() => handleToggleRead(msg)}
-                      className="flex items-center gap-2 w-full"
-                    >
-                      {msg?.unread_count > 0 ? (
-                        <>
-                          <Check className="w-4 h-4 text-gray-600" />
-                          <span>Mark as Read</span>
-                        </>
-                      ) : (
-                        <>
-                          <IoMdDoneAll className="w-4 h-4 text-gray-600" />
-                          <span>Mark as Unread</span>
-                        </>
-                      )}
-                    </button>
+                  <ContextMenuItem
+                    onSelect={() => void handleToggleRead(msg)}
+                    className="cursor-pointer flex items-center gap-2"
+                  >
+                    {hasUnread ? (
+                      <>
+                        <Check className="w-4 h-4 text-gray-600" />
+                        <span>Mark as Read</span>
+                      </>
+                    ) : (
+                      <>
+                        <IoMdDoneAll className="w-4 h-4 text-gray-600" />
+                        <span>Mark as Unread</span>
+                      </>
+                    )}
                   </ContextMenuItem>
-                  <ContextMenuItem className="cursor-pointer flex items-center gap-2">
-                    <button
-                      onClick={() => handleDeleteConversation(msg)}
-                      className="flex items-center gap-2 w-full text-red-500"
-                    >
-                      <Trash2 className="w-4 h-4 text-red-500" />
-                      <span>Delete Chat</span>
-                    </button>
+                  <ContextMenuItem
+                    onSelect={() => setPendingDeleteConv(msg)}
+                    className="cursor-pointer flex items-center gap-2 text-red-500 focus:text-red-500"
+                  >
+                    <Trash2 className="w-4 h-4 text-red-500" />
+                    <span>Delete Chat</span>
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
@@ -451,11 +498,30 @@ function MessageUserSection() {
       {selectedCompanyModal && (
         <IndustryMessageModal
           isOpen={Boolean(selectedCompanyModal)}
-          onClose={() => setSelectedCompanyModal(null)}
+          onClose={() => {
+            setSelectedCompanyModal(null);
+            void refetchIndustryConversations();
+          }}
           industryId={selectedCompanyModal.id}
           industryData={selectedCompanyModal}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteConv)}
+        title="Delete conversation?"
+        description={`This will clear chat history with ${pendingDeleteConv?.user?.name || "this user"} from your inbox. They will still keep their copy.`}
+        confirmLabel="Delete Chat"
+        destructive
+        isLoading={isDeletingConv}
+        onCancel={() => setPendingDeleteConv(null)}
+        onConfirm={() => void handleConfirmDeleteConversation()}
+      />
+
+      <BlockedUsersModal
+        open={showBlockedModal}
+        onClose={() => setShowBlockedModal(false)}
+      />
     </div>
   );
 }

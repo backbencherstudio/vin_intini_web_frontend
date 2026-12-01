@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Mp3Encoder } from "@breezystack/lamejs";
+import toast from "react-hot-toast";
 
 export function useVoiceRecorder(
   onSend?: (blob: Blob) => Promise<void> | void,
+  disabled = false,
 ) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -20,6 +22,23 @@ export function useVoiceRecorder(
   useEffect(() => {
     onSendRef.current = onSend;
   }, [onSend]);
+
+  useEffect(() => {
+    if (!disabled) return;
+    if (recorderTimerRef.current) {
+      clearInterval(recorderTimerRef.current);
+      recorderTimerRef.current = null;
+    }
+    processorRef.current?.disconnect();
+    processorRef.current = null;
+    mp3EncoderRef.current = null;
+    if (audioContextRef.current) {
+      void audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, [disabled]);
 
   useEffect(() => {
     return () => {
@@ -67,8 +86,16 @@ export function useVoiceRecorder(
       recorderTimerRef.current = setInterval(() => {
         setRecordingSeconds((prev) => prev + 1);
       }, 1000);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to start voice recording", error);
+      const isDenied =
+        error?.name === "NotAllowedError" ||
+        error?.name === "PermissionDeniedError";
+      toast.error(
+        isDenied
+          ? "Microphone permission is blocked. Please allow microphone access in your browser."
+          : "Could not access microphone. Please check your audio device.",
+      );
     }
   };
 

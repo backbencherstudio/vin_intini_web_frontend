@@ -2,25 +2,87 @@
 
 import SmartEmojiPicker from "@/components/reusable/SmartEmojiPicker";
 import { AttatchIcon, SendIcon, VoiceIcon } from "@/public/svgIcons/Icons";
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { FileArchive, FileIcon, FileText, Image as ImageIcon, Play, Plus, X } from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
+import toast from "react-hot-toast";
 import { IoClose } from "react-icons/io5";
-import { getMessagePreview } from "./MessageBubble";
+import { getMessagePreview, isImageMessage } from "./MessageBubble";
 import { useVoiceRecorder } from "./useVoiceRecorder";
+
+const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
+const MAX_ATTACHMENTS_PER_BATCH = 10;
+const BLOCKED_EXTENSIONS = new Set([
+  "svg",
+  "html",
+  "htm",
+  "xhtml",
+  "js",
+  "mjs",
+  "php",
+  "phtml",
+  "exe",
+  "sh",
+  "bat",
+  "cmd",
+  "ps1",
+  "vbs",
+  "jar",
+  "msi",
+  "dll",
+]);
+
+function formatFileSize(bytes: number): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getFileExt(file: File): string {
+  return file.name.split(".").pop()?.toLowerCase() || "";
+}
+
+function validateAttachment(file: File): string | null {
+  const ext = getFileExt(file);
+  if (
+    BLOCKED_EXTENSIONS.has(ext) ||
+    file.type === "image/svg+xml" ||
+    file.type === "text/html"
+  ) {
+    return `"${file.name}" is not an allowed file type in messaging.`;
+  }
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    return `"${file.name}" exceeds the 100 MB size limit.`;
+  }
+  return null;
+}
 
 interface MessageInputBarProps {
   isConnected: any;
+  isBlocked?: boolean;
+  blockedByMe?: boolean;
   isConversationLoading: boolean;
   isConversationError: boolean;
   onRetryLoadConversation: () => void;
   replyTo: any;
-  onTyping: () => void;
+  onTyping: (isTyping?: boolean) => void;
   onCancelReply: () => void;
-  onSendText: (content: string, file: File | null) => Promise<boolean>;
+  onSendText: (content: string, files: File[]) => Promise<boolean>;
   onSendVoice: (blob: Blob) => void;
 }
 
 export default function MessageInputBar({
   isConnected,
+  isBlocked = false,
+  blockedByMe = false,
   isConversationLoading,
   isConversationError,
   onRetryLoadConversation,
@@ -31,10 +93,32 @@ export default function MessageInputBar({
   onSendVoice,
 }: MessageInputBarProps) {
   const [inputValue, setInputValue] = useState("");
-  const [attachments, setAttachments] = useState<File | null>(null);
+  const [attachments, setAttachments] = useState<File[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const previewItems = useMemo(
+    () =>
+      attachments.map((file) => {
+        const isImg = file.type.startsWith("image/");
+        const isVid = file.type.startsWith("video/");
+        return {
+          file,
+          isImg,
+          isVid,
+          previewUrl: isImg || isVid ? URL.createObjectURL(file) : null,
+        };
+      }),
+    [attachments],
+  );
+
+  useEffect(() => {
+    return () => {
+      previewItems.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+    };
+  }, [previewItems]);
 
   const {
     isRecording,
@@ -44,33 +128,91 @@ export default function MessageInputBar({
     sendRecording,
     discardRecording,
     formatRecordingTime,
-  } = useVoiceRecorder(onSendVoice);
+  } = useVoiceRecorder(onSendVoice, isBlocked);
+
+  const appendFiles = (incoming: File[]) => {
+    if (incoming.length === 0) return;
+
+    const accepted: File[] = [];
+    for (const file of incoming) {
+      const errorMsg = validateAttachment(file);
+      if (errorMsg) {
+        toast.error(errorMsg);
+        continue;
+      }
+      accepted.push(file);
+    }
+
+    if (accepted.length === 0) return;
+
+    setAttachments((prev) => {
+      const existingKeys = new Set(
+        prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
+      );
+      const unique = accepted.filter(
+        (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`),
+      );
+      const combined = [...prev, ...unique];
+      if (combined.length > MAX_ATTACHMENTS_PER_BATCH) {
+        toast.error(`You can send up to ${MAX_ATTACHMENTS_PER_BATCH} attachments at once.`);
+        return combined.slice(0, MAX_ATTACHMENTS_PER_BATCH);
+      }
+      return combined;
+    });
+  };
 
   const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    setInputValue(e.target.value);
-    onTyping();
+    if (isBlocked) return;
+    const nextValue = e.target.value;
+    setInputValue(nextValue);
+
+    const el = textareaRef.current;
+    if (el) {
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+    }
+
+    onTyping(nextValue.trim().length > 0);
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) setAttachments(file);
+    const selected = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = "";
+    appendFiles(selected);
+  };
+
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (isBlocked) return;
+    const pastedFiles = Array.from(e.clipboardData?.files || []);
+    if (pastedFiles.length > 0) {
+      appendFiles(pastedFiles);
+    }
+  };
+
+  const handleRemoveAttachment = (index: number) => {
+    setAttachments((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const handleSend = async () => {
+    if (isBlocked) return;
     if (recordingBlob) {
       await sendRecording();
+      onTyping(false);
       return;
     }
 
     const content = inputValue.trim();
-    if (!content && !attachments) return;
+    if (!content && attachments.length === 0) return;
 
     const sent = await onSendText(content, attachments);
     if (!sent) return;
 
+    onTyping(false);
     setInputValue("");
-    setAttachments(null);
+    setAttachments([]);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
   };
 
   const handleEmojiSelect = (emoji: string) => {
@@ -91,31 +233,48 @@ export default function MessageInputBar({
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      void handleSend();
     }
   };
-  const isConnectedUser = isConnected?.is_connected ;
+
+  const isConnectedUser = isConnected?.is_connected;
+  const canSend = Boolean(
+    inputValue.trim().length > 0 || attachments.length > 0 || recordingBlob,
+  );
 
   return (
-    <div className="p-3 border-t flex flex-col mt-auto">
+    <div className="p-3 border-t flex flex-col mt-auto bg-white">
       <input
         ref={fileInputRef}
         type="file"
+        multiple
         className="hidden"
         onChange={handleFileChange}
       />
 
-      {replyTo && (
-        <div className="flex items-center gap-2 bg-[#F3F4F6] border-l-4 border-primaryColor rounded-r-lg px-3 py-2 text-xs mb-2">
-          <div className="min-w-0">
-            <span className="block font-medium text-headerColor">
-              Replying to {replyTo.is_mine ? "your own message" : "message"}
+      {replyTo && !isBlocked && (
+        <div className="flex items-center gap-2.5 bg-[#F3F4F6] border-l-4 border-primaryColor rounded-r-lg px-3 py-2 text-xs mb-2">
+          {isImageMessage(replyTo) && replyTo?.file_url && (
+            <div className="w-10 h-10 rounded-md overflow-hidden shrink-0 bg-gray-200 border border-gray-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={replyTo.file_url}
+                alt={replyTo?.file_name || "Photo"}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <span className="block font-medium text-headerColor truncate">
+              Replying to {replyTo.is_mine ? "your own message" : replyTo?.sender_name || "message"}
             </span>
-            <span className="block truncate text-descriptionColor">
-              {getMessagePreview(replyTo)}
+            <span className="flex items-center gap-1 truncate text-descriptionColor mt-0.5">
+              {isImageMessage(replyTo) && <ImageIcon className="w-3 h-3 shrink-0" />}
+              <span className="truncate">{getMessagePreview(replyTo)}</span>
             </span>
           </div>
           <button
+            type="button"
             onClick={onCancelReply}
             className="ml-auto text-red-500 cursor-pointer shrink-0"
           >
@@ -124,16 +283,116 @@ export default function MessageInputBar({
         </div>
       )}
 
-      {attachments  && (
-        <div className="flex items-center gap-2 bg-[#F3F4F6] rounded-lg px-3 py-2 text-xs max-w-45 mb-2">
-          <AttatchIcon className="w-4 h-4 shrink-0" />
-          <span className="truncate">{attachments.name}</span>
-          <button
-            onClick={() => setAttachments(null)}
-            className="text-red-500 cursor-pointer"
-          >
-            <IoClose className="text-sm" />
-          </button>
+      {previewItems.length > 0 && !isBlocked && (
+        <div className="flex items-center gap-2.5 overflow-x-auto pb-2.5 mb-2 border-b border-gray-100">
+          {previewItems.map(({ file, isImg, isVid, previewUrl }, index) => {
+            const ext = getFileExt(file);
+            const isPdf = ext === "pdf";
+            const isArchive = /^(zip|rar|7z|tar|gz)$/.test(ext);
+            const key = `${file.name}:${file.size}:${file.lastModified}`;
+
+            if (isImg && previewUrl) {
+              return (
+                <div
+                  key={key}
+                  className="relative w-16 h-16 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 shrink-0 group"
+                  title={`${file.name} (${formatFileSize(file.size)})`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt={file.name}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAttachment(index)}
+                    aria-label={`Remove ${file.name}`}
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center cursor-pointer transition"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            }
+
+            if (isVid && previewUrl) {
+              return (
+                <div
+                  key={key}
+                  className="relative w-16 h-16 rounded-xl overflow-hidden border border-gray-200 bg-black shrink-0"
+                  title={`${file.name} (${formatFileSize(file.size)})`}
+                >
+                  <video
+                    src={previewUrl}
+                    muted
+                    playsInline
+                    className="w-full h-full object-cover opacity-85"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <span className="w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
+                      <Play className="w-3 h-3 fill-current ml-0.5" />
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAttachment(index)}
+                    aria-label={`Remove ${file.name}`}
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center cursor-pointer transition"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={key}
+                className="relative flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-2.5 py-2 pr-7 max-w-52 shrink-0"
+                title={file.name}
+              >
+                <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0">
+                  {isPdf ? (
+                    <FileText className="w-4 h-4 text-red-500" />
+                  ) : isArchive ? (
+                    <FileArchive className="w-4 h-4 text-amber-600" />
+                  ) : (
+                    <FileIcon className="w-4 h-4 text-primaryColor" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-headerColor truncate">
+                    {file.name}
+                  </p>
+                  <p className="text-[10px] text-gray-400">
+                    {formatFileSize(file.size)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveAttachment(index)}
+                  aria-label={`Remove ${file.name}`}
+                  className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-gray-200 hover:bg-red-500 hover:text-white text-gray-600 flex items-center justify-center cursor-pointer transition"
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </div>
+            );
+          })}
+
+          {previewItems.length < MAX_ATTACHMENTS_PER_BATCH && (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Add more files"
+              title="Add more images or files"
+              className="w-16 h-16 rounded-xl border border-dashed border-gray-300 hover:border-primaryColor hover:bg-primaryColor/5 text-gray-400 hover:text-primaryColor flex flex-col items-center justify-center gap-0.5 shrink-0 transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="text-[10px] font-medium">Add</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -145,25 +404,37 @@ export default function MessageInputBar({
         <div className="text-center text-sm text-gray-500 py-3" role="alert">
           Couldn’t load this conversation.{" "}
           <button
+            type="button"
             onClick={onRetryLoadConversation}
             className="text-primaryColor underline underline-offset-2 cursor-pointer"
           >
             Try again
           </button>
         </div>
+      ) : isBlocked ? (
+        <div className="text-center text-sm text-gray-500 py-3" role="status">
+          {blockedByMe
+            ? "You have blocked this user. Unblock them from the menu above to send messages."
+            : "Messaging is unavailable with this user."}
+        </div>
       ) : isConnectedUser ? (
-        <div className="flex items-start gap-1 md:gap-3">
+        <div className="flex items-center gap-1.5 md:gap-3">
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="cursor-pointer p-1"
+            aria-label="Attach images or files"
+            title="Attach images or files"
+            className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition shrink-0"
           >
             <AttatchIcon className="w-4.5 h-4.5" />
           </button>
 
           {recordingBlob ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={discardRecording}
+                aria-label="Discard voice recording"
                 className="p-1 text-red-500 hover:bg-red-50 rounded-full cursor-pointer"
               >
                 <IoClose className="text-base" />
@@ -174,11 +445,14 @@ export default function MessageInputBar({
             </div>
           ) : (
             <button
+              type="button"
               onClick={toggleRecording}
-              className={`p-1 flex items-center gap-1.5 rounded-md transition-colors ${
+              aria-label={isRecording ? "Stop voice recording" : "Record voice message"}
+              title={isRecording ? "Stop recording" : "Voice message"}
+              className={`p-1.5 flex items-center gap-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
                 isRecording
-                  ? "bg-red-50 text-red-500 px-2"
-                  : "text-descriptionColor"
+                  ? "bg-red-50 text-red-500 px-2.5"
+                  : "text-descriptionColor hover:bg-gray-100"
               }`}
             >
               {isRecording ? (
@@ -205,16 +479,25 @@ export default function MessageInputBar({
 
           <textarea
             ref={textareaRef}
+            rows={1}
             value={inputValue}
             onChange={handleInputChange}
+            onPaste={handlePaste}
             onKeyDown={handleKeyDown}
             placeholder="Write message here..."
-            className="w-full resize-none bg-transparent text-[16px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
+            className="w-full min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 text-[15px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
           />
 
           <button
-            onClick={handleSend}
-            className="bg-primaryColor text-white px-3 py-3 rounded-sm cursor-pointer"
+            type="button"
+            disabled={!canSend}
+            onClick={() => void handleSend()}
+            aria-label="Send message"
+            className={`bg-primaryColor text-white px-3 py-2.5 rounded-sm transition-opacity shrink-0 ${
+              canSend
+                ? "cursor-pointer hover:opacity-90"
+                : "opacity-45 cursor-not-allowed"
+            }`}
           >
             <SendIcon />
           </button>

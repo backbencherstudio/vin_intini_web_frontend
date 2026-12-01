@@ -2,9 +2,15 @@ import emptyImage from "@/public/empty_user.jpg";
 import { VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import Image from "next/image";
 import Link from "next/link";
-import { BsThreeDotsVertical } from "react-icons/bs";
+import SafetyMenuDialog from "./SafetyMenuDialog";
 
-function MessageSectionHeader({ conversationList, isOtherUserTyping, connectionState }: any) {
+function MessageSectionHeader({
+  conversationList,
+  conversationId,
+  isOtherUserTyping,
+  connectionState,
+  onSafetyUpdated,
+}: any) {
 
 
   return (
@@ -53,9 +59,14 @@ function MessageSectionHeader({ conversationList, isOtherUserTyping, connectionS
             </p>
           </div>
         </div>
-        {/* <button className="cursor-pointer text-secondaryColor!">
-          <BsThreeDotsVertical className="text-blackColor" />
-        </button> */}
+        <SafetyMenuDialog
+          targetUserId={conversationList?.other_user?.id}
+          targetName={conversationList?.other_user?.name}
+          isBlocked={Boolean(conversationList?.other_user?.is_blocked)}
+          blockedByMe={Boolean(conversationList?.other_user?.blocked_by_me)}
+          conversationId={conversationId}
+          onSafetyUpdated={onSafetyUpdated}
+        />
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ import emptyImage from "@/public/empty_user.jpg";
 import { MessageIcon, VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import { Archive, ArchiveRestore, Check, Loader2, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Loader2, ShieldBan, Trash2 } from "lucide-react";
 import Image from "next/image";
 import {
   useParams,
@@ -33,6 +33,11 @@ import {
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { IoMdDoneAll } from "react-icons/io";
+import {
+  BlockedUsersModal,
+  ConfirmDialog,
+  ConversationRowActions,
+} from "@/app/(Front-End)/mu/message/_component/MessagingModals";
 
 dayjs.extend(relativeTime);
 
@@ -45,6 +50,9 @@ function IndustryMessageUserSection() {
   const searchQuery = searchParams.get("search") ?? "";
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [pendingDeleteConv, setPendingDeleteConv] = useState<any>(null);
+  const [isDeletingConv, setIsDeletingConv] = useState(false);
+  const [showBlockedModal, setShowBlockedModal] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useGetIndustryConversationListQuery({
@@ -93,7 +101,7 @@ function IndustryMessageUserSection() {
   const setTab = (tab: string) => {
     const currentParams = new URLSearchParams(searchParams.toString());
     currentParams.set("tab", tab);
-    router.push(`${pathname}?${currentParams.toString()}`);
+    router.replace(`${pathname}?${currentParams.toString()}`, { scroll: false });
   };
 
   const messageType = [
@@ -102,13 +110,13 @@ function IndustryMessageUserSection() {
     { id: 3, name: "archived" },
   ];
 
-  const handleReadMessage = async (messageId: number) => {
-    try {
-      await markRead(messageId).unwrap();
-      router.push(`/mu/industry-message/${messageId}?${searchParams.toString()}`);
-    } catch (error) {
-      console.error("Error marking message as read:", error);
-    }
+  const handleReadMessage = (messageId: number) => {
+    const query = searchParams.toString();
+    router.push(
+      query
+        ? `/mu/industry-message/${messageId}?${query}`
+        : `/mu/industry-message/${messageId}`,
+    );
   };
 
   const handleToggleRead = async (msg: any) => {
@@ -117,10 +125,13 @@ function IndustryMessageUserSection() {
         await markRead(msg.id).unwrap();
       } else {
         await markUnRead(msg.id).unwrap();
-        router.push(`/mu/industry-message?${searchParams.toString()}`);
+        if (Number(params?.id) === Number(msg.id)) {
+          const query = searchParams.toString();
+          router.push(query ? `/mu/industry-message?${query}` : "/mu/industry-message");
+        }
       }
-    } catch (error) {
-      console.error("Error toggling read status:", error);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not update read status.");
     }
   };
 
@@ -128,23 +139,33 @@ function IndustryMessageUserSection() {
     try {
       if (msg.is_archived) {
         await unarchive(msg.id).unwrap();
+        toast.success("Chat unarchived.");
       } else {
         await archive(msg.id).unwrap();
+        toast.success("Chat archived.");
       }
-      router.push(`/mu/industry-message`);
-    } catch (error) {
-      console.error("Error toggling archive status:", error);
+      if (Number(params?.id) === Number(msg.id)) {
+        router.push("/mu/industry-message");
+      }
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not update archive status.");
     }
   };
 
-  const handleDeleteConversation = async (msg: any) => {
-    if (window.confirm("Are you sure you want to delete this industry conversation?")) {
-      try {
-        await deleteConversation(msg.id).unwrap();
+  const handleConfirmDeleteConversation = async () => {
+    if (!pendingDeleteConv) return;
+    setIsDeletingConv(true);
+    try {
+      await deleteConversation(pendingDeleteConv.id).unwrap();
+      toast.success("Conversation deleted.");
+      if (Number(params?.id) === Number(pendingDeleteConv.id)) {
         router.push("/mu/industry-message");
-      } catch (error) {
-        console.error("Error deleting conversation:", error);
       }
+      setPendingDeleteConv(null);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not delete conversation.");
+    } finally {
+      setIsDeletingConv(false);
     }
   };
 
@@ -164,7 +185,7 @@ function IndustryMessageUserSection() {
   const searchedUsersList = searchResults?.data || [];
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="w-full flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-175px)] min-h-[420px] max-h-[680px]">
       {/* Search Bar + Platform Users Dropdown */}
       <div ref={searchContainerRef} className="relative pb-4">
         <Search
@@ -214,7 +235,7 @@ function IndustryMessageUserSection() {
                           )}
                         </div>
                         <p className="text-xs text-gray-400 truncate">
-                          {targetUser?.title || "MindUnite Member"}
+                          {targetUser?.title || "Mind Unite Member"}
                         </p>
                       </div>
                     </div>
@@ -239,100 +260,125 @@ function IndustryMessageUserSection() {
         )}
       </div>
 
-      {/* Status Filter Tabs */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-3 text-base font-medium text-blackColor">
-        {messageType.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => {
-              setTab(item.name);
-              router.push(`/mu/industry-message?tab=${item.name}`);
-            }}
-            className={`py-1 rounded-sm px-4 border capitalize text-sm border-liteDescriptionColor/80 text-liteDescriptionColor cursor-pointer ${
-              activeTab === item?.name
-                ? "bg-primaryColor text-whiteColor border-0 font-medium"
-                : ""
-            }`}
-          >
-            {item.name}
-          </button>
-        ))}
+      {/* Status Filter Tabs + Blocked Users */}
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex gap-2 overflow-x-auto scrollbar-hide text-base font-medium text-blackColor">
+          {messageType.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.name)}
+              className={`py-1 rounded-sm px-4 border capitalize text-sm border-liteDescriptionColor/80 text-liteDescriptionColor cursor-pointer ${
+                activeTab === item?.name
+                  ? "bg-primaryColor text-whiteColor border-0 font-medium"
+                  : ""
+              }`}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowBlockedModal(true)}
+          aria-label="Manage blocked users"
+          title="Blocked users"
+          className="p-1.5 rounded-sm border border-gray-200 text-gray-500 hover:text-headerColor hover:bg-gray-50 transition cursor-pointer shrink-0"
+        >
+          <ShieldBan className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Main Industry Conversation List */}
-      <div className="md:h-135 h-120 border-t overflow-y-auto">
+      <div className="flex-1 min-h-0 border-t overflow-y-auto">
         {isLoading ? (
           <div className="p-6 text-center text-gray-400 text-sm flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-primaryColor" />
             Loading conversations…
           </div>
         ) : data?.data?.length > 0 ? (
-          data?.data?.map((msg: any) => (
-            <ContextMenu key={msg.id}>
-              <ContextMenuTrigger asChild>
-                <div
-                  onClick={() => handleReadMessage(msg.id)}
-                  className={`p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
-                    Number(params?.id) === msg.id ? "bg-gray-100" : ""
-                  }`}
-                >
-                  <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0">
-                    <Image
-                      src={msg?.user?.profile_image_url || emptyImage}
-                      width={40}
-                      height={40}
-                      className="rounded-sm w-full h-full object-center object-cover"
-                      alt=""
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center gap-2">
-                      <div className="flex gap-1.5 items-center min-w-0">
-                        <p className="font-medium text-sm truncate">
-                          {msg?.user?.name}
-                        </p>
-                        {msg?.user?.has_premium && (
-                          <VerifyBadgeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
-                        )}
-                      </div>
-                      <span className="text-xs text-gray-400 shrink-0 whitespace-nowrap">
-                        {msg?.last_message?.created_at
-                          ? dayjs(msg.last_message.created_at).fromNow()
-                          : ""}
-                      </span>
+          data?.data?.map((msg: any) => {
+            const hasUnread = msg?.unread_count > 0;
+            return (
+              <ContextMenu key={msg.id}>
+                <ContextMenuTrigger asChild>
+                  <div
+                    onClick={() => handleReadMessage(msg.id)}
+                    className={`group/row p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
+                      Number(params?.id) === msg.id ? "bg-gray-100" : ""
+                    }`}
+                  >
+                    <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0">
+                      <Image
+                        src={msg?.user?.profile_image_url || emptyImage}
+                        width={40}
+                        height={40}
+                        className="rounded-sm w-full h-full object-center object-cover"
+                        alt=""
+                      />
                     </div>
-                    <p className="text-xs flex justify-between text-gray-500 truncate mt-0.5">
-                      <span className="truncate">
-                        {msg.last_message?.message
-                          ? truncateText(msg.last_message?.message, 30)
-                          : msg.last_message?.type === "audio" ||
-                              msg.last_message?.type === "voice"
-                            ? "Sent a voice message"
-                            : msg.last_message?.type === "file" ||
-                                msg.last_message?.type === "image" ||
-                                msg.last_message?.type === "pdf"
-                              ? "Sent an attachment"
-                              : msg.last_message?.type === "video"
-                                ? "Sent a video"
-                                : "No messages yet"}
-                      </span>
-                      {msg?.unread_count > 0 ? (
-                        <span className="bg-redColor inline text-white text-xs px-2 rounded-full shrink-0">
-                          {msg?.unread_count}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-center gap-1.5">
+                        <div className="flex gap-1.5 items-center min-w-0">
+                          <p className={`text-sm truncate ${hasUnread ? "font-semibold text-gray-900" : "font-medium"}`}>
+                            {msg?.user?.name}
+                          </p>
+                          {msg?.user?.has_premium && (
+                            <VerifyBadgeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="text-xs text-gray-400 whitespace-nowrap">
+                            {msg?.last_message?.created_at
+                              ? dayjs(msg.last_message.created_at).fromNow()
+                              : ""}
+                          </span>
+                          <ConversationRowActions
+                            isArchived={Boolean(msg?.is_archived)}
+                            hasUnread={hasUnread}
+                            onToggleArchive={() => void handleToggleArchive(msg)}
+                            onToggleRead={() => void handleToggleRead(msg)}
+                            onRequestDelete={() => setPendingDeleteConv(msg)}
+                          />
+                        </div>
+                      </div>
+                      <p className={`text-xs flex justify-between truncate mt-0.5 ${hasUnread ? "text-gray-800 font-medium" : "text-gray-500"}`}>
+                        <span className="truncate">
+                          {msg.last_message?.message
+                            ? truncateText(msg.last_message?.message, 30)
+                            : msg.last_message?.type === "audio" ||
+                                msg.last_message?.type === "voice"
+                              ? "Sent a voice message"
+                              : msg.last_message?.type === "file" ||
+                                  msg.last_message?.type === "image" ||
+                                  msg.last_message?.type === "pdf"
+                                ? "Sent an attachment"
+                                : msg.last_message?.type === "video"
+                                  ? "Sent a video"
+                                  : "No messages yet"}
                         </span>
-                      ) : (
-                        <IoMdDoneAll className="text-primaryColor shrink-0" />
-                      )}
-                    </p>
+                        {hasUnread ? (
+                          <span className="bg-redColor inline text-white text-xs px-2 rounded-full shrink-0">
+                            {msg?.unread_count}
+                          </span>
+                        ) : msg?.last_message?.is_mine ? (
+                          <IoMdDoneAll
+                            className={`shrink-0 ${
+                              msg?.last_message?.is_seen
+                                ? "text-primaryColor"
+                                : "text-gray-400"
+                            }`}
+                          />
+                        ) : null}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </ContextMenuTrigger>
+                </ContextMenuTrigger>
 
-              <ContextMenuContent className="w-48">
-                <ContextMenuItem className="cursor-pointer flex items-center gap-2">
-                  <button
-                    onClick={() => handleToggleArchive(msg)}
-                    className="flex items-center gap-2 w-full"
+                <ContextMenuContent className="w-48">
+                  <ContextMenuItem
+                    onSelect={() => void handleToggleArchive(msg)}
+                    className="cursor-pointer flex items-center gap-2"
                   >
                     {msg?.is_archived ? (
                       <>
@@ -345,14 +391,12 @@ function IndustryMessageUserSection() {
                         <span>Archive Chat</span>
                       </>
                     )}
-                  </button>
-                </ContextMenuItem>
-                <ContextMenuItem className="cursor-pointer flex items-center gap-2">
-                  <button
-                    onClick={() => handleToggleRead(msg)}
-                    className="flex items-center gap-2 w-full"
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => void handleToggleRead(msg)}
+                    className="cursor-pointer flex items-center gap-2"
                   >
-                    {msg?.unread_count > 0 ? (
+                    {hasUnread ? (
                       <>
                         <Check className="w-4 h-4 text-gray-600" />
                         <span>Mark as Read</span>
@@ -363,26 +407,40 @@ function IndustryMessageUserSection() {
                         <span>Mark as Unread</span>
                       </>
                     )}
-                  </button>
-                </ContextMenuItem>
-                <ContextMenuItem className="cursor-pointer flex items-center gap-2">
-                  <button
-                    onClick={() => handleDeleteConversation(msg)}
-                    className="flex items-center gap-2 w-full text-red-500"
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => setPendingDeleteConv(msg)}
+                    className="cursor-pointer flex items-center gap-2 text-red-500 focus:text-red-500"
                   >
                     <Trash2 className="w-4 h-4 text-red-500" />
                     <span>Delete Chat</span>
-                  </button>
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-          ))
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
+            );
+          })
         ) : (
           <div className="p-6 text-center text-gray-400 text-sm">
             No industry conversations found.
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteConv)}
+        title="Delete conversation?"
+        description={`This will clear chat history with ${pendingDeleteConv?.user?.name || "this user"} from your inbox. They will still keep their copy.`}
+        confirmLabel="Delete Chat"
+        destructive
+        isLoading={isDeletingConv}
+        onCancel={() => setPendingDeleteConv(null)}
+        onConfirm={() => void handleConfirmDeleteConversation()}
+      />
+
+      <BlockedUsersModal
+        open={showBlockedModal}
+        onClose={() => setShowBlockedModal(false)}
+      />
     </div>
   );
 }

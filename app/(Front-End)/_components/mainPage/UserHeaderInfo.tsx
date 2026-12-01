@@ -8,13 +8,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLogoutMutation } from "@/feature/slice/auth/authSlice";
 import baseApiSlice from "@/feature/slice/baseApi";
-import { useGetUnreadMessagesCountQuery } from "@/feature/slice/message/messageSlice";
+import {
+  useGetUnreadMessagesCountQuery,
+} from "@/feature/slice/message/messageSlice";
+import { useGetIndustryUnreadMessagesCountQuery } from "@/feature/slice/message/industryMessageSlice";
 import { useGetNotificationCountQuery } from "@/feature/slice/notifications/notificationSlice";
 import { onboardingReset } from "@/feature/slice/onboarding/onboardingSlice";
 import { resetPostComposeState } from "@/feature/slice/postCompose/postComposeSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { persistor } from "@/feature/store";
-import echo from "@/lib/echo";
+import { disconnectEcho } from "@/lib/echo";
+import { subscribeUserChannel } from "@/lib/userChannel";
 import { clearToken } from "@/lib/token";
 import emptyImage from "@/public/empty_user.jpg";
 import {
@@ -28,7 +32,7 @@ import {
   SingleUserIcon,
   UserCircleIcon,
 } from "@/public/svgIcons/Icons";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -42,15 +46,20 @@ function UserHeaderInfo() {
   const dispatch = useDispatch();
 
   const [unreadCount, setUnreadCount] = useState(0);
+  const [industryUnreadCount, setIndustryUnreadCount] = useState(0);
   const [newMessagePopup, setNewMessagePopup] = useState<{
     key: number;
     sender: string;
-    image: string;
+    image: string | StaticImageData;
     text: string;
   } | null>(null);
   const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { data: unreadMessagesCountData } = useGetUnreadMessagesCountQuery(
     "unreadMessagesCount",
+  );
+  const { data: industryUnreadCountData } = useGetIndustryUnreadMessagesCountQuery(
+    { mode: "user" },
+    { skip: !userProfileData?.user?.id },
   );
 
   useEffect(() => {
@@ -61,53 +70,135 @@ function UserHeaderInfo() {
 
   const router = useRouter();
   const patheName = usePathname();
+  const pathnameRef = useRef(patheName);
+  useEffect(() => {
+    pathnameRef.current = patheName;
+  }, [patheName]);
+
   const { data: notificationCountData } =
     useGetNotificationCountQuery("notificationCount");
 
   useEffect(() => {
-    if (unreadMessagesCountData?.data?.total_unread_messages !== undefined) {
-      setUnreadCount(unreadMessagesCountData?.data?.total_unread_messages);
+    const convCount = unreadMessagesCountData?.data?.unread_conversation_count;
+    if (typeof convCount === "number") {
+      setUnreadCount(convCount);
     }
   }, [unreadMessagesCountData]);
 
   useEffect(() => {
-    if (!echo || !userProfileData?.user?.id) return;
-    const channelName = `App.Models.User.${userProfileData?.user?.id}`;
-    const channel = echo.private(channelName);
+    const convCount = industryUnreadCountData?.data?.unread_conversation_count;
+    if (typeof convCount === "number") {
+      setIndustryUnreadCount(convCount);
+    }
+  }, [industryUnreadCountData]);
 
-    const handleMessageSent = async (data: any) => {
-      setUnreadCount(data?.total_unread_messages);
-      dispatch(baseApiSlice.util.invalidateTags(["conversationList"]));
-      if (data?.user && data?.last_message) {
-        const lastMessage = data?.last_message;
-        const text = lastMessage?.message
-          ? lastMessage.message
-          : lastMessage?.type === "audio"
-            ? "Send a voice message"
-            : lastMessage?.type === "file" || lastMessage?.type === "video"
-              ? "Send a file"
-              : "You have a new message";
-        setNewMessagePopup({
-          key: Date.now(),
-          sender: data?.user?.name || "New message",
-          image: data?.user?.profile_image_url || emptyImage,
-          text,
-        });
-        if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
-        popupTimerRef.current = setTimeout(() => {
-          setNewMessagePopup(null);
-          popupTimerRef.current = null;
-        }, 4000);
-      }
+  useEffect(() => {
+    const userId = userProfileData?.user?.id;
+    if (!userId) return;
+
+    const showIncomingPopup = (
+      sender: string,
+      image: string | StaticImageData,
+      lastMessage: any,
+    ) => {
+      if (!lastMessage) return;
+      const text = lastMessage?.message
+        ? lastMessage.message
+        : lastMessage?.type === "audio" || lastMessage?.type === "voice"
+          ? "Sent a voice message"
+          : lastMessage?.type === "file" || lastMessage?.type === "video" || lastMessage?.type === "image"
+            ? "Sent an attachment"
+            : "You have a new message";
+      setNewMessagePopup({
+        key: Date.now(),
+        sender: sender || "New message",
+        image: image || emptyImage,
+        text,
+      });
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      popupTimerRef.current = setTimeout(() => {
+        setNewMessagePopup(null);
+        popupTimerRef.current = null;
+      }, 4000);
     };
 
-    channel.listen(".ConversationUpdated", handleMessageSent);
+    const unsubscribe = subscribeUserChannel(userId, {
+      onConversationUpdated: (data: any) => {
+        const viewingThisChat =
+          data?.conversation_id != null &&
+          pathnameRef.current === `/mu/message/${data.conversation_id}`;
+
+        if (typeof data?.unread_conversation_count === "number") {
+          setUnreadCount(data.unread_conversation_count);
+        }
+
+        const tags: any[] = ["conversationList"];
+        if (!viewingThisChat && data?.conversation_id && data?.last_message) {
+          tags.push({ type: "message", id: String(data.conversation_id) });
+        }
+        dispatch(baseApiSlice.util.invalidateTags(tags));
+
+        if (!viewingThisChat && data?.user && data?.last_message) {
+          showIncomingPopup(
+            data.user?.name,
+            data.user?.profile_image_url,
+            data.last_message,
+          );
+        }
+      },
+      onIndustryConversationUpdated: (data: any) => {
+        const viewingThisChat =
+          data?.conversation_id != null &&
+          pathnameRef.current === `/mu/industry-message/${data.conversation_id}`;
+
+        const tags: any[] = ["industryConversationList"];
+        if (!viewingThisChat && data?.conversation_id && data?.last_message) {
+          tags.push({ type: "industryMessage", id: String(data.conversation_id) });
+        }
+        dispatch(baseApiSlice.util.invalidateTags(tags));
+
+        if (
+          typeof data?.unread_conversation_count === "number" &&
+          (data?.last_message?.sender_type === "industry" || !data?.last_message)
+        ) {
+          setIndustryUnreadCount(data.unread_conversation_count);
+        }
+
+        if (
+          !viewingThisChat &&
+          data?.last_message?.sender_type === "industry"
+        ) {
+          showIncomingPopup(
+            "Company Message",
+            emptyImage,
+            data.last_message,
+          );
+        }
+      },
+      onNotification: () => {
+        dispatch(baseApiSlice.util.invalidateTags(["Notifications"]));
+      },
+      onBlockUpdated: () => {
+        dispatch(
+          baseApiSlice.util.invalidateTags([
+            "Safety",
+            "conversationList",
+            "industryConversationList",
+            { type: "message", id: "LIST" },
+            { type: "industryMessage", id: "LIST" },
+          ]),
+        );
+      },
+    });
 
     return () => {
-      channel.stopListening(".ConversationUpdated", handleMessageSent);
+      unsubscribe();
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
     };
   }, [dispatch, userProfileData?.user?.id]);
+
+  const totalUnreadMessages = unreadCount + industryUnreadCount;
+
   const handleLogout = async () => {
     try {
       await logout().unwrap();
@@ -119,6 +210,7 @@ function UserHeaderInfo() {
       } catch {
         // ignore
       }
+      disconnectEcho();
       await clearToken();
       router.replace("/login");
       dispatch(baseApiSlice.util.resetApiState());
@@ -290,10 +382,9 @@ function UserHeaderInfo() {
                 </div>
               </div>
             )}
-            {unreadMessagesCountData?.data?.total_unread_messages === 0 ||
-            unreadCount === 0 ? null : (
+            {totalUnreadMessages > 0 && (
               <span className="absolute -top-2 -right-2 flex justify-center items-center text-[0.625rem] w-4 h-4 text-whiteColor rounded-full bg-redColor">
-                {unreadCount > 99 ? "99+" : unreadCount}
+                {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
               </span>
             )}
             <MessageIcon className="text-grayColor1" />

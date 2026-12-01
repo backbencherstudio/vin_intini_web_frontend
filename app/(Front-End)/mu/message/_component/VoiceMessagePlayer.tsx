@@ -1,7 +1,11 @@
 "use client";
 
+import {
+  registerMediaPlayback,
+  unregisterMediaPlayback,
+} from "@/lib/mediaPlayback";
 import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface VoiceMessagePlayerProps {
   audioUrl: string;
@@ -16,6 +20,7 @@ export default function VoiceMessagePlayer({
 }: VoiceMessagePlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [totalDuration, setTotalDuration] = useState(duration || 0);
 
@@ -46,16 +51,41 @@ export default function VoiceMessagePlayer({
       setCurrentTime(0);
     };
 
+    const handlePause = () => {
+      setIsPlaying(false);
+    };
+
+    const handleError = () => {
+      setIsPlaying(false);
+      setHasError(true);
+    };
+
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
     audio.addEventListener("timeupdate", handleTimeUpdate);
     audio.addEventListener("ended", handleEnded);
+    audio.addEventListener("pause", handlePause);
+    audio.addEventListener("error", handleError);
 
     return () => {
       audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
       audio.removeEventListener("timeupdate", handleTimeUpdate);
       audio.removeEventListener("ended", handleEnded);
+      audio.removeEventListener("pause", handlePause);
+      audio.removeEventListener("error", handleError);
     };
   }, [audioUrl]);
+
+  const pauseAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+    setIsPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    return () => unregisterMediaPlayback(pauseAudio);
+  }, [pauseAudio]);
 
   const togglePlay = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -66,6 +96,7 @@ export default function VoiceMessagePlayer({
       audio.pause();
       setIsPlaying(false);
     } else {
+      registerMediaPlayback(pauseAudio);
       audio
         .play()
         .then(() => setIsPlaying(true))
@@ -100,9 +131,12 @@ export default function VoiceMessagePlayer({
       {/* Play / Pause Toggle Button */}
       <button
         type="button"
+        disabled={hasError}
         onClick={togglePlay}
         aria-label={isPlaying ? "Pause voice message" : "Play voice message"}
-        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform active:scale-90 cursor-pointer ${
+        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform active:scale-90 ${
+          hasError ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+        } ${
           variant === "sender"
             ? "bg-white text-primaryColor hover:bg-gray-100"
             : "bg-primaryColor text-white hover:opacity-90"
@@ -130,7 +164,7 @@ export default function VoiceMessagePlayer({
               <span
                 key={idx}
                 style={{ height: `${height}%` }}
-                className={`w-75 rounded-full transition-colors duration-150 ${
+                className={`flex-1 min-w-[2px] rounded-full transition-colors duration-150 ${
                   variant === "sender"
                     ? isPlayed
                       ? "bg-white"
@@ -150,7 +184,13 @@ export default function VoiceMessagePlayer({
             variant === "sender" ? "text-white/80" : "text-gray-500"
           }`}
         >
-          <span>{isPlaying ? formatTime(currentTime) : formatTime(totalDuration)}</span>
+          <span>
+            {hasError
+              ? "Audio unavailable"
+              : isPlaying
+                ? formatTime(currentTime)
+                : formatTime(totalDuration)}
+          </span>
         </div>
       </div>
     </div>

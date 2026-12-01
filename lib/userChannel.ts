@@ -1,0 +1,116 @@
+"use client";
+
+import echo from "@/lib/echo";
+import { useEffect, useRef } from "react";
+
+type UserChannelCallbacks = {
+  onConversationUpdated?: (data: any) => void;
+  onIndustryConversationUpdated?: (data: any) => void;
+  onBlockUpdated?: (data: any) => void;
+  onNotification?: (data: any) => void;
+};
+
+interface ChannelEntry {
+  channel: any;
+  refCount: number;
+}
+
+const userChannels = new Map<string, ChannelEntry>();
+
+/**
+ * Subscribe to the user's private channel (`App.Models.User.{id}`) using reference
+ * counting so unmounting a page listener never tears down persistent navbar listeners.
+ */
+export function subscribeUserChannel(
+  userId: string | number,
+  callbacks: UserChannelCallbacks,
+): () => void {
+  if (!echo || !userId) {
+    return () => {};
+  }
+
+  const channelName = `App.Models.User.${userId}`;
+  let entry = userChannels.get(channelName);
+
+  if (!entry) {
+    entry = {
+      channel: echo.private(channelName),
+      refCount: 0,
+    };
+    userChannels.set(channelName, entry);
+  }
+
+  entry.refCount += 1;
+  const { channel } = entry;
+
+  if (callbacks.onConversationUpdated) {
+    channel.listen(".ConversationUpdated", callbacks.onConversationUpdated);
+  }
+  if (callbacks.onIndustryConversationUpdated) {
+    channel.listen(
+      ".IndustryConversationUpdated",
+      callbacks.onIndustryConversationUpdated,
+    );
+  }
+  if (callbacks.onBlockUpdated) {
+    channel.listen(".UserBlockUpdated", callbacks.onBlockUpdated);
+  }
+  if (callbacks.onNotification) {
+    channel.notification(callbacks.onNotification);
+  }
+
+  return () => {
+    if (callbacks.onConversationUpdated) {
+      channel.stopListening(
+        ".ConversationUpdated",
+        callbacks.onConversationUpdated,
+      );
+    }
+    if (callbacks.onIndustryConversationUpdated) {
+      channel.stopListening(
+        ".IndustryConversationUpdated",
+        callbacks.onIndustryConversationUpdated,
+      );
+    }
+    if (callbacks.onBlockUpdated) {
+      channel.stopListening(".UserBlockUpdated", callbacks.onBlockUpdated);
+    }
+
+    const current = userChannels.get(channelName);
+    if (!current) return;
+
+    current.refCount -= 1;
+    if (current.refCount <= 0) {
+      userChannels.delete(channelName);
+      echo?.leave(channelName);
+    }
+  };
+}
+
+/**
+ * Keep an active conversation's block state synchronized in real time via `App.Models.User.{id}`.
+ */
+export function useBlockStatusSync(
+  currentUserId: string | number | undefined,
+  partnerUserId: string | number | undefined,
+  onChange: (status: { isBlocked: boolean; blockedByMe: boolean }) => void,
+): void {
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    if (!currentUserId || !partnerUserId) return;
+
+    return subscribeUserChannel(currentUserId, {
+      onBlockUpdated: (data: any) => {
+        if (Number(data?.other_user_id) !== Number(partnerUserId)) return;
+        onChangeRef.current({
+          isBlocked: Boolean(data?.is_blocked),
+          blockedByMe: Boolean(data?.blocked_by_me),
+        });
+      },
+    });
+  }, [currentUserId, partnerUserId]);
+}

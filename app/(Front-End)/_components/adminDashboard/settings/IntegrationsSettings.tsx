@@ -243,6 +243,35 @@ export default function IntegrationsSettings() {
                     className="font-mono text-xs"
                     containerClassName="md:col-span-2"
                   />
+                ) : key === "broadcast_driver" || key === "reverb_scheme" ? (
+                  <div key={key} className="space-y-1.5">
+                    <label className="block text-sm font-medium text-headerColor">
+                      {titleCase(key)}
+                    </label>
+                    <select
+                      value={values[key] ?? ""}
+                      onChange={(event) =>
+                        setValues((current) => ({
+                          ...current,
+                          [key]: event.target.value,
+                        }))
+                      }
+                      className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-headerColor focus:border-primaryColor focus:outline-none"
+                    >
+                      {key === "broadcast_driver" ? (
+                        <>
+                          <option value="">Auto (prefer configured)</option>
+                          <option value="reverb">Reverb (Self-Hosted)</option>
+                          <option value="pusher">Pusher</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="https">https (WSS / Production)</option>
+                          <option value="http">http (WS / Local)</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
                 ) : (
                   <CustomInput
                     key={key}

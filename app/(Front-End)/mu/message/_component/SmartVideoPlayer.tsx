@@ -1,7 +1,11 @@
 "use client";
 
+import {
+  registerMediaPlayback,
+  unregisterMediaPlayback,
+} from "@/lib/mediaPlayback";
 import { Play, Pause, Maximize2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface SmartVideoPlayerProps {
   src: string;
@@ -27,6 +31,18 @@ export default function SmartVideoPlayer({
     return `${mins}:${s < 10 ? "0" : ""}${s}`;
   };
 
+  const pauseVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (video && !video.paused) {
+      video.pause();
+    }
+    setIsPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    return () => unregisterMediaPlayback(pauseVideo);
+  }, [pauseVideo]);
+
   const togglePlay = (e: React.MouseEvent) => {
     e.stopPropagation();
     const video = videoRef.current;
@@ -36,6 +52,7 @@ export default function SmartVideoPlayer({
       video.pause();
       setIsPlaying(false);
     } else {
+      registerMediaPlayback(pauseVideo);
       video
         .play()
         .then(() => setIsPlaying(true))

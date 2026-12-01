@@ -3,10 +3,17 @@ import baseApiSlice from "../baseApi";
 const messageSlice = baseApiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getConversationList: builder.query({
-      query: (params) => ({
-        url: `/conversations?status=${params}`,
-        method: "GET",
-      }),
+      query: (arg: string | { status?: string; search?: string } | undefined) => {
+        const status = typeof arg === "string" ? arg : arg?.status ?? "all";
+        const search = typeof arg === "object" ? arg?.search?.trim() : "";
+        const qs = new URLSearchParams();
+        if (status) qs.set("status", status);
+        if (search) qs.set("search", search);
+        return {
+          url: `/conversations?${qs.toString()}`,
+          method: "GET",
+        };
+      },
       providesTags: ["conversationList"],
     }),
     startConversation: builder.mutation({
@@ -23,6 +30,7 @@ const messageSlice = baseApiSlice.injectEndpoints({
             ? { id: arg, cursor: null }
             : (arg ?? {});
         const search = new URLSearchParams();
+        search.set("mark_read", "0");
         if (cursor) search.set("cursor", String(cursor));
         if (afterId != null) search.set("after_id", String(afterId));
         const qs = search.toString();
@@ -34,7 +42,9 @@ const messageSlice = baseApiSlice.injectEndpoints({
       providesTags: (_result, _error, arg) => {
         const id =
           typeof arg === "string" || typeof arg === "number" ? arg : arg?.id;
-        return id != null ? [{ type: "message", id: String(id) }] : ["message"];
+        return id != null
+          ? [{ type: "message", id: String(id) }, { type: "message", id: "LIST" }]
+          : ["message"];
       },
       keepUnusedDataFor: 600,
     }),
@@ -85,9 +95,6 @@ const messageSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: (_result, _error, { conversationId }) => [
-        { type: "message", id: String(conversationId) },
-      ],
     }),
     unarchiveMessage: builder.mutation({
       query: (messageId) => ({
@@ -116,6 +123,47 @@ const messageSlice = baseApiSlice.injectEndpoints({
         { type: "message", id: String(conversationId) },
       ],
     }),
+    getBlockedUsers: builder.query({
+      query: () => ({
+        url: `/safety/blocked-users`,
+        method: "GET",
+      }),
+      providesTags: ["Safety"],
+    }),
+    blockUser: builder.mutation({
+      query: (userId: number | string) => ({
+        url: `/users/${userId}/block`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Safety", "conversationList", "industryConversationList"],
+    }),
+    unblockUser: builder.mutation({
+      query: (userId: number | string) => ({
+        url: `/users/${userId}/block`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Safety", "conversationList", "industryConversationList"],
+    }),
+    reportUser: builder.mutation({
+      query: ({
+        userId,
+        data,
+      }: {
+        userId: number | string;
+        data: {
+          reason: string;
+          details?: string;
+          conversation_id?: number | string;
+          industry_conversation_id?: number | string;
+          also_block?: boolean;
+        };
+      }) => ({
+        url: `/users/${userId}/report`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: ["Safety", "conversationList", "industryConversationList"],
+    }),
   }),
 });
 
@@ -133,4 +181,8 @@ export const {
   useDeleteConversationMutation,
   useDeleteMessageMutation,
   useReactForeMessageMutation,
+  useGetBlockedUsersQuery,
+  useBlockUserMutation,
+  useUnblockUserMutation,
+  useReportUserMutation,
 } = messageSlice;

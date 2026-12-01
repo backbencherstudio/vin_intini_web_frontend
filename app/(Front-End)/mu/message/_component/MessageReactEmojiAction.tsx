@@ -3,7 +3,7 @@
 import { EmojiIcon } from "@/public/svgIcons/Icons";
 import { EmojiStyle } from "emoji-picker-react";
 import dynamic from "next/dynamic";
-import { CSSProperties, useState } from "react";
+import { CSSProperties, useEffect, useRef, useState } from "react";
 const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
   ssr: false,
 });
@@ -20,25 +20,55 @@ function MessageReactEmojiAction({
   type: "sender" | "receiver";
 }) {
   const [showPicker, setShowPicker] = useState(false);
-  const [messageId, setMessageId] = useState(null);
+  const [messageId, setMessageId] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showPicker) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setShowPicker(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowPicker(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showPicker]);
+
   const handleEmojiClick = (emojiData: any) => {
     setSelectedEmoji?.({ emoji: emojiData.emoji, id: id });
     onReact?.(id, emojiData.emoji);
     setShowPicker(false);
   };
-  const handleShowPicker = (id) => {
-    setMessageId(id);
+  const handleShowPicker = (targetId: number) => {
+    setMessageId(targetId);
     setShowPicker((prev) => !prev);
   };
 
   return (
-    <div className=" relative ">
-      <button onClick={() => handleShowPicker(id)} className=" cursor-pointer">
-        <EmojiIcon className="stroke-bgColor!" />
+    <div ref={containerRef} className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => handleShowPicker(id)}
+        aria-label="React to message"
+        title="React"
+        className="p-1 rounded-full text-gray-400 hover:text-headerColor hover:bg-gray-100 transition cursor-pointer"
+      >
+        <EmojiIcon className="w-4 h-4 stroke-current" />
       </button>
       {showPicker && messageId === id && (
         <div
-          className={`rounded-full  z-20 w-full absolute bottom-20px ${type === "receiver" ? "md:-left-2 -left-23" : "md:-left-20 "} shadow-gray-500 shadow-2xl  `}
+          className={`rounded-full z-30 absolute bottom-full mb-1.5 w-max shadow-xl ${
+            type === "receiver" ? "left-0" : "right-0"
+          }`}
         >
           <EmojiPicker
             onEmojiClick={handleEmojiClick}

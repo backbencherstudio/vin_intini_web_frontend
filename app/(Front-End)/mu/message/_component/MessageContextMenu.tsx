@@ -6,6 +6,7 @@ import { IoArrowUndoOutline, IoTrashOutline } from "react-icons/io5";
 interface MessageContextMenuProps {
   x: number;
   y: number;
+  canReply?: boolean;
   canDelete?: boolean;
   onClose: () => void;
   onReply: () => void;
@@ -15,6 +16,7 @@ interface MessageContextMenuProps {
 export default function MessageContextMenu({
   x,
   y,
+  canReply = true,
   canDelete,
   onClose,
   onReply,
@@ -47,13 +49,15 @@ export default function MessageContextMenu({
       }}
       className="fixed z-50 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-36"
     >
-      <button
-        onClick={onReply}
-        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
-      >
-        <IoArrowUndoOutline className="text-base" />
-        Reply
-      </button>
+      {canReply && (
+        <button
+          onClick={onReply}
+          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
+        >
+          <IoArrowUndoOutline className="text-base" />
+          Reply
+        </button>
+      )}
       {canDelete && (
         <button
           onClick={onDelete}

@@ -2,23 +2,39 @@
 
 import MessageBubble, { getMessagePreview } from "@/app/(Front-End)/mu/message/_component/MessageBubble";
 import MessageContextMenu from "@/app/(Front-End)/mu/message/_component/MessageContextMenu";
+import {
+  ConfirmDialog,
+  formatMessageDateLabel,
+  ImageLightboxModal,
+  isSameMessageDay,
+  NewMessagePill,
+  ScrollToBottomButton,
+  UnreadMessagesDivider,
+  type PreviewImageTarget,
+} from "@/app/(Front-End)/mu/message/_component/MessagingModals";
 import MessageInputBar from "@/app/(Front-End)/mu/message/_component/MessageInputBar";
+import TypingIndicator from "@/app/(Front-End)/mu/message/_component/TypingIndicator";
 import { useMessageScroller } from "@/app/(Front-End)/mu/message/_component/useMessageScroller";
+import baseApiSlice from "@/feature/slice/baseApi";
 import {
   useDeleteIndustryMessageMutation,
   useReactIndustryMessageMutation,
   useSendIndustryMessageMutation,
 } from "@/feature/slice/message/industryMessageSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import { useBlockStatusSync } from "@/lib/userChannel";
 import { useParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type MouseEvent,
   type UIEvent,
 } from "react";
+import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import IndustryChatHeader from "./IndustryChatHeader";
 import { useIndustryConversationEcho } from "./useIndustryConversationEcho";
@@ -40,17 +56,38 @@ function getMessageType(file: File | null) {
 }
 
 function IndustryMessageRoot() {
+  const dispatch = useDispatch();
   const params = useParams();
   const conversationId = params?.id as string;
+  const { data: profileData } = useGetUserProfileQuery("profile");
+  const currentUserId = profileData?.user?.id;
 
   const [sendMessage] = useSendIndustryMessageMutation();
   const [reactMessage] = useReactIndustryMessageMutation();
   const [deleteMessage] = useDeleteIndustryMessageMutation();
 
-  const canLoadMoreRef = useRef(true);
+  const prefetchedCursorRef = useRef<string | null>(null);
   const optimisticIdRef = useRef(0);
 
   const [replyTo, setReplyTo] = useState<any>(null);
+  const [pendingDeleteMsg, setPendingDeleteMsg] = useState<any>(null);
+  const [isDeletingMsg, setIsDeletingMsg] = useState(false);
+  const [previewImage, setPreviewImage] = useState<PreviewImageTarget | null>(null);
+  const [newIncomingCount, setNewIncomingCount] = useState(0);
+  const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
+  const newIncomingCountRef = useRef(0);
+  const [firstUnreadMessageId, setFirstUnreadMessageId] = useState<number | null>(null);
+  const hasPendingServerUnreadRef = useRef(false);
+  const markReadInFlightRef = useRef(false);
+  const activeConvIdRef = useRef(conversationId);
+
+  useEffect(() => {
+    newIncomingCountRef.current = newIncomingCount;
+  }, [newIncomingCount]);
+
+  useEffect(() => {
+    activeConvIdRef.current = conversationId;
+  }, [conversationId]);
   const [contextMenu, setContextMenu] = useState<{
     msg: any;
     x: number;
@@ -61,14 +98,19 @@ function IndustryMessageRoot() {
 
   const {
     containerRef,
+    contentRef,
+    isNearBottom,
     scrollToBottom,
+    requestScrollToBottom,
+    onLayoutCommit,
+    resetScrollState,
+    updatePinnedState,
     captureScrollSnapshot,
-    restoreScrollSnapshot,
   } = useMessageScroller();
 
   const handleInitialLoad = useCallback(() => {
-    requestAnimationFrame(() => scrollToBottom(false));
-  }, [scrollToBottom]);
+    requestScrollToBottom(false);
+  }, [requestScrollToBottom]);
 
   const {
     conversation,
@@ -84,15 +126,95 @@ function IndustryMessageRoot() {
     replaceMessage,
     removeMessage,
     updateMessageReactions,
+    markMessagesSeenUpTo,
+    updateBlockStatus,
     markConversationRead,
     loadOlderPage,
     syncMessagesAfter,
   } = useIndustryConversationMessages(conversationId, handleInitialLoad);
 
+  const isIndustryView = conversation?.mode !== "user";
+  const targetParticipant = conversation?.user;
+  const activeParticipant = isIndustryView ? targetParticipant : conversation?.industry;
+  const partnerUserId = isIndustryView ? targetParticipant?.id : conversation?.industry?.owner_id;
+  const isBlocked = Boolean(activeParticipant?.is_blocked);
+
+  useBlockStatusSync(
+    currentUserId,
+    partnerUserId,
+    ({ isBlocked: nextBlocked, blockedByMe }) => {
+      updateBlockStatus(nextBlocked, blockedByMe);
+      if (nextBlocked) {
+        setReplyTo(null);
+        setContextMenu(null);
+      }
+      void retryLoadConversation?.();
+    },
+  );
+
+  const flushMarkAsRead = useCallback(
+    async (force = false) => {
+      if (!conversationId || markReadInFlightRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
+      if (!force && !hasPendingServerUnreadRef.current && newIncomingCountRef.current <= 0) {
+        return;
+      }
+
+      markReadInFlightRef.current = true;
+      hasPendingServerUnreadRef.current = false;
+      setNewIncomingCount(0);
+      try {
+        await markConversationRead(conversationId);
+      } catch {
+        hasPendingServerUnreadRef.current = true;
+      } finally {
+        markReadInFlightRef.current = false;
+      }
+    },
+    [conversationId, markConversationRead],
+  );
+
   useEffect(() => {
     setReplyTo(null);
     setContextMenu(null);
-  }, [conversationId]);
+    setNewIncomingCount(0);
+    setShowScrollBottomBtn(false);
+    setFirstUnreadMessageId(null);
+    hasPendingServerUnreadRef.current = false;
+    prefetchedCursorRef.current = null;
+    resetScrollState();
+  }, [conversationId, resetScrollState]);
+
+  const serverUnreadCount = Number(conversation?.unread_count ?? 0);
+  useEffect(() => {
+    if (isInitialLoading || !conversationId || serverUnreadCount <= 0) return;
+
+    hasPendingServerUnreadRef.current = true;
+    const isVisible =
+      typeof document === "undefined" || document.visibilityState === "visible";
+
+    if (isVisible && isNearBottom(120)) {
+      void flushMarkAsRead(true);
+    } else {
+      setNewIncomingCount((prev) => Math.max(prev, serverUnreadCount));
+    }
+  }, [conversationId, isInitialLoading, serverUnreadCount, isNearBottom, flushMarkAsRead]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && isNearBottom(80)) {
+        void flushMarkAsRead();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleVisibilityChange);
+    };
+  }, [flushMarkAsRead, isNearBottom]);
 
   useEffect(() => {
     return () => {
@@ -114,12 +236,25 @@ function IndustryMessageRoot() {
     [messagesById],
   );
 
+  const getReplyTarget = useCallback(
+    (replyId: any) => messagesById.get(Number(replyId)) ?? null,
+    [messagesById],
+  );
+
   const handleMessageContextMenu = useCallback(
     (msg: any) => (e: MouseEvent<HTMLDivElement>) => {
+      if (
+        Number(msg?.id) < 0 ||
+        msg?.send_status === "sending" ||
+        msg?.send_status === "failed" ||
+        (isBlocked && !msg?.is_mine)
+      ) {
+        return;
+      }
       e.preventDefault();
       setContextMenu({ msg, x: e.clientX, y: e.clientY });
     },
-    [],
+    [isBlocked],
   );
 
   const handleCloseContextMenu = useCallback(() => setContextMenu(null), []);
@@ -130,47 +265,102 @@ function IndustryMessageRoot() {
     setContextMenu(null);
   }, [contextMenu]);
 
-  const handleMenuDelete = useCallback(async () => {
+  const handleMenuDelete = useCallback(() => {
     if (!contextMenu) return;
-    const id = contextMenu.msg.id;
+    setPendingDeleteMsg(contextMenu.msg);
     setContextMenu(null);
-    if (replyTo?.id === id) setReplyTo(null);
+  }, [contextMenu]);
+
+  const handleConfirmDeleteMessage = useCallback(async () => {
+    if (!pendingDeleteMsg) return;
+    const id = pendingDeleteMsg.id;
+    setIsDeletingMsg(true);
     try {
       await deleteMessage({
         messageId: id,
         conversationId,
       }).unwrap();
       removeMessage(id);
-    } catch (error) {
+      if (replyTo?.id === id) setReplyTo(null);
+      setPendingDeleteMsg(null);
+      toast.success("Message deleted.");
+    } catch (error: any) {
       console.error("Failed to delete industry message", error);
-      toast.error("Could not delete message. Please try again.");
+      toast.error(error?.data?.message || "Could not delete message. Please try again.");
+    } finally {
+      setIsDeletingMsg(false);
     }
-  }, [contextMenu, conversationId, deleteMessage, removeMessage, replyTo]);
+  }, [conversationId, deleteMessage, pendingDeleteMsg, removeMessage, replyTo]);
 
-  const jumpToMessage = useCallback((targetId: any) => {
-    const el = document.getElementById(`message-${targetId}`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    setHighlightedId(targetId);
-    if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
-    highlightTimeoutRef.current = setTimeout(() => setHighlightedId(null), 1500);
-  }, []);
+  const jumpToMessage = useCallback(
+    (targetId: any) => {
+      const el = document.getElementById(`message-${targetId}`);
+      if (!el) {
+        toast("Scroll up to load that older message.");
+        return;
+      }
+      const container = containerRef.current;
+      if (container) {
+        const containerRect = container.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const targetScrollTop =
+          container.scrollTop +
+          (elRect.top - containerRect.top) -
+          container.clientHeight / 2 +
+          elRect.height / 2;
+        container.scrollTo({
+          top: Math.max(0, targetScrollTop),
+          behavior: "smooth",
+        });
+      } else {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      setHighlightedId(Number(targetId));
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+      highlightTimeoutRef.current = setTimeout(() => setHighlightedId(null), 1800);
+    },
+    [containerRef],
+  );
 
   const handleIncomingMessage = useCallback(
     async (data: any) => {
       const newMsg = data?.message?.id ? data.message : data;
-      if (!newMsg?.id || newMsg.is_mine) return;
+      const mySenderType = isIndustryView ? "industry" : "user";
+      if (!newMsg?.id || newMsg.is_mine || newMsg.sender_type === mySenderType) {
+        return;
+      }
 
-      appendMessage(newMsg);
-      requestAnimationFrame(() => scrollToBottom());
+      const atBottom = isNearBottom(120);
+      const isVisible =
+        typeof document === "undefined" || document.visibilityState === "visible";
 
-      try {
-        await markConversationRead(newMsg.conversation_id);
-      } catch (err) {
-        console.error("Error marking read", err);
+      appendMessage({ ...newMsg, is_mine: false });
+
+      if (atBottom && isVisible) {
+        requestScrollToBottom(false);
+        setNewIncomingCount(0);
+        setFirstUnreadMessageId(null);
+        hasPendingServerUnreadRef.current = false;
+        try {
+          await markConversationRead(newMsg.conversation_id);
+        } catch (err) {
+          console.error("Error marking read", err);
+        }
+      } else {
+        hasPendingServerUnreadRef.current = true;
+        setNewIncomingCount((prev) => prev + 1);
+        setFirstUnreadMessageId((prev) => prev ?? Number(newMsg.id));
+        dispatch(baseApiSlice.util.invalidateTags(["industryConversationList"]));
       }
     },
-    [appendMessage, markConversationRead, scrollToBottom],
+    [
+      appendMessage,
+      dispatch,
+      isIndustryView,
+      isNearBottom,
+      markConversationRead,
+      requestScrollToBottom,
+    ],
   );
 
   const handleReactionChanged = useCallback(
@@ -185,9 +375,12 @@ function IndustryMessageRoot() {
   const handleMessageDeleted = useCallback(
     (data: any) => {
       if (Number(data?.conversation_id) !== Number(conversationId)) return;
-      if (data?.message_id) removeMessage(Number(data.message_id));
+      if (data?.message_id) {
+        removeMessage(Number(data.message_id));
+        dispatch(baseApiSlice.util.invalidateTags(["industryConversationList"]));
+      }
     },
-    [conversationId, removeMessage],
+    [conversationId, dispatch, removeMessage],
   );
 
   const latestMessageIdRef = useRef(0);
@@ -204,78 +397,196 @@ function IndustryMessageRoot() {
     }
   }, [syncMessagesAfter]);
 
-  useIndustryConversationEcho({
-    conversationId,
-    onMessageSent: handleIncomingMessage,
-    onMessageDeleted: handleMessageDeleted,
-    onReactionChanged: handleReactionChanged,
-    onConnectionRestored: handleConnectionRestored,
-  });
+  const handleConversationRead = useCallback(
+    (data: any) => {
+      const myReaderType = isIndustryView ? "industry" : "user";
+      if (data?.reader_type !== myReaderType && data?.last_read_message_id) {
+        markMessagesSeenUpTo(Number(data.last_read_message_id));
+      }
+    },
+    [isIndustryView, markMessagesSeenUpTo],
+  );
+
+  const { isOtherUserTyping, whisperTyping, connectionState } =
+    useIndustryConversationEcho({
+      conversationId,
+      onMessageSent: handleIncomingMessage,
+      onMessageDeleted: handleMessageDeleted,
+      onReactionChanged: handleReactionChanged,
+      onConversationRead: handleConversationRead,
+      onConnectionRestored: handleConnectionRestored,
+    });
+
+  useLayoutEffect(() => {
+    onLayoutCommit();
+  }, [chatMessages, isOtherUserTyping, onLayoutCommit]);
 
   const handleScroll = async (e: UIEvent<HTMLDivElement>) => {
     const container = e.currentTarget;
-    if (container.scrollTop > 150) {
-      canLoadMoreRef.current = true;
+    updatePinnedState();
+
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    setShowScrollBottomBtn(distanceFromBottom > 220);
+
+    if (distanceFromBottom <= 80) {
+      void flushMarkAsRead();
     }
-    if (container.scrollTop > 15 || !canLoadMoreRef.current || !hasMore || !nextCursor) {
+
+    const prefetchThreshold = Math.max(400, container.clientHeight);
+    if (
+      container.scrollTop > prefetchThreshold ||
+      isLoadingOlder ||
+      !hasMore ||
+      !nextCursor ||
+      prefetchedCursorRef.current === nextCursor
+    ) {
       return;
     }
-    canLoadMoreRef.current = false;
+
+    const fetchConvId = conversationId;
+    prefetchedCursorRef.current = nextCursor;
+    const res = await loadOlderPage(nextCursor);
+    if (activeConvIdRef.current !== fetchConvId) {
+      return;
+    }
+    if (!res?.data?.length) {
+      prefetchedCursorRef.current = null;
+      return;
+    }
+
     captureScrollSnapshot(container);
-    await loadOlderPage();
-    restoreScrollSnapshot();
+    prependOlderMessages(res.data);
   };
 
-  const handleSendText = useCallback(
-    async (content: string, file: File | null): Promise<boolean> => {
-      if (!conversationId) return false;
+  const sendSinglePayload = useCallback(
+    async (
+      content: string,
+      file: File | null,
+      targetReplyId: number | string | null,
+      existingTempId?: number,
+      existingOptimistic?: any,
+    ): Promise<void> => {
+      if (!conversationId) return;
       const fileType = file ? getMessageType(file) : "text";
       const fileCategory = getFileCategory(file);
 
-      optimisticIdRef.current -= 1;
-      const tempId = optimisticIdRef.current;
-      const optimisticMessage: any = {
+      const tempId = existingTempId ?? --optimisticIdRef.current;
+      const objectUrl =
+        existingOptimistic?.file_url ?? (file ? URL.createObjectURL(file) : null);
+      const optimisticMessage: any = existingOptimistic ?? {
         id: tempId,
+        send_status: "sending",
         conversation_id: Number(conversationId),
         is_mine: true,
         type: fileType,
         message: content || null,
-        file_url: file ? URL.createObjectURL(file) : null,
+        file_url: objectUrl,
         file_name: file?.name ?? null,
         file_size: file?.size ?? null,
         file_category: fileCategory,
-        reply_to: replyTo?.id ? messagesById.get(Number(replyTo.id)) ?? null : null,
+        reply_to: targetReplyId ? messagesById.get(Number(targetReplyId)) ?? null : null,
         reactions: [],
         created_at: new Date().toISOString(),
+        _retryPayload: { content, file },
       };
 
-      appendMessage(optimisticMessage);
-      const repliedId = replyTo?.id;
-      setReplyTo(null);
-      requestAnimationFrame(() => scrollToBottom(true));
+      if (!existingTempId) {
+        requestScrollToBottom(false);
+        appendMessage(optimisticMessage);
+      }
 
       const formData = new FormData();
       formData.append("type", fileType);
       if (content) formData.append("message", content);
       if (file) formData.append("file", file);
-      if (repliedId) formData.append("reply_to_id", String(repliedId));
+      if (targetReplyId) formData.append("reply_to_id", String(targetReplyId));
 
       try {
         const response = await sendMessage({
           conversationId,
           data: formData,
         }).unwrap();
-        const serverMessage = response.data;
-        replaceMessage(tempId, serverMessage);
-        return true;
+        replaceMessage(tempId, response.data);
       } catch (error: any) {
         console.error("Failed to send industry message", error);
-        removeMessage(tempId);
+        if (error?.status === 403) {
+          removeMessage(tempId);
+          void retryLoadConversation?.();
+        } else {
+          replaceMessage(tempId, {
+            ...optimisticMessage,
+            file_url: null,
+            send_status: "failed",
+          });
+        }
         toast.error(error?.data?.message || "Failed to send message. Please try again.");
-        return false;
+      } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
       }
     },
-    [appendMessage, conversationId, messagesById, removeMessage, replaceMessage, replyTo, scrollToBottom, sendMessage],
+    [appendMessage, conversationId, messagesById, removeMessage, replaceMessage, requestScrollToBottom, retryLoadConversation, sendMessage],
+  );
+
+  const handleSendText = useCallback(
+    async (content: string, files: File[]): Promise<boolean> => {
+      if (!conversationId) return false;
+      const repliedId = replyTo?.id ?? null;
+      setReplyTo(null);
+
+      if (files.length === 0) {
+        void sendSinglePayload(content, null, repliedId);
+        return true;
+      }
+
+      const queued = files.map((file, idx) => {
+        const tempId = --optimisticIdRef.current;
+        const caption = idx === 0 ? content : "";
+        const itemReplyId = idx === 0 ? repliedId : null;
+        const objectUrl = URL.createObjectURL(file);
+        const optimisticMessage: any = {
+          id: tempId,
+          send_status: "sending",
+          conversation_id: Number(conversationId),
+          is_mine: true,
+          type: getMessageType(file),
+          message: caption || null,
+          file_url: objectUrl,
+          file_name: file.name,
+          file_size: file.size,
+          file_category: getFileCategory(file),
+          reply_to: itemReplyId ? messagesById.get(Number(itemReplyId)) ?? null : null,
+          reactions: [],
+          created_at: new Date().toISOString(),
+          _retryPayload: { content: caption, file },
+        };
+        return { tempId, caption, file, itemReplyId, optimisticMessage };
+      });
+
+      requestScrollToBottom(false);
+      setFirstUnreadMessageId(null);
+      if (hasPendingServerUnreadRef.current) {
+        void flushMarkAsRead(true);
+      }
+      for (const item of queued) {
+        appendMessage(item.optimisticMessage);
+      }
+
+      void (async () => {
+        for (const item of queued) {
+          await sendSinglePayload(
+            item.caption,
+            item.file,
+            item.itemReplyId,
+            item.tempId,
+            item.optimisticMessage,
+          );
+        }
+      })();
+
+      return true;
+    },
+    [appendMessage, conversationId, flushMarkAsRead, messagesById, replyTo, requestScrollToBottom, sendSinglePayload],
   );
 
   const handleSendVoice = useCallback(
@@ -286,24 +597,30 @@ function IndustryMessageRoot() {
       const objectUrl = URL.createObjectURL(blob);
       const optimisticMessage: any = {
         id: tempId,
+        send_status: "sending",
         conversation_id: Number(conversationId),
         is_mine: true,
         type: "voice",
         message: null,
         file_url: objectUrl,
-        file_name: "voice.wav",
+        file_name: "voice.mp3",
         reactions: [],
         created_at: new Date().toISOString(),
+        _retryVoiceBlob: blob,
       };
 
+      requestScrollToBottom(false);
+      setFirstUnreadMessageId(null);
+      if (hasPendingServerUnreadRef.current) {
+        void flushMarkAsRead(true);
+      }
       appendMessage(optimisticMessage);
       const repliedId = replyTo?.id;
       setReplyTo(null);
-      requestAnimationFrame(() => scrollToBottom(true));
 
       const formData = new FormData();
       formData.append("type", "voice");
-      formData.append("file", blob, "voice.wav");
+      formData.append("file", blob, "voice.mp3");
       if (repliedId) formData.append("reply_to_id", String(repliedId));
 
       try {
@@ -312,13 +629,40 @@ function IndustryMessageRoot() {
           data: formData,
         }).unwrap();
         replaceMessage(tempId, response.data);
+        URL.revokeObjectURL(objectUrl);
       } catch (err: any) {
         console.error("Voice send failed", err);
-        removeMessage(tempId);
-        toast.error("Failed to send voice message.");
+        if (err?.status === 403) {
+          removeMessage(tempId);
+          void retryLoadConversation?.();
+        } else {
+          replaceMessage(tempId, {
+            ...optimisticMessage,
+            file_url: null,
+            send_status: "failed",
+          });
+        }
+        URL.revokeObjectURL(objectUrl);
+        toast.error(err?.data?.message || "Failed to send voice message.");
       }
     },
-    [appendMessage, conversationId, removeMessage, replaceMessage, replyTo, scrollToBottom, sendMessage],
+    [appendMessage, conversationId, flushMarkAsRead, removeMessage, replaceMessage, replyTo, retryLoadConversation, requestScrollToBottom, sendMessage],
+  );
+
+  const handleRetryFailed = useCallback(
+    (failedMsg: any) => {
+      if (failedMsg?._retryVoiceBlob) {
+        removeMessage(failedMsg.id);
+        void handleSendVoice(failedMsg._retryVoiceBlob);
+        return;
+      }
+      if (failedMsg?._retryPayload) {
+        const { content, file } = failedMsg._retryPayload;
+        removeMessage(failedMsg.id);
+        void sendSinglePayload(content || "", file || null, null);
+      }
+    },
+    [handleSendVoice, removeMessage, sendSinglePayload],
   );
 
   const handleReact = useCallback(
@@ -340,58 +684,112 @@ function IndustryMessageRoot() {
     [conversationId, reactMessage, updateMessageReactions],
   );
 
-  const targetParticipant = conversation?.user;
-  const isIndustryView = conversation?.mode !== "user";
-
   return (
-    <div className="flex flex-col h-full min-h-[550px] relative">
-      <IndustryChatHeader
-        user={targetParticipant}
-        industry={conversation?.industry}
-        mode={isIndustryView ? "industry" : "user"}
-      />
+    <div className="flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-175px)] min-h-[420px] max-h-[680px] relative overflow-hidden">
+      <div className="shrink-0">
+        <IndustryChatHeader
+          user={targetParticipant}
+          industry={conversation?.industry}
+          mode={isIndustryView ? "industry" : "user"}
+          conversationId={conversationId}
+          isOtherUserTyping={isOtherUserTyping}
+          connectionState={connectionState}
+          onSafetyUpdated={() => void retryLoadConversation?.()}
+        />
+      </div>
 
-      <div
-        ref={containerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[500px]"
-      >
-        {isLoadingOlder && (
-          <div className="text-center text-xs text-gray-400 py-2">
-            Loading older messages…
-          </div>
-        )}
+      <div className="relative flex-1 flex flex-col min-h-0">
+        <div
+          ref={containerRef}
+          onScroll={handleScroll}
+          style={{ overflowAnchor: "none" }}
+          className="flex-1 min-h-0 overflow-y-auto p-4 overscroll-contain"
+        >
+          <div ref={contentRef} className="space-y-4 pb-2">
+            {isLoadingOlder && (
+              <div className="text-center text-xs text-gray-400 py-2">
+                Loading older messages…
+              </div>
+            )}
 
-        {chatMessages.length === 0 && !isInitialLoading && (
-          <div className="text-center text-gray-400 text-sm py-12">
-            Start a conversation with {targetParticipant?.name || "this user"}.
-          </div>
-        )}
+            {chatMessages.length === 0 && !isInitialLoading && (
+              <div className="text-center text-gray-400 text-sm py-12">
+                Start a conversation with {activeParticipant?.name || "this user"}.
+              </div>
+            )}
 
-        {chatMessages.map((msg: any) => (
-          <div
-            key={msg.id}
-            id={`message-${msg.id}`}
-            className="transition-colors rounded-lg"
-          >
-            <MessageBubble
-              msg={msg}
-              highlighted={highlightedId === msg.id}
-              otherUserName={targetParticipant?.name || "User"}
-              onReact={handleReact}
-              onViewFile={(url) => window.open(url, "_blank")}
-              onContextMenu={handleMessageContextMenu(msg)}
-              onJumpToReply={jumpToMessage}
-              getReplyText={getReplyText}
-            />
+            {chatMessages.map((msg: any, idx: number) => {
+              const prevMsg = idx > 0 ? chatMessages[idx - 1] : null;
+              const showDate = !prevMsg || !isSameMessageDay(prevMsg.created_at, msg.created_at);
+              const dateLabel = showDate ? formatMessageDateLabel(msg.created_at) : "";
+              const showUnreadDivider =
+                firstUnreadMessageId !== null &&
+                Number(msg.id) === Number(firstUnreadMessageId);
+              return (
+                <div key={msg.id} className="space-y-3">
+                  {dateLabel && (
+                    <div className="flex justify-center my-2">
+                      <span className="px-3 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-500">
+                        {dateLabel}
+                      </span>
+                    </div>
+                  )}
+                  {showUnreadDivider && (
+                    <UnreadMessagesDivider
+                      count={newIncomingCount > 0 ? newIncomingCount : undefined}
+                    />
+                  )}
+                  <MessageBubble
+                    msg={msg}
+                    highlighted={highlightedId !== null && Number(highlightedId) === Number(msg.id)}
+                    canInteract={!isBlocked}
+                    isIndustry
+                    currentUserId={currentUserId}
+                    otherUserName={activeParticipant?.name || "User"}
+                    onReact={handleReact}
+                    onReply={(targetMsg) => setReplyTo(targetMsg)}
+                    onRequestDelete={(targetMsg) => setPendingDeleteMsg(targetMsg)}
+                    onViewFile={(url) => window.open(url, "_blank", "noopener,noreferrer")}
+                    onPreviewImage={(target) => setPreviewImage(target)}
+                    onContextMenu={handleMessageContextMenu(msg)}
+                    onJumpToReply={jumpToMessage}
+                    getReplyText={getReplyText}
+                    getReplyTarget={getReplyTarget}
+                    onRetryFailed={handleRetryFailed}
+                    onDiscardFailed={(id) => removeMessage(id)}
+                  />
+                </div>
+              );
+            })}
+
+            {isOtherUserTyping && <TypingIndicator />}
           </div>
-        ))}
+        </div>
+
+        <NewMessagePill
+          count={newIncomingCount}
+          onClick={() => {
+            scrollToBottom(true);
+            setShowScrollBottomBtn(false);
+            void flushMarkAsRead(true);
+          }}
+        />
+
+        <ScrollToBottomButton
+          visible={showScrollBottomBtn && newIncomingCount <= 0}
+          onClick={() => {
+            scrollToBottom(true);
+            setShowScrollBottomBtn(false);
+            void flushMarkAsRead();
+          }}
+        />
       </div>
 
       {contextMenu && (
         <MessageContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
+          canReply={!isBlocked}
           canDelete={Boolean(contextMenu.msg.is_mine)}
           onClose={handleCloseContextMenu}
           onReply={handleMenuReply}
@@ -399,16 +797,34 @@ function IndustryMessageRoot() {
         />
       )}
 
+      <ConfirmDialog
+        open={Boolean(pendingDeleteMsg)}
+        title="Delete message?"
+        description="This message will be permanently removed from this conversation for everyone."
+        confirmLabel="Delete"
+        destructive
+        isLoading={isDeletingMsg}
+        onCancel={() => setPendingDeleteMsg(null)}
+        onConfirm={() => void handleConfirmDeleteMessage()}
+      />
+
+      <ImageLightboxModal
+        image={previewImage}
+        onClose={() => setPreviewImage(null)}
+      />
+
       <MessageInputBar
         onSendText={handleSendText}
         onSendVoice={handleSendVoice}
-        onTyping={() => {}}
+        onTyping={whisperTyping}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         isConnected={{ is_connected: true }}
-        isConversationLoading={isInitialLoading}
-        isConversationError={isConversationError}
-        onRetryLoadConversation={() => void retryLoadConversation()}
+        isBlocked={Boolean(activeParticipant?.is_blocked)}
+        blockedByMe={Boolean(activeParticipant?.blocked_by_me)}
+        isConversationLoading={Boolean(isInitialLoading)}
+        isConversationError={Boolean(isConversationError)}
+        onRetryLoadConversation={() => void retryLoadConversation?.()}
       />
     </div>
   );

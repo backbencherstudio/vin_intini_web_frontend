@@ -52,6 +52,7 @@ const industryMessageSlice = baseApiSlice.injectEndpoints({
             ? { id: arg, cursor: null, afterId: null }
             : (arg ?? {});
         const search = new URLSearchParams();
+        search.set("mark_read", "0");
         if (cursor) search.set("cursor", String(cursor));
         if (afterId != null) search.set("after_id", String(afterId));
         const qs = search.toString();
@@ -63,16 +64,25 @@ const industryMessageSlice = baseApiSlice.injectEndpoints({
       providesTags: (_result, _error, arg) => {
         const id =
           typeof arg === "string" || typeof arg === "number" ? arg : arg?.id;
-        return id != null ? [{ type: "industryMessage", id: String(id) }] : ["industryMessage"];
+        return id != null
+          ? [
+              { type: "industryMessage", id: String(id) },
+              { type: "industryMessage", id: "LIST" },
+            ]
+          : ["industryMessage"];
       },
       keepUnusedDataFor: 600,
     }),
 
     getIndustryUnreadMessagesCount: builder.query({
-      query: () => ({
-        url: `/industry-conversations/unread-count`,
-        method: "GET",
-      }),
+      query: (arg?: { mode?: "industry" | "user" } | string | void) => {
+        const mode = typeof arg === "object" && arg?.mode ? arg.mode : undefined;
+        const qs = mode ? `?mode=${encodeURIComponent(mode)}` : "";
+        return {
+          url: `/industry-conversations/unread-count${qs}`,
+          method: "GET",
+        };
+      },
       providesTags: ["industryConversationList"],
     }),
 
@@ -124,9 +134,6 @@ const industryMessageSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: (_result, _error, { conversationId }) => [
-        { type: "industryMessage", id: String(conversationId) },
-      ],
     }),
 
     deleteIndustryConversation: builder.mutation({

@@ -1,5 +1,6 @@
 "use client";
 
+import SafetyMenuDialog from "@/app/(Front-End)/mu/message/_component/SafetyMenuDialog";
 import emptyImage from "@/public/empty_user.jpg";
 import { VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -11,15 +12,27 @@ interface IndustryChatHeaderProps {
   user?: any;
   industry?: any;
   mode?: "industry" | "user";
+  conversationId?: number | string;
+  isOtherUserTyping?: boolean;
+  connectionState?: string;
+  onSafetyUpdated?: () => void;
 }
 
-function IndustryChatHeader({ user, industry, mode = "industry" }: IndustryChatHeaderProps) {
+function IndustryChatHeader({
+  user,
+  industry,
+  mode = "industry",
+  conversationId,
+  isOtherUserTyping = false,
+  connectionState = "connected",
+  onSafetyUpdated,
+}: IndustryChatHeaderProps) {
   const router = useRouter();
 
   const isIndustryView = mode === "industry";
   const displayName = isIndustryView ? user?.name : industry?.name;
   const displayImage = isIndustryView ? user?.profile_image_url : industry?.logo;
-  const displaySubtitle = isIndustryView ? (user?.title || "MindUnite Member") : (industry?.tagline || industry?.industry || "Company");
+  const displaySubtitle = isIndustryView ? (user?.title || "Mind Unite Member") : (industry?.tagline || industry?.industry || "Company");
   const hasPremium = isIndustryView ? user?.has_premium : false;
   const profileHref = isIndustryView ? (user?.id ? `/mu/profile/${user.id}` : "#") : `/mu/industry/${industry?.id}`;
 
@@ -55,21 +68,45 @@ function IndustryChatHeader({ user, industry, mode = "industry" }: IndustryChatH
             )}
           </div>
           <p className="text-xs text-descriptionColor truncate">
-            {displaySubtitle}
+            {isOtherUserTyping ? (
+              <span className="text-primaryColor font-medium animate-pulse">
+                typing...
+              </span>
+            ) : (
+              displaySubtitle
+            )}
+            {connectionState !== "connected" && (
+              <span className="ml-2 inline-flex items-center gap-1.5 text-[11px] text-amber-700" role="status" aria-live="polite">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                {connectionState === "subscription_error" || connectionState === "unavailable"
+                  ? "Live updates unavailable"
+                  : "Reconnecting…"}
+              </span>
+            )}
           </p>
         </div>
       </div>
 
-      {profileHref !== "#" && (
-        <Link
-          href={profileHref}
-          target="_blank"
-          className="inline-flex items-center gap-1 text-xs text-primaryColor hover:underline font-medium px-2.5 py-1.5 rounded-md hover:bg-primaryColor/10 transition"
-        >
-          <span>{isIndustryView ? "View Profile" : "View Industry"}</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </Link>
-      )}
+      <div className="flex items-center gap-1">
+        {profileHref !== "#" && (
+          <Link
+            href={profileHref}
+            target="_blank"
+            className="inline-flex items-center gap-1 text-xs text-primaryColor hover:underline font-medium px-2.5 py-1.5 rounded-md hover:bg-primaryColor/10 transition"
+          >
+            <span>{isIndustryView ? "View Profile" : "View Industry"}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        )}
+        <SafetyMenuDialog
+          targetUserId={isIndustryView ? user?.id : industry?.owner_id}
+          targetName={displayName}
+          isBlocked={Boolean(isIndustryView ? user?.is_blocked : industry?.is_blocked)}
+          blockedByMe={Boolean(isIndustryView ? user?.blocked_by_me : industry?.blocked_by_me)}
+          industryConversationId={conversationId}
+          onSafetyUpdated={onSafetyUpdated}
+        />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { mergeLatestMessages } from "@/lib/mergeMessages";
 import {
   useGetIndustryConversationMessagesQuery,
   useLazyGetIndustryConversationMessagesQuery,
@@ -14,16 +15,27 @@ export function useIndustryConversationMessages(
   const [fetchMessages] = useLazyGetIndustryConversationMessagesQuery();
   const [markReadMessage] = useMarkReadIndustryMessageMutation();
 
-  const [conversation, setConversation] = useState<any>(null);
+  const [blockOverride, setBlockOverride] = useState<{
+    id: string | number;
+    isBlocked: boolean;
+    blockedByMe: boolean;
+  } | null>(null);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const isLoadingOlderRef = useRef(false);
   const loadedConversationIdRef = useRef<string | number | null>(null);
+  const activeConversationIdRef = useRef(conversationId);
+  const hasInitialMessagesRef = useRef(false);
+
+  useEffect(() => {
+    activeConversationIdRef.current = conversationId;
+  }, [conversationId]);
 
   const cachedResult = useGetIndustryConversationMessagesQuery(conversationId, {
     skip: !conversationId,
+    refetchOnMountOrArgChange: true,
   });
 
   useEffect(() => {
@@ -31,22 +43,65 @@ export function useIndustryConversationMessages(
 
     if (cachedResult?.currentData) {
       const res = cachedResult.currentData as any;
-      setConversation(res);
-      setChatMessages(res?.data || []);
-      setNextCursor(res?.next_cursor || null);
-      setHasMore(Boolean(res?.has_more || res?.next_cursor));
+      const latest = (res?.data || []) as any[];
+
       if (loadedConversationIdRef.current !== conversationId) {
         loadedConversationIdRef.current = conversationId;
-        onLoaded?.(res);
+        hasInitialMessagesRef.current = latest.length > 0;
+        setChatMessages(latest);
+        setNextCursor(res?.next_cursor || null);
+        setHasMore(Boolean(res?.has_more || res?.next_cursor));
+        setBlockOverride(null);
+        if (latest.length > 0) {
+          onLoaded?.(res);
+        }
+      } else {
+        setChatMessages((prev) => mergeLatestMessages(prev, latest));
+        if (!hasInitialMessagesRef.current && latest.length > 0) {
+          hasInitialMessagesRef.current = true;
+          setNextCursor(res?.next_cursor || null);
+          setHasMore(Boolean(res?.has_more || res?.next_cursor));
+          onLoaded?.(res);
+        }
       }
       return;
     }
 
-    setChatMessages([]);
-    setConversation(null);
-    setNextCursor(null);
-    setHasMore(false);
+    if (loadedConversationIdRef.current !== conversationId) {
+      hasInitialMessagesRef.current = false;
+      setChatMessages([]);
+      setNextCursor(null);
+      setHasMore(false);
+    }
   }, [conversationId, cachedResult?.currentData, onLoaded]);
+
+  const rawConversation = cachedResult?.currentData ?? null;
+  const conversation = (() => {
+    if (!rawConversation || blockOverride?.id !== conversationId) {
+      return rawConversation;
+    }
+    if (rawConversation.mode === "user" && rawConversation.industry) {
+      return {
+        ...rawConversation,
+        industry: {
+          ...rawConversation.industry,
+          is_blocked: blockOverride.isBlocked,
+          blocked_by_me: blockOverride.blockedByMe,
+        },
+      };
+    }
+    if (rawConversation.user) {
+      return {
+        ...rawConversation,
+        user: {
+          ...rawConversation.user,
+          is_blocked: blockOverride.isBlocked,
+          blocked_by_me: blockOverride.blockedByMe,
+        },
+      };
+    }
+    return rawConversation;
+  })();
 
   const appendMessage = useCallback((msg: any) => {
     if (!msg?.id) return;
@@ -64,10 +119,39 @@ export function useIndustryConversationMessages(
   }, []);
 
   const replaceMessage = useCallback((optimisticId: any, finalMessage: any) => {
-    setChatMessages((prev) =>
-      prev.map((m) =>
+    setChatMessages((prev) => {
+      const hasRealAlready =
+        finalMessage?.id != null &&
+        Number(finalMessage.id) !== Number(optimisticId) &&
+        prev.some((m) => Number(m.id) === Number(finalMessage.id));
+
+      if (hasRealAlready) {
+        return prev
+          .filter(
+            (m) =>
+              m.id !== optimisticId && Number(m.id) !== Number(optimisticId),
+          )
+          .map((m) =>
+            Number(m.id) === Number(finalMessage.id)
+              ? { ...m, ...finalMessage, is_mine: true }
+              : m,
+          );
+      }
+
+      return prev.map((m) =>
         m.id === optimisticId || Number(m.id) === Number(optimisticId)
           ? { ...finalMessage, is_mine: true }
+          : m,
+      );
+    });
+  }, []);
+
+  const markMessagesSeenUpTo = useCallback((lastReadMessageId: number) => {
+    if (!lastReadMessageId) return;
+    setChatMessages((prev) =>
+      prev.map((m) =>
+        m.is_mine && Number(m.id) > 0 && Number(m.id) <= Number(lastReadMessageId)
+          ? { ...m, is_seen: true }
           : m,
       ),
     );
@@ -96,26 +180,37 @@ export function useIndustryConversationMessages(
     [markReadMessage],
   );
 
-  const loadOlderPage = useCallback(async () => {
-    if (!conversationId || !nextCursor || isLoadingOlderRef.current) return;
-    isLoadingOlderRef.current = true;
-    setIsLoadingOlder(true);
-    try {
-      const res = await fetchMessages({
-        id: conversationId,
-        cursor: nextCursor,
-      }).unwrap();
-      const older = (res?.data || []).filter(Boolean);
-      prependOlderMessages(older);
-      setNextCursor(res?.next_cursor || null);
-      setHasMore(Boolean(res?.has_more || res?.next_cursor));
-    } catch (err) {
-      console.error("Failed to load older messages", err);
-    } finally {
-      isLoadingOlderRef.current = false;
-      setIsLoadingOlder(false);
-    }
-  }, [conversationId, fetchMessages, nextCursor, prependOlderMessages]);
+  const loadOlderPage = useCallback(
+    async (cursor: string) => {
+      if (!conversationId || !cursor || isLoadingOlderRef.current) return null;
+      const targetConvId = conversationId;
+      isLoadingOlderRef.current = true;
+      setIsLoadingOlder(true);
+      try {
+        const res: any = await fetchMessages({
+          id: targetConvId,
+          cursor,
+        }).unwrap();
+        if (activeConversationIdRef.current !== targetConvId) {
+          return null;
+        }
+        if (!res?.data?.length) {
+          setHasMore(false);
+        } else {
+          setNextCursor(res?.next_cursor || null);
+          setHasMore(Boolean(res?.has_more || res?.next_cursor));
+        }
+        return res;
+      } catch (err) {
+        console.error("Failed to load older messages", err);
+        return null;
+      } finally {
+        isLoadingOlderRef.current = false;
+        setIsLoadingOlder(false);
+      }
+    },
+    [conversationId, fetchMessages],
+  );
 
   const syncMessagesAfter = useCallback(
     async (afterId: number) => {
@@ -140,11 +235,19 @@ export function useIndustryConversationMessages(
     [conversationId, fetchMessages],
   );
 
+  const updateBlockStatus = useCallback(
+    (isBlocked: boolean, blockedByMe: boolean) => {
+      if (!conversationId) return;
+      setBlockOverride({ id: conversationId, isBlocked, blockedByMe });
+    },
+    [conversationId],
+  );
+
   return {
     conversation,
     chatMessages,
-    isInitialLoading: cachedResult?.isLoading,
-    isConversationError: cachedResult?.isError,
+    isInitialLoading: Boolean(conversationId) && !rawConversation && !cachedResult?.isError,
+    isConversationError: cachedResult?.isError && !rawConversation,
     retryLoadConversation: cachedResult?.refetch,
     isLoadingOlder,
     nextCursor,
@@ -154,6 +257,8 @@ export function useIndustryConversationMessages(
     replaceMessage,
     removeMessage,
     updateMessageReactions,
+    markMessagesSeenUpTo,
+    updateBlockStatus,
     markConversationRead,
     loadOlderPage,
     syncMessagesAfter,

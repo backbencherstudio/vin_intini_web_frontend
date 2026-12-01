@@ -211,6 +211,7 @@ export const baseApiSlice = createApi({
     "institutionReports",
     "experienceCompanies",
     "adminSkills",
+    "Safety",
   ],
 });
 
