@@ -144,7 +144,7 @@ export default function RootProtectedLayout({
 
   if (isLoading || (isFetching && isOnboardingIncomplete) || isOnboardingIncomplete) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
         <Loading />
       </div>
     );
