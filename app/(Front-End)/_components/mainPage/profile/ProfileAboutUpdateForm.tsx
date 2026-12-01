@@ -24,7 +24,13 @@ function ProfileAboutUpdateForm({
   initialAbout = "",
   onSaved,
 }: ProfileAboutUpdateFormProps) {
-  const { register, handleSubmit, watch, reset } = useForm<AboutFormValues>({
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<AboutFormValues>({
     defaultValues: {
       about: initialAbout,
     },
@@ -38,18 +44,26 @@ function ProfileAboutUpdateForm({
   }, [open, initialAbout, reset]);
 
   const aboutValue = watch("about") || "";
+  const isAboutEmpty = aboutValue.trim().length === 0;
 
   const onSubmit = async (values: AboutFormValues) => {
+    const trimmedAbout = values.about.trim();
+    if (!trimmedAbout) {
+      toast.error("About cannot be empty.");
+      return;
+    }
+
     try {
       const response = await profileAboutUpdate({
-        about: values.about,
+        about: trimmedAbout,
       }).unwrap();
       onSaved?.();
       toast.success(response.message || "Profile about updated successfully!");
       setOpen(false);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Error updating profile about:", error);
-      toast.error(error?.data?.message || "Failed to update profile about.");
+      const errMsg = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(errMsg || "Failed to update profile about.");
     }
   };
 
@@ -70,19 +84,29 @@ function ProfileAboutUpdateForm({
             label="About"
             placeholder="Tell us about yourself..."
             maxLength={2500}
-            {...register("about")}
+            {...register("about", {
+              validate: (val) =>
+                val.trim().length > 0 || "About cannot be empty.",
+            })}
             className="min-h-48 w-full rounded-lg border border-borderColor bg-white px-3 py-2 text-base text-descriptionColor outline-none transition focus:ring-2! focus:ring-primaryColor/20!"
           />
 
-          <p className="-mt-2 text-sm text-descriptionColor">
-            {aboutValue.length}/2500
-          </p>
+          <div className="-mt-2 flex items-center justify-between gap-2">
+            <p className="text-sm text-descriptionColor">
+              {aboutValue.length}/2500
+            </p>
+            {(errors.about || isAboutEmpty) && (
+              <p className="text-xs text-redColor">
+                {errors.about?.message || "Please enter your bio before saving."}
+              </p>
+            )}
+          </div>
 
           <div className="border-t border-borderColor pt-5">
             <div className="flex justify-center">
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || isAboutEmpty}
                 className="min-w-28 disabled:bg-bgColor disabled:text-grayColor1 disabled:cursor-not-allowed cursor-pointer rounded-full bg-primaryColor px-8 py-2 text-base font-semibold text-whiteColor transition-opacity hover:opacity-90"
               >
                 {isLoading ? "Saving..." : "Save"}

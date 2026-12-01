@@ -9,6 +9,7 @@ import {
 } from "@/feature/slice/user/studySlice";
 import { EducationType } from "@/lib/type";
 import { monthOptions, yearOptions } from "@/public/demoData/RealData";
+import { CheckCircle2, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -28,6 +29,7 @@ type SetupEducationFormProps = {
   open: boolean;
   setOpen: (open: boolean) => void;
   initialValues?: EducationType;
+  existingEducationCount?: number;
   onSaved?: () => void;
 };
 
@@ -193,11 +195,18 @@ function SetupEducationForm({
   open,
   setOpen,
   initialValues,
+  existingEducationCount = 0,
   onSaved,
 }: SetupEducationFormProps) {
   const { data: schoolData } =
     useGetInstitutionSuggestionsQuery("school-suggestions");
   const [error, setError] = useState<string | null>(null);
+  const [showAddAnotherPrompt, setShowAddAnotherPrompt] = useState(false);
+  const [baseEducationCount] = useState(() =>
+    Number.isFinite(existingEducationCount) ? existingEducationCount : 0,
+  );
+  const [savedCountInSession, setSavedCountInSession] = useState(0);
+  const totalSavedDegrees = baseEducationCount + savedCountInSession;
   const [addStudy, { isLoading }] = useAddStudyMutation();
   const [updateStudy, { isLoading: isUpdating }] = useUpdateStudyMutation();
 
@@ -286,13 +295,17 @@ function SetupEducationForm({
         : await addStudy(payload).unwrap();
 
       onSaved?.();
-      toast.success(
-        response?.message ||
-          (initialValues
-            ? "Education updated successfully."
-            : "Education added successfully."),
-      );
-      setOpen(false);
+
+      if (initialValues) {
+        toast.success(response?.message || "Education updated successfully.");
+        setOpen(false);
+        return;
+      }
+
+      setSavedCountInSession((prev) => prev + 1);
+      reset(toFormValues());
+      setError(null);
+      setShowAddAnotherPrompt(true);
     } catch (err: unknown) {
       const typedErr = err as {
         data?: { message?: string; errors?: Record<string, string[]> };
@@ -312,10 +325,54 @@ function SetupEducationForm({
     <RootDialog
       open={open}
       setOpen={setOpen}
-      ariaLabel={initialValues ? "Edit Education" : "Add Education"}
-      className="sm:max-w-205 rounded-xl"
+      ariaLabel={
+        showAddAnotherPrompt
+          ? "Add another degree"
+          : initialValues
+            ? "Edit Education"
+            : "Add Education"
+      }
+      className={
+        showAddAnotherPrompt
+          ? "max-w-[95vw] sm:max-w-md rounded-xl"
+          : "sm:max-w-205 rounded-xl"
+      }
     >
-      <div className="flex max-h-[85vh] flex-col">
+      {showAddAnotherPrompt ? (
+        <div className="p-5 text-center sm:p-6">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primaryColor/10 text-primaryColor">
+            <CheckCircle2 className="h-6 w-6" />
+          </div>
+          <h2 className="mt-3 text-lg font-semibold text-headerColor sm:text-xl">
+            Education Saved!
+          </h2>
+          <p className="mt-1.5 text-sm text-descriptionColor">
+            Would you like to add another degree?
+          </p>
+          <p className="mt-1 text-xs text-descriptionColor">
+            {totalSavedDegrees}{" "}
+            {totalSavedDegrees === 1 ? "degree" : "degrees"} added so far.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowAddAnotherPrompt(false)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-primaryColor px-5 py-2 text-sm font-semibold text-primaryColor transition-colors hover:bg-primaryColor/10"
+            >
+              <Plus className="h-4 w-4" />
+              Yes, Add Another
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="cursor-pointer rounded-full bg-primaryColor px-6 py-2 text-sm font-semibold text-whiteColor transition-opacity hover:opacity-90"
+            >
+              No, I&apos;m Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex max-h-[85vh] flex-col">
         <div className="border-b border-borderColor bg-white px-4 py-4 pr-12 shadow-[0_2px_8px_rgba(0,0,0,0.06)] rounded-t-xl sm:px-5 md:py-5">
           <h2 className="text-lg font-semibold leading-[1.1] text-headerColor sm:text-[30px] md:text-[32px]">
             {initialValues ? "Edit Education" : "Add Education"}
@@ -581,7 +638,8 @@ function SetupEducationForm({
             </div>
           </div>
         </form>
-      </div>
+        </div>
+      )}
     </RootDialog>
   );
 }

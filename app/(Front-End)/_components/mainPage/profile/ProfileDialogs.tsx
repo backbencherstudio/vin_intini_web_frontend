@@ -84,13 +84,19 @@ export function ProfileInterestsDialog({
   };
 
   const handleSave = async () => {
+    if (selected.length === 0) {
+      toast.error("Please select at least one interest.");
+      return;
+    }
+
     try {
       await updateProfile({ interests: selected }).unwrap();
       onSaved?.();
       toast.success("Fields of interest updated!");
       setOpen(false);
-    } catch {
-      toast.error("Failed to update interests. Please try again.");
+    } catch (err: unknown) {
+      const msg = (err as { data?: { message?: string } })?.data?.message;
+      toast.error(msg || "Failed to update interests. Please try again.");
     }
   };
 
@@ -142,8 +148,16 @@ export function ProfileInterestsDialog({
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-borderColor pt-4">
-          <span className="text-xs text-descriptionColor">
-            {selected.length} selected
+          <span
+            className={`text-xs ${
+              selected.length === 0
+                ? "font-medium text-redColor"
+                : "text-descriptionColor"
+            }`}
+          >
+            {selected.length === 0
+              ? "0 selected — select at least 1 interest"
+              : `${selected.length} selected`}
           </span>
           <div className="flex gap-2">
             <button
@@ -155,9 +169,9 @@ export function ProfileInterestsDialog({
             </button>
             <button
               type="button"
-              disabled={isLoading}
+              disabled={isLoading || selected.length === 0}
               onClick={handleSave}
-              className={`${BUTTON_STYLES.primary} px-4! py-2! text-xs! sm:text-sm!`}
+              className={`${BUTTON_STYLES.primary} px-4! py-2! text-xs! sm:text-sm! disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {isLoading ? "Saving..." : "Save Interests"}
             </button>

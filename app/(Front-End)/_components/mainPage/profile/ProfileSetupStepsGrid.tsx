@@ -14,10 +14,12 @@ import {
   Pencil,
   Plus,
   Sparkles,
+  Trash2,
   UserPen,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import EducationDelete from "./Education/EducationDelete";
 import SetupEducationForm from "./Education/SetupEducationForm";
 import ProfileAboutUpdateForm from "./ProfileAboutUpdateForm";
 import {
@@ -80,7 +82,7 @@ function ProfileSetupStepsGrid({
     useProfileImageUpdateMutation();
 
   const [educationDialogMode, setEducationDialogMode] = useState<
-    "add" | "edit" | "pick" | null
+    "add" | "edit" | "pick" | "delete" | null
   >(null);
   const [selectedEducation, setSelectedEducation] =
     useState<EducationType | null>(null);
@@ -103,6 +105,13 @@ function ProfileSetupStepsGrid({
     onActiveDialogChange?.(true);
   };
 
+  const openDeleteEducation = (education: EducationType) => {
+    setReturnToPicker(true);
+    setSelectedEducation(education);
+    setEducationDialogMode("delete");
+    onActiveDialogChange?.(true);
+  };
+
   const closeAllEducationDialogs = () => {
     setReturnToPicker(false);
     setSelectedEducation(null);
@@ -113,6 +122,17 @@ function ProfileSetupStepsGrid({
   const setOpenEducationForm = (nextOpen: boolean) => {
     if (!nextOpen) {
       if (returnToPicker) {
+        setSelectedEducation(null);
+        setEducationDialogMode("pick");
+        return;
+      }
+      closeAllEducationDialogs();
+    }
+  };
+
+  const setOpenEducationDelete = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      if (allEducations.length > 0) {
         setSelectedEducation(null);
         setEducationDialogMode("pick");
         return;
@@ -467,62 +487,82 @@ function ProfileSetupStepsGrid({
           ariaLabel="Select Education to Edit"
           className="max-w-[95vw] sm:max-w-lg rounded-xl"
         >
-          <div className="max-h-[85vh] overflow-y-auto p-4 sm:p-6">
-            <div className="pr-6">
+          <div className="flex max-h-[85vh] flex-col">
+            <div className="shrink-0 border-b border-borderColor bg-white px-4 py-4 pr-12 sm:px-6">
               <h3 className="text-base font-semibold text-headerColor sm:text-lg">
                 Your Education Entries ({allEducations.length})
               </h3>
               <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
-                Select an education entry to edit, or add another degree.
+                Select an education entry to edit or delete, or add another
+                degree.
               </p>
             </div>
 
-            <div className="mt-4 space-y-2.5">
-              {allEducations.map((edu) => {
-                const cleanedField = edu.field_study
-                  ? edu.field_study.replace(/^Generic degree in\s+/i, "")
-                  : "";
-                const dateLabel = [
-                  [edu.start_month, edu.start_year].filter(Boolean).join(" "),
-                  edu.is_current
-                    ? "Present"
-                    : [edu.end_month, edu.end_year].filter(Boolean).join(" "),
-                ]
-                  .filter(Boolean)
-                  .join(" – ");
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-4 sm:px-6">
+              {allEducations.length === 0 ? (
+                <p className="py-6 text-center text-sm text-descriptionColor">
+                  No education entries left. Click Add Another Degree below or
+                  Done to continue.
+                </p>
+              ) : (
+                allEducations.map((edu) => {
+                  const cleanedField = edu.field_study
+                    ? edu.field_study.replace(/^Generic degree in\s+/i, "")
+                    : "";
+                  const dateLabel = [
+                    [edu.start_month, edu.start_year].filter(Boolean).join(" "),
+                    edu.is_current
+                      ? "Present"
+                      : [edu.end_month, edu.end_year].filter(Boolean).join(" "),
+                  ]
+                    .filter(Boolean)
+                    .join(" – ");
 
-                return (
-                  <div
-                    key={edu.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-borderColor bg-[#FCFCFD] p-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-headerColor">
-                        {edu.institution?.name || "Institution"}
-                      </p>
-                      <p className="truncate text-xs text-descriptionColor">
-                        {[edu.degree, cleanedField].filter(Boolean).join(" • ")}
-                      </p>
-                      {dateLabel && (
-                        <p className="mt-0.5 text-[11px] text-descriptionColor">
-                          {dateLabel}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openEditEducation(edu, true)}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-primaryColor/30 bg-primaryColor/10 px-3 py-1 text-xs font-medium text-primaryColor transition-colors hover:bg-primaryColor hover:text-white"
+                  return (
+                    <div
+                      key={edu.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-borderColor bg-[#FCFCFD] p-3"
                     >
-                      <Pencil className="h-3 w-3" />
-                      Edit
-                    </button>
-                  </div>
-                );
-              })}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-headerColor">
+                          {edu.institution?.name || "Institution"}
+                        </p>
+                        <p className="truncate text-xs text-descriptionColor">
+                          {[edu.degree, cleanedField]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </p>
+                        {dateLabel && (
+                          <p className="mt-0.5 text-[11px] text-descriptionColor">
+                            {dateLabel}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditEducation(edu, true)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-primaryColor/30 bg-primaryColor/10 px-3 py-1 text-xs font-medium text-primaryColor transition-colors hover:bg-primaryColor hover:text-white"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete education"
+                          onClick={() => openDeleteEducation(edu)}
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-red-200 bg-red-50 text-redColor transition-colors hover:bg-redColor hover:text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-borderColor pt-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-borderColor bg-white px-4 py-3.5 sm:px-6">
               <button
                 type="button"
                 onClick={() => openAddEducation(true)}
@@ -543,6 +583,15 @@ function ProfileSetupStepsGrid({
         </RootDialog>
       )}
 
+      {educationDialogMode === "delete" && selectedEducation && (
+        <EducationDelete
+          open={educationDialogMode === "delete"}
+          setIsOpen={setOpenEducationDelete}
+          educationId={selectedEducation.id}
+          onDeleted={onStepSaved}
+        />
+      )}
+
       {(educationDialogMode === "add" ||
         (educationDialogMode === "edit" && Boolean(selectedEducation))) && (
         <SetupEducationForm
@@ -553,6 +602,7 @@ function ProfileSetupStepsGrid({
               ? (selectedEducation ?? undefined)
               : undefined
           }
+          existingEducationCount={educationCount}
           onSaved={onStepSaved}
         />
       )}

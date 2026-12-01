@@ -8,15 +8,18 @@ function EducationDelete({
   educationId,
   setIsOpen,
   open,
+  onDeleted,
 }: {
   educationId: number;
   open: boolean;
   setIsOpen: (value: boolean) => void;
+  onDeleted?: () => void;
 }) {
-  const [deleteStudy, { isLoading, isError }] = useDeleteStudyMutation();
+  const [deleteStudy, { isLoading }] = useDeleteStudyMutation();
   const handleDeleteStudy = async () => {
     try {
       const result = await deleteStudy(educationId).unwrap();
+      onDeleted?.();
       toast.success(
         result.data?.message || "Successfully deleted the education.",
       );

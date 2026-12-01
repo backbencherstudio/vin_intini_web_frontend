@@ -87,20 +87,24 @@ function ProfileEducationList({ userId }: { userId?: string }) {
             <h4 className="text-lg font-semibold text-headerColor mb-2">
               No Education added yet
             </h4>
-            <p className="text-sm text-grayColor1">
-              {isSetupIncomplete
-                ? "Add your education from the Setup your profile section above."
-                : "Start building your profile by adding your education."}
-            </p>
-            {data?.is_own_education && !isSetupIncomplete && (
-              <button
-                type="button"
-                onClick={() => setIsFormOpen(true)}
-                className={`${BUTTON_STYLES.primary} flex items-center justify-center gap-1 py-2! mt-3 text-sm! px-3! `}
-              >
-                <Plus className="h-4 w-4" />
-                Add Education
-              </button>
+            {data?.is_own_education && (
+              <>
+                <p className="text-sm text-grayColor1">
+                  {isSetupIncomplete
+                    ? "Add your education from the Setup your profile section above."
+                    : "Start building your profile by adding your education."}
+                </p>
+                {!isSetupIncomplete && (
+                  <button
+                    type="button"
+                    onClick={() => setIsFormOpen(true)}
+                    className={`${BUTTON_STYLES.primary} flex items-center justify-center gap-1 py-2! mt-3 text-sm! px-3! `}
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Education
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}
