@@ -26,7 +26,13 @@ const industryMessageSlice = baseApiSlice.injectEndpoints({
           method: "GET",
         };
       },
-      providesTags: ["industryConversationList"],
+      providesTags: (_res, _err, params) => {
+        const status = typeof params === "string" ? params : params?.status ?? "all";
+        return [
+          "industryConversationList",
+          { type: "industryConversationList", id: status },
+        ];
+      },
     }),
 
     startIndustryConversationWithUser: builder.mutation({

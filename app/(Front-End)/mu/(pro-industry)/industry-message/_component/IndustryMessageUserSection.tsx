@@ -17,6 +17,10 @@ import {
   useStartIndustryConversationWithUserMutation,
   useUnarchiveIndustryMessageMutation,
 } from "@/feature/slice/message/industryMessageSlice";
+import baseApiSlice from "@/feature/slice/baseApi";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import type { AppDispatch } from "@/feature/store";
+import { subscribeUserChannel } from "@/lib/userChannel";
 import { truncateText } from "@/lib/utils";
 import emptyImage from "@/public/empty_user.jpg";
 import { MessageIcon, VerifyBadgeIcon } from "@/public/svgIcons/Icons";
@@ -33,6 +37,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { IoMdDoneAll } from "react-icons/io";
+import { useDispatch } from "react-redux";
 import {
   BlockedUsersModal,
   ConfirmDialog,
@@ -42,10 +47,13 @@ import {
 dayjs.extend(relativeTime);
 
 function IndustryMessageUserSection() {
+  const dispatch = useDispatch() as AppDispatch;
   const router = useRouter();
   const params = useParams();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { data: profileData } = useGetUserProfileQuery("profile");
+  const currentUserId = profileData?.user?.id;
   const activeTab = searchParams.get("tab") ?? "all";
   const searchQuery = searchParams.get("search") ?? "";
 
@@ -71,6 +79,20 @@ function IndustryMessageUserSection() {
   const [archive] = useArchiveIndustryMessageMutation();
   const [unarchive] = useUnarchiveIndustryMessageMutation();
   const [deleteConversation] = useDeleteIndustryConversationMutation();
+
+  useEffect(() => {
+    if (!currentUserId) return;
+
+    return subscribeUserChannel(currentUserId, {
+      onArchivedIndustryConversationUpdated: () => {
+        dispatch(
+          baseApiSlice.util.invalidateTags([
+            { type: "industryConversationList", id: "archived" },
+          ]),
+        );
+      },
+    });
+  }, [currentUserId, dispatch]);
 
   // Search platform users when typing in search bar
   useEffect(() => {

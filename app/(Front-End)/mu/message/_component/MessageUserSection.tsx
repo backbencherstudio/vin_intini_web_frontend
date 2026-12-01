@@ -18,6 +18,9 @@ import {
   useUnarchiveMessageMutation,
 } from "@/feature/slice/message/messageSlice";
 import { useGetIndustryConversationListQuery } from "@/feature/slice/message/industryMessageSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import baseApiSlice from "@/feature/slice/baseApi";
+import { subscribeUserChannel } from "@/lib/userChannel";
 import IndustryMessageModal from "../../(pro-industry)/industry-profile/_component/IndustryMessageModal";
 import type { AppDispatch } from "@/feature/store";
 import { truncateText } from "@/lib/utils";
@@ -48,6 +51,8 @@ function MessageUserSection() {
   const params = useParams();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { data: profileData } = useGetUserProfileQuery("profile");
+  const currentUserId = profileData?.user?.id;
   const activeTab = searchParams.get("tab") ?? "all";
   const searchQuery = searchParams.get("search") ?? "";
   const isCompaniesTab = activeTab === "companies";
@@ -87,6 +92,29 @@ function MessageUserSection() {
   const [archiveMessage] = useArchiveMessageMutation();
   const [unarchiveMessage] = useUnarchiveMessageMutation();
   const [deleteConversation] = useDeleteConversationMutation();
+
+  // Refresh only the archived list in real time when an archived thread receives a message,
+  // keeping active lists and the global header unread badge unaffected.
+  useEffect(() => {
+    if (!currentUserId) return;
+
+    return subscribeUserChannel(currentUserId, {
+      onArchivedConversationUpdated: () => {
+        dispatch(
+          baseApiSlice.util.invalidateTags([
+            { type: "conversationList", id: "archived" },
+          ]),
+        );
+      },
+      onArchivedIndustryConversationUpdated: () => {
+        dispatch(
+          baseApiSlice.util.invalidateTags([
+            { type: "industryConversationList", id: "archived" },
+          ]),
+        );
+      },
+    });
+  }, [currentUserId, dispatch]);
 
   // Open dropdown when user types search
   useEffect(() => {

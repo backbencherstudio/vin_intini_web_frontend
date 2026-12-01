@@ -14,7 +14,10 @@ const messageSlice = baseApiSlice.injectEndpoints({
           method: "GET",
         };
       },
-      providesTags: ["conversationList"],
+      providesTags: (_res, _err, arg) => {
+        const status = typeof arg === "string" ? arg : arg?.status ?? "all";
+        return ["conversationList", { type: "conversationList", id: status }];
+      },
     }),
     startConversation: builder.mutation({
       query: (userId) => ({

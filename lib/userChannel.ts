@@ -5,7 +5,9 @@ import { useEffect, useRef } from "react";
 
 type UserChannelCallbacks = {
   onConversationUpdated?: (data: any) => void;
+  onArchivedConversationUpdated?: (data: any) => void;
   onIndustryConversationUpdated?: (data: any) => void;
+  onArchivedIndustryConversationUpdated?: (data: any) => void;
   onBlockUpdated?: (data: any) => void;
   onNotification?: (data: any) => void;
 };
@@ -46,10 +48,22 @@ export function subscribeUserChannel(
   if (callbacks.onConversationUpdated) {
     channel.listen(".ConversationUpdated", callbacks.onConversationUpdated);
   }
+  if (callbacks.onArchivedConversationUpdated) {
+    channel.listen(
+      ".ArchivedConversationUpdated",
+      callbacks.onArchivedConversationUpdated,
+    );
+  }
   if (callbacks.onIndustryConversationUpdated) {
     channel.listen(
       ".IndustryConversationUpdated",
       callbacks.onIndustryConversationUpdated,
+    );
+  }
+  if (callbacks.onArchivedIndustryConversationUpdated) {
+    channel.listen(
+      ".ArchivedIndustryConversationUpdated",
+      callbacks.onArchivedIndustryConversationUpdated,
     );
   }
   if (callbacks.onBlockUpdated) {
@@ -66,10 +80,22 @@ export function subscribeUserChannel(
         callbacks.onConversationUpdated,
       );
     }
+    if (callbacks.onArchivedConversationUpdated) {
+      channel.stopListening(
+        ".ArchivedConversationUpdated",
+        callbacks.onArchivedConversationUpdated,
+      );
+    }
     if (callbacks.onIndustryConversationUpdated) {
       channel.stopListening(
         ".IndustryConversationUpdated",
         callbacks.onIndustryConversationUpdated,
+      );
+    }
+    if (callbacks.onArchivedIndustryConversationUpdated) {
+      channel.stopListening(
+        ".ArchivedIndustryConversationUpdated",
+        callbacks.onArchivedIndustryConversationUpdated,
       );
     }
     if (callbacks.onBlockUpdated) {
