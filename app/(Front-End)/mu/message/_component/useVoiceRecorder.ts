@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import toast from "react-hot-toast";
 
+const WAVE_BAR_COUNT = 28;
+const INITIAL_LEVELS = Array.from({ length: WAVE_BAR_COUNT }, () => 0.14);
+
 export function useVoiceRecorder(
   onSend?: (blob: Blob) => Promise<void> | void,
   disabled = false,
@@ -11,20 +14,24 @@ export function useVoiceRecorder(
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordingBlob, setRecordingBlob] = useState<Blob | null>(null);
+  const [recordedDuration, setRecordedDuration] = useState(0);
+  const [audioLevels, setAudioLevels] = useState<number[]>(INITIAL_LEVELS);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const mp3EncoderRef = useRef<Mp3Encoder | null>(null);
   const mp3ChunksRef = useRef<BlobPart[]>([]);
+  const lastWaveUpdateRef = useRef(0);
+  const secondsRef = useRef(0);
+  const cancelledRef = useRef(false);
   const onSendRef = useRef(onSend);
 
   useEffect(() => {
     onSendRef.current = onSend;
   }, [onSend]);
 
-  useEffect(() => {
-    if (!disabled) return;
+  const cleanupAudioPipeline = () => {
     if (recorderTimerRef.current) {
       clearInterval(recorderTimerRef.current);
       recorderTimerRef.current = null;
@@ -38,12 +45,19 @@ export function useVoiceRecorder(
     }
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+  };
+
+  useEffect(() => {
+    if (!disabled) return;
+    cancelledRef.current = true;
+    cleanupAudioPipeline();
   }, [disabled]);
 
   useEffect(() => {
     return () => {
+      cancelledRef.current = true;
       if (recorderTimerRef.current) clearInterval(recorderTimerRef.current);
-      audioContextRef.current?.close();
+      void audioContextRef.current?.close();
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
@@ -63,18 +77,34 @@ export function useVoiceRecorder(
       const silenceGain = audioContext.createGain();
       silenceGain.gain.value = 0;
 
+      cancelledRef.current = false;
       processorRef.current = processor;
       mp3EncoderRef.current = encoder;
       mp3ChunksRef.current = [];
+      lastWaveUpdateRef.current = 0;
+      secondsRef.current = 0;
+      setAudioLevels(INITIAL_LEVELS);
+      setRecordedDuration(0);
 
       processor.onaudioprocess = (e) => {
         const pcm = e.inputBuffer.getChannelData(0);
         const ints = new Int16Array(pcm.length);
+        let sumSquares = 0;
         for (let i = 0; i < pcm.length; i++) {
-          ints[i] = Math.max(-1, Math.min(1, pcm[i])) * 0x7fff;
+          const sample = pcm[i];
+          sumSquares += sample * sample;
+          ints[i] = Math.max(-1, Math.min(1, sample)) * 0x7fff;
         }
         const mp3 = encoder.encodeBuffer(ints);
         if (mp3.length > 0) mp3ChunksRef.current.push(new Uint8Array(mp3));
+
+        const now = Date.now();
+        if (now - lastWaveUpdateRef.current >= 90) {
+          lastWaveUpdateRef.current = now;
+          const rms = Math.sqrt(sumSquares / pcm.length);
+          const normalized = Math.max(0.14, Math.min(1, rms * 5.2));
+          setAudioLevels((prev) => [...prev.slice(1), normalized]);
+        }
       };
 
       source.connect(processor);
@@ -84,7 +114,8 @@ export function useVoiceRecorder(
       setIsRecording(true);
       setRecordingSeconds(0);
       recorderTimerRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
+        secondsRef.current += 1;
+        setRecordingSeconds(secondsRef.current);
       }, 1000);
     } catch (error: any) {
       console.error("Failed to start voice recording", error);
@@ -101,6 +132,7 @@ export function useVoiceRecorder(
 
   const stopRecording = () => {
     setIsRecording(false);
+    setRecordedDuration(secondsRef.current);
     if (recorderTimerRef.current) {
       clearInterval(recorderTimerRef.current);
       recorderTimerRef.current = null;
@@ -113,6 +145,11 @@ export function useVoiceRecorder(
     if (!processor || !encoder || !audioContext) return;
 
     setTimeout(() => {
+      if (cancelledRef.current) {
+        cleanupAudioPipeline();
+        mp3ChunksRef.current = [];
+        return;
+      }
       processor.disconnect();
       const tail = encoder.flush();
       if (tail.length > 0) mp3ChunksRef.current.push(new Uint8Array(tail));
@@ -120,18 +157,29 @@ export function useVoiceRecorder(
       processorRef.current = null;
       mp3EncoderRef.current = null;
       audioContextRef.current = null;
-      audioContext.close();
+      void audioContext.close();
       stream?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       if (blob.size > 0) setRecordingBlob(blob);
     }, 300);
   };
 
+  const cancelRecording = () => {
+    cancelledRef.current = true;
+    setIsRecording(false);
+    setRecordingSeconds(0);
+    setRecordedDuration(0);
+    setRecordingBlob(null);
+    setAudioLevels(INITIAL_LEVELS);
+    mp3ChunksRef.current = [];
+    cleanupAudioPipeline();
+  };
+
   const toggleRecording = () => {
     if (isRecording) {
       stopRecording();
     } else {
-      startRecording();
+      void startRecording();
     }
   };
 
@@ -139,25 +187,34 @@ export function useVoiceRecorder(
     if (!recordingBlob) return;
     await onSendRef.current?.(recordingBlob);
     setRecordingBlob(null);
+    setRecordedDuration(0);
+    setAudioLevels(INITIAL_LEVELS);
   };
 
   const discardRecording = () => {
     setRecordingBlob(null);
+    setRecordedDuration(0);
+    setAudioLevels(INITIAL_LEVELS);
   };
 
   const formatRecordingTime = (seconds: number) => {
     const m = Math.floor(seconds / 60)
       .toString()
       .padStart(2, "0");
-    const s = (seconds % 60).toString().padStart(2, "0");
+    const s = Math.floor(seconds % 60)
+      .toString()
+      .padStart(2, "0");
     return `${m}:${s}`;
   };
 
   return {
     isRecording,
     recordingSeconds,
+    recordedDuration,
     recordingBlob,
+    audioLevels,
     toggleRecording,
+    cancelRecording,
     sendRecording,
     discardRecording,
     formatRecordingTime,

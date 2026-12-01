@@ -1,9 +1,25 @@
 "use client";
 
 import SmartEmojiPicker from "@/components/reusable/SmartEmojiPicker";
-import { AttatchIcon, SendIcon, VoiceIcon } from "@/public/svgIcons/Icons";
-import { FileArchive, FileIcon, FileText, Image as ImageIcon, Play, Plus, X } from "lucide-react";
 import {
+  registerMediaPlayback,
+  unregisterMediaPlayback,
+} from "@/lib/mediaPlayback";
+import { AttatchIcon, SendIcon, VoiceIcon } from "@/public/svgIcons/Icons";
+import {
+  FileArchive,
+  FileIcon,
+  FileText,
+  Image as ImageIcon,
+  Pause,
+  Play,
+  Plus,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -11,6 +27,7 @@ import {
   type ChangeEvent,
   type ClipboardEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react";
 import toast from "react-hot-toast";
 import { IoClose } from "react-icons/io5";
@@ -123,12 +140,80 @@ export default function MessageInputBar({
   const {
     isRecording,
     recordingSeconds,
+    recordedDuration,
     recordingBlob,
+    audioLevels,
     toggleRecording,
+    cancelRecording,
     sendRecording,
     discardRecording,
     formatRecordingTime,
   } = useVoiceRecorder(onSendVoice, isBlocked);
+
+  const previewUrl = useMemo(
+    () => (recordingBlob ? URL.createObjectURL(recordingBlob) : null),
+    [recordingBlob],
+  );
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+  const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
+  const [previewDuration, setPreviewDuration] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const pausePreviewAudio = useCallback(() => {
+    const audio = previewAudioRef.current;
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+    setIsPreviewPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    return () => unregisterMediaPlayback(pausePreviewAudio);
+  }, [pausePreviewAudio]);
+
+  const handleDiscardVoice = () => {
+    pausePreviewAudio();
+    setPreviewCurrentTime(0);
+    setPreviewDuration(0);
+    discardRecording();
+  };
+
+  const handleTogglePreviewPlay = () => {
+    const audio = previewAudioRef.current;
+    if (!audio) return;
+    if (isPreviewPlaying) {
+      audio.pause();
+      return;
+    }
+    registerMediaPlayback(pausePreviewAudio);
+    void audio
+      .play()
+      .then(() => setIsPreviewPlaying(true))
+      .catch((err) => console.error("Voice preview playback error", err));
+  };
+
+  const effectivePreviewDuration =
+    previewDuration > 0 ? previewDuration : recordedDuration || recordingSeconds;
+  const previewProgress =
+    effectivePreviewDuration > 0
+      ? Math.min(100, (previewCurrentTime / effectivePreviewDuration) * 100)
+      : 0;
+
+  const handleSeekPreview = (e: MouseEvent<HTMLDivElement>) => {
+    const audio = previewAudioRef.current;
+    if (!audio || !effectivePreviewDuration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickRatio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const nextTime = clickRatio * effectivePreviewDuration;
+    audio.currentTime = nextTime;
+    setPreviewCurrentTime(nextTime);
+  };
 
   const appendFiles = (incoming: File[]) => {
     if (incoming.length === 0) return;
@@ -196,6 +281,9 @@ export default function MessageInputBar({
   const handleSend = async () => {
     if (isBlocked) return;
     if (recordingBlob) {
+      pausePreviewAudio();
+      setPreviewCurrentTime(0);
+      setPreviewDuration(0);
       await sendRecording();
       onTyping(false);
       return;
@@ -418,90 +506,198 @@ export default function MessageInputBar({
             : "Messaging is unavailable with this user."}
         </div>
       ) : isConnectedUser ? (
-        <div className="flex items-center gap-1.5 md:gap-3">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            aria-label="Attach images or files"
-            title="Attach images or files"
-            className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition shrink-0"
-          >
-            <AttatchIcon className="w-4.5 h-4.5" />
-          </button>
+        isRecording ? (
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={cancelRecording}
+              aria-label="Discard voice recording"
+              title="Discard recording"
+              className="p-2 rounded-full text-gray-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer shrink-0"
+            >
+              <Trash2 className="w-4.5 h-4.5" />
+            </button>
 
-          {recordingBlob ? (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={discardRecording}
-                aria-label="Discard voice recording"
-                className="p-1 text-red-500 hover:bg-red-50 rounded-full cursor-pointer"
+            <div className="flex-1 min-w-0 flex items-center gap-3 rounded-full border border-red-200 bg-red-50/75 px-3.5 py-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
+                </span>
+                <span className="text-xs font-semibold text-red-600 tabular-nums">
+                  {formatRecordingTime(recordingSeconds)}
+                </span>
+              </div>
+
+              <div
+                className="flex-1 flex items-center gap-[3px] h-5 overflow-hidden"
+                aria-hidden="true"
               >
-                <IoClose className="text-base" />
-              </button>
-              <span className="px-2 py-1 bg-[#F3F4F6] rounded-lg text-xs tabular-nums text-headerColor">
-                {formatRecordingTime(recordingSeconds)}
+                {audioLevels.map((level, idx) => (
+                  <span
+                    key={idx}
+                    style={{ height: `${Math.round(level * 100)}%` }}
+                    className="flex-1 min-w-[2px] rounded-full bg-red-400 transition-[height] duration-100"
+                  />
+                ))}
+              </div>
+
+              <span className="hidden sm:inline text-[11px] font-medium text-red-500 shrink-0">
+                Recording…
               </span>
             </div>
-          ) : (
+
             <button
               type="button"
               onClick={toggleRecording}
-              aria-label={isRecording ? "Stop voice recording" : "Record voice message"}
-              title={isRecording ? "Stop recording" : "Voice message"}
-              className={`p-1.5 flex items-center gap-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
-                isRecording
-                  ? "bg-red-50 text-red-500 px-2.5"
-                  : "text-descriptionColor hover:bg-gray-100"
+              aria-label="Stop voice recording"
+              title="Stop recording"
+              className="w-9 h-9 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition shadow-xs cursor-pointer shrink-0"
+            >
+              <Square className="w-3.5 h-3.5 fill-current" />
+            </button>
+          </div>
+        ) : recordingBlob && previewUrl ? (
+          <div className="flex items-center gap-2 sm:gap-3">
+            <audio
+              ref={previewAudioRef}
+              src={previewUrl}
+              preload="metadata"
+              onLoadedMetadata={(e) => {
+                const dur = e.currentTarget.duration;
+                if (dur && Number.isFinite(dur) && dur !== Infinity) {
+                  setPreviewDuration(dur);
+                }
+              }}
+              onTimeUpdate={(e) => setPreviewCurrentTime(e.currentTarget.currentTime)}
+              onEnded={() => {
+                setIsPreviewPlaying(false);
+                setPreviewCurrentTime(0);
+              }}
+              onPause={() => setIsPreviewPlaying(false)}
+            />
+
+            <button
+              type="button"
+              onClick={handleDiscardVoice}
+              aria-label="Discard voice recording"
+              title="Discard voice message"
+              className="p-2 rounded-full text-gray-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer shrink-0"
+            >
+              <Trash2 className="w-4.5 h-4.5" />
+            </button>
+
+            <div className="flex-1 min-w-0 flex items-center gap-2.5 rounded-full border border-primaryColor/25 bg-primaryColor/8 px-3 py-1.5">
+              <button
+                type="button"
+                onClick={handleTogglePreviewPlay}
+                aria-label={isPreviewPlaying ? "Pause voice preview" : "Play voice preview"}
+                className="w-8 h-8 rounded-full bg-primaryColor text-white hover:opacity-90 flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer"
+              >
+                {isPreviewPlaying ? (
+                  <Pause className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                )}
+              </button>
+
+              <div
+                onClick={handleSeekPreview}
+                role="slider"
+                aria-label="Seek voice preview"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(effectivePreviewDuration)}
+                aria-valuenow={Math.round(previewCurrentTime)}
+                tabIndex={0}
+                className="flex-1 h-6 flex items-center gap-[3px] cursor-pointer py-0.5 min-w-0"
+              >
+                {audioLevels.map((level, idx) => {
+                  const barPercent = (idx / audioLevels.length) * 100;
+                  const played = barPercent <= previewProgress;
+                  const heightPercent = Math.max(22, Math.round(level * 100));
+                  return (
+                    <span
+                      key={idx}
+                      style={{ height: `${heightPercent}%` }}
+                      className={`flex-1 min-w-[2px] rounded-full transition-colors duration-150 ${
+                        played ? "bg-primaryColor" : "bg-primaryColor/25"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              <span className="text-xs font-medium tabular-nums text-headerColor shrink-0">
+                {isPreviewPlaying
+                  ? formatRecordingTime(previewCurrentTime)
+                  : formatRecordingTime(effectivePreviewDuration)}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleSend()}
+              aria-label="Send voice message"
+              title="Send voice message"
+              className="bg-primaryColor text-white px-3.5 py-2.5 rounded-sm hover:opacity-90 transition cursor-pointer shrink-0"
+            >
+              <SendIcon />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 md:gap-3">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Attach images or files"
+              title="Attach images or files"
+              className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition shrink-0"
+            >
+              <AttatchIcon className="w-4.5 h-4.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleRecording}
+              aria-label="Record voice message"
+              title="Record voice message"
+              className="p-1.5 flex items-center justify-center rounded-full text-descriptionColor hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+            >
+              <VoiceIcon className="w-4.5 h-4.5" />
+            </button>
+
+            <SmartEmojiPicker
+              onEmojiSelect={handleEmojiSelect}
+              iconClassName="w-5 h-5 text-descriptionColor cursor-pointer hover:opacity-80"
+              height={250}
+            />
+
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={inputValue}
+              onChange={handleInputChange}
+              onPaste={handlePaste}
+              onKeyDown={handleKeyDown}
+              placeholder="Write message here..."
+              className="w-full min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 text-[15px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
+            />
+
+            <button
+              type="button"
+              disabled={!canSend}
+              onClick={() => void handleSend()}
+              aria-label="Send message"
+              className={`bg-primaryColor text-white px-3 py-2.5 rounded-sm transition-opacity shrink-0 ${
+                canSend
+                  ? "cursor-pointer hover:opacity-90"
+                  : "opacity-45 cursor-not-allowed"
               }`}
             >
-              {isRecording ? (
-                <>
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                  </span>
-                  <span className="text-xs font-medium tabular-nums">
-                    {formatRecordingTime(recordingSeconds)}
-                  </span>
-                </>
-              ) : (
-                <VoiceIcon className="w-4.5 h-4.5" />
-              )}
+              <SendIcon />
             </button>
-          )}
-
-          <SmartEmojiPicker
-            onEmojiSelect={handleEmojiSelect}
-            iconClassName="w-5 h-5 text-descriptionColor cursor-pointer hover:opacity-80"
-            height={250}
-          />
-
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={inputValue}
-            onChange={handleInputChange}
-            onPaste={handlePaste}
-            onKeyDown={handleKeyDown}
-            placeholder="Write message here..."
-            className="w-full min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 text-[15px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
-          />
-
-          <button
-            type="button"
-            disabled={!canSend}
-            onClick={() => void handleSend()}
-            aria-label="Send message"
-            className={`bg-primaryColor text-white px-3 py-2.5 rounded-sm transition-opacity shrink-0 ${
-              canSend
-                ? "cursor-pointer hover:opacity-90"
-                : "opacity-45 cursor-not-allowed"
-            }`}
-          >
-            <SendIcon />
-          </button>
-        </div>
+          </div>
+        )
       ) : (
         <div className="text-center text-sm text-gray-500 py-3">
           You can only send messages to connected users. Please connect with
