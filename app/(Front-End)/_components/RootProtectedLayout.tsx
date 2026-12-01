@@ -10,6 +10,7 @@ import {
   type SetupChecklistState,
   triggerProfileSetupGate,
 } from "./mainPage/profile/setupGateEvents";
+import Loading from "@/components/reusable/Loader";
 import MainFooter from "@/components/reusable/MainFooter";
 import { DIALOG_LOCK_CHANGE_EVENT } from "@/components/reusable/RootDialog";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
@@ -144,7 +145,7 @@ export default function RootProtectedLayout({
   if (isLoading || (isFetching && isOnboardingIncomplete) || isOnboardingIncomplete) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primaryColor border-t-transparent" />
+        <Loading />
       </div>
     );
   }
@@ -196,9 +197,8 @@ export default function RootProtectedLayout({
                     {setupChecklist.total_steps}
                   </span>
                   <span className="font-medium">
-                    Congratulations! Your profile setup is complete —
-                    everything on Mind Unite is now unlocked and ready for you
-                    to use.
+                    Congratulations! Your profile setup is complete – your Mind
+                    Unite platform is now tailored for your use.
                   </span>
                 </div>
                 <button

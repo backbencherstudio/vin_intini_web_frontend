@@ -1,6 +1,7 @@
 "use client";
 
 import ButtonReuseable from "@/components/reusable/CustomButton";
+import Loading from "@/components/reusable/Loader";
 import {
   updateFormData,
 } from "@/feature/slice/onboarding/onboardingSlice";
@@ -167,6 +168,14 @@ function Page() {
       );
     }
   };
+
+  if (isRedirecting) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
+        <Loading text="Redirecting to Mind Unite..." />
+      </div>
+    );
+  }
 
   return (
     <div>

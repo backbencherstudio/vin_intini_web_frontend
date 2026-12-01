@@ -1,5 +1,6 @@
 "use client";
 
+import Loading from "@/components/reusable/Loader";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { LeftArrowIcon } from "@/public/svgIcons/Icons";
 import Link from "next/link";
@@ -52,8 +53,8 @@ function OnboardingGuardLayout({ children }: { children: React.ReactNode }) {
 
   if (isOnboarded || isStepOutOfOrder) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center px-4 text-sm font-medium text-descriptionColor">
-        Redirecting...
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
+        <Loading text="Redirecting..." />
       </div>
     );
   }
