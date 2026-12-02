@@ -40,6 +40,7 @@ import {
   ArrowRight,
   Building2,
   Check,
+  CheckCheck,
   Loader2,
   ShieldBan,
   Trash2,
@@ -325,17 +326,18 @@ function MessageUserSection() {
     searchResults?.data?.data || searchResults?.data || [];
 
   return (
-    <div className="w-full flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-195px)] min-h-[420px] max-h-[680px]">
-      {/* Search Bar + Floating Popup Dropdown Container */}
-      <div ref={searchContainerRef} className="relative pb-4">
-        <Search
-          placeHolder="Search messages or connections..."
-          className="rounded-sm! py-3!"
-        />
+    <div className="w-full flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-148px)] md:min-h-[480px] md:max-h-[720px] bg-white">
+      {/* Sidebar Header: Search + Segmented Filter Tabs */}
+      <div className="px-3 pt-3 pb-2.5 border-b border-gray-100 space-y-2.5 bg-white">
+        <div ref={searchContainerRef} className="relative">
+          <Search
+            placeHolder="Search messages or connections..."
+            className="rounded-xl! bg-[#F3F5F7]! border-transparent! focus:bg-white! focus:border-primaryColor/40! h-10! py-2!"
+          />
 
-        {/* 🌟 Floating Search Popup 🌟 */}
-        {isDropdownOpen && (
-          <div className="absolute top-full left-0 w-full -mt-2 bg-white border border-gray-200 rounded-lg shadow-xl z-50 overflow-hidden max-h-80 flex flex-col">
+          {/* Floating Search Popup */}
+          {isDropdownOpen && (
+            <div className="absolute top-full left-0 w-full mt-1.5 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden max-h-80 flex flex-col">
             <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex justify-between items-center text-xs font-semibold text-gray-500 uppercase tracking-wider">
               <span>My Connections</span>
               {isSearchFetching && (
@@ -404,85 +406,86 @@ function MessageUserSection() {
             </div>
           </div>
         )}
-      </div>
-
-      {/* Tabs + Blocked Users */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide text-base font-medium text-blackColor">
-          {messageType.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.name)}
-              className={`py-1 rounded-sm px-3.5 border capitalize text-sm border-liteDescriptionColor/80 text-liteDescriptionColor cursor-pointer ${
-                activeTab === item?.name
-                  ? "bg-primaryColor text-whiteColor border-0 font-medium"
-                  : ""
-              }`}
-            >
-              {item.name}
-            </button>
-          ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowBlockedModal(true)}
-          aria-label="Manage blocked users"
-          title="Blocked users"
-          className="p-1.5 rounded-sm border border-gray-200 text-gray-500 hover:text-headerColor hover:bg-gray-50 transition cursor-pointer shrink-0"
-        >
-          <ShieldBan className="w-4 h-4" />
-        </button>
-      </div>
 
-      {hasCompany && (industryOwnerUnreadCount > 0 || isCompaniesTab) && (
-        <Link
-          href="/mu/industry-message"
-          className="mb-2.5 flex items-center justify-between gap-2.5 rounded-lg border border-primaryColor/25 bg-primaryColor/5 px-3 py-2 transition-colors hover:bg-primaryColor/10"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-sm border border-primaryColor/20 bg-white flex items-center justify-center">
-              {ownCompany?.logo ? (
-                <Image
-                  src={ownCompany.logo}
-                  width={32}
-                  height={32}
-                  unoptimized
-                  className="h-full w-full object-cover"
-                  alt={ownCompany?.name || "Company"}
-                />
-              ) : (
-                <Building2 className="h-4 w-4 text-primaryColor" />
+        {/* Segmented Tabs + Blocked Users */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 flex items-center p-1 rounded-xl bg-[#F3F5F7] gap-0.5 overflow-x-auto scrollbar-hide">
+            {messageType.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.name)}
+                className={`flex-1 py-1.5 px-2.5 rounded-lg capitalize text-xs transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === item?.name
+                    ? "bg-white text-primaryColor font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+                    : "text-descriptionColor hover:text-headerColor font-medium"
+                }`}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBlockedModal(true)}
+            aria-label="Manage blocked users"
+            title="Blocked users"
+            className="p-2 rounded-xl bg-[#F3F5F7] text-gray-500 hover:text-headerColor hover:bg-gray-200/70 transition cursor-pointer shrink-0"
+          >
+            <ShieldBan className="w-4 h-4" />
+          </button>
+        </div>
+
+        {hasCompany && (industryOwnerUnreadCount > 0 || isCompaniesTab) && (
+          <Link
+            href="/mu/industry-message"
+            className="flex items-center justify-between gap-2.5 rounded-xl border border-primaryColor/25 bg-primaryColor/5 px-3 py-2 transition-colors hover:bg-primaryColor/10"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-primaryColor/20 bg-white flex items-center justify-center">
+                {ownCompany?.logo ? (
+                  <Image
+                    src={ownCompany.logo}
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                    alt={ownCompany?.name || "Company"}
+                  />
+                ) : (
+                  <Building2 className="h-4 w-4 text-primaryColor" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-headerColor">
+                  {ownCompany?.name ? `${ownCompany.name} Inbox` : "Company Inbox"}
+                </p>
+                <p className="truncate text-[11px] text-descriptionColor">
+                  {industryOwnerUnreadCount > 0
+                    ? `${industryOwnerUnreadCount} unread ${industryOwnerUnreadCount === 1 ? "conversation" : "conversations"}`
+                    : "Manage incoming user messages"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {industryOwnerUnreadCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-redColor px-1.5 text-[11px] font-semibold text-white">
+                  {industryOwnerUnreadCount > 99 ? "99+" : industryOwnerUnreadCount}
+                </span>
               )}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-headerColor">
-                {ownCompany?.name ? `${ownCompany.name} Inbox` : "Company Inbox"}
-              </p>
-              <p className="truncate text-[11px] text-descriptionColor">
-                {industryOwnerUnreadCount > 0
-                  ? `${industryOwnerUnreadCount} unread ${industryOwnerUnreadCount === 1 ? "conversation" : "conversations"}`
-                  : "Manage incoming user messages"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {industryOwnerUnreadCount > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-redColor px-1.5 text-[11px] font-semibold text-white">
-                {industryOwnerUnreadCount > 99 ? "99+" : industryOwnerUnreadCount}
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primaryColor">
+                Open
+                <ArrowRight className="h-3.5 w-3.5" />
               </span>
-            )}
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primaryColor">
-              Open
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </div>
-        </Link>
-      )}
+            </div>
+          </Link>
+        )}
+      </div>
 
       {/* Main Conversation List */}
-      <div className="flex-1 min-h-0 border-t overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2 px-2 space-y-0.5">
         {isCompaniesTab && isIndustryListLoading && unifiedConversations.length === 0 ? (
           <div className="p-6 text-center text-gray-400 text-sm flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-primaryColor" />
@@ -497,16 +500,24 @@ function MessageUserSection() {
                 <ContextMenuTrigger asChild>
                   <div
                     onClick={() => handleOpenConversation(row)}
-                    className={`group/row p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
-                      selected ? "bg-gray-100" : ""
+                    className={`group/row px-2.5 py-2.5 rounded-xl flex items-center cursor-pointer gap-3 text-left transition-all ${
+                      selected
+                        ? "bg-[#E8F6F8] ring-1 ring-[#BDE4EB]/80"
+                        : "hover:bg-[#F5F7FA]"
                     }`}
                   >
-                    <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0 border border-gray-100">
+                    <div
+                      className={`w-10 h-10 overflow-hidden shrink-0 ${
+                        row._isCompany
+                          ? "rounded-xl border border-gray-200/80"
+                          : "rounded-full ring-1 ring-black/5"
+                      }`}
+                    >
                       <Image
                         src={row._avatar || emptyImage}
                         width={40}
                         height={40}
-                        className="rounded-sm w-full h-full object-center object-cover"
+                        className="w-full h-full object-center object-cover"
                         alt={row._displayName || ""}
                       />
                     </div>
@@ -553,13 +564,17 @@ function MessageUserSection() {
                             {row?.unread_count}
                           </span>
                         ) : row?.last_message?.is_mine ? (
-                          <IoMdDoneAll
-                            className={`shrink-0 ${
-                              row?.last_message?.is_seen
-                                ? "text-primaryColor"
-                                : "text-gray-400"
-                            }`}
-                          />
+                          row?.last_message?.is_seen ? (
+                            <CheckCheck
+                              className="w-3.5 h-3.5 text-primaryColor shrink-0"
+                              aria-label="Seen"
+                            />
+                          ) : (
+                            <Check
+                              className="w-3.5 h-3.5 text-gray-400 shrink-0"
+                              aria-label="Sent"
+                            />
+                          )
                         ) : null}
                       </p>
                     </div>

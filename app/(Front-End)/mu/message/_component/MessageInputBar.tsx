@@ -331,7 +331,7 @@ export default function MessageInputBar({
   );
 
   return (
-    <div className="p-3 border-t flex flex-col mt-auto bg-white">
+    <div className="px-2 sm:px-3 py-2 sm:py-2.5 border-t border-gray-100 flex flex-col mt-auto bg-white">
       <input
         ref={fileInputRef}
         type="file"
@@ -639,19 +639,19 @@ export default function MessageInputBar({
               onClick={() => void handleSend()}
               aria-label="Send voice message"
               title="Send voice message"
-              className="bg-primaryColor text-white px-3.5 py-2.5 rounded-sm hover:opacity-90 transition cursor-pointer shrink-0"
+              className="bg-primaryColor text-white p-2.5 rounded-lg hover:opacity-95 shadow-xs transition cursor-pointer shrink-0"
             >
               <SendIcon />
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 md:gap-3">
+          <div className="flex items-center gap-0.5 sm:gap-2 rounded-xl border border-gray-200/90 bg-[#F8FAFB] focus-within:bg-white focus-within:border-primaryColor/50 focus-within:ring-2 focus-within:ring-primaryColor/10 px-1.5 sm:px-2 py-1 transition-all">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Attach images or files"
               title="Attach images or files"
-              className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition shrink-0"
+              className="cursor-pointer p-1 sm:p-1.5 rounded-full hover:bg-gray-200/70 transition shrink-0"
             >
               <AttatchIcon className="w-4.5 h-4.5" />
             </button>
@@ -661,7 +661,7 @@ export default function MessageInputBar({
               onClick={toggleRecording}
               aria-label="Record voice message"
               title="Record voice message"
-              className="p-1.5 flex items-center justify-center rounded-full text-descriptionColor hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+              className="p-1 sm:p-1.5 flex items-center justify-center rounded-full text-descriptionColor hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0"
             >
               <VoiceIcon className="w-4.5 h-4.5" />
             </button>
@@ -679,8 +679,8 @@ export default function MessageInputBar({
               onChange={handleInputChange}
               onPaste={handlePaste}
               onKeyDown={handleKeyDown}
-              placeholder="Write message here..."
-              className="w-full min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 text-[15px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
+              placeholder="Write a message..."
+              className="w-full min-w-0 min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 px-1 text-sm sm:text-[14.5px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
             />
 
             <button
@@ -688,10 +688,10 @@ export default function MessageInputBar({
               disabled={!canSend}
               onClick={() => void handleSend()}
               aria-label="Send message"
-              className={`bg-primaryColor text-white px-3 py-2.5 rounded-sm transition-opacity shrink-0 ${
+              className={`p-2 rounded-lg transition-all shrink-0 ${
                 canSend
-                  ? "cursor-pointer hover:opacity-90"
-                  : "opacity-45 cursor-not-allowed"
+                  ? "bg-primaryColor text-white shadow-xs cursor-pointer hover:opacity-95"
+                  : "bg-gray-200 text-gray-400 cursor-not-allowed"
               }`}
             >
               <SendIcon />

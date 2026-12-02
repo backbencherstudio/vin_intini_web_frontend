@@ -4,7 +4,7 @@ import { MessageSquare, Users } from "lucide-react";
 
 function IndustryEmptyChat() {
   return (
-    <div className="h-full min-h-[450px] flex flex-col items-center justify-center p-8 text-center bg-gray-50/50 rounded-r-xl">
+    <div className="h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-140px)] md:min-h-[480px] md:max-h-[720px] flex flex-col items-center justify-center p-8 text-center bg-[#F8FAFB]">
       <div className="w-16 h-16 rounded-full bg-primaryColor/10 flex items-center justify-center text-primaryColor mb-4 shadow-xs">
         <MessageSquare className="w-8 h-8" />
       </div>

@@ -49,7 +49,13 @@ function IndustryChatHeader({
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <div className="w-10 h-10 rounded-sm overflow-hidden shrink-0 border border-gray-200">
+        <div
+          className={`w-10 h-10 overflow-hidden shrink-0 ${
+            isIndustryView
+              ? "rounded-full ring-1 ring-gray-200/80"
+              : "rounded-xl border border-gray-200/90"
+          }`}
+        >
           <Image
             src={displayImage || emptyImage}
             width={40}

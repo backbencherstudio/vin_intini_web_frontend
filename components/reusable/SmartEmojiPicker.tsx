@@ -33,18 +33,56 @@ export default function SmartEmojiPicker({
   const [pickerDirection, setPickerDirection] = useState<"up" | "down">(
     direction === "auto" ? "up" : direction,
   );
+  const [pickerLayout, setPickerLayout] = useState<{
+    offsetX: number;
+    width: number | string;
+    height: number | string;
+  }>({ offsetX: 0, width, height });
 
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
-  const togglePicker = () => {
-    if (!isOpen && buttonRef.current && direction === "auto") {
+  const computeResponsiveLayout = () => {
+    const numWidth = typeof width === "number" ? width : 310;
+    const numHeight = typeof height === "number" ? height : 290;
+    if (typeof window === "undefined") {
+      return { offsetX: 0, width, height };
+    }
+    const maxW = Math.max(240, window.innerWidth - 24);
+    const resolvedW = typeof width === "number" ? Math.min(numWidth, maxW) : width;
+    const numericResolvedW = typeof resolvedW === "number" ? resolvedW : Math.min(310, maxW);
+    const resolvedH =
+      typeof height === "number" && window.innerHeight < 700
+        ? Math.min(numHeight, 225)
+        : height;
+
+    let offsetX = 0;
+    if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const numHeight = typeof height === "number" ? height : 290;
-      setPickerDirection(spaceBelow < numHeight ? "up" : "down");
-    } else if (direction !== "auto") {
-      setPickerDirection(direction);
+      const maxRight = window.innerWidth - 12;
+      const overflowRight = rect.left + numericResolvedW - maxRight;
+      if (overflowRight > 0) {
+        offsetX = -overflowRight;
+      }
+      if (rect.left + offsetX < 12) {
+        offsetX = 12 - rect.left;
+      }
+    }
+
+    return { offsetX, width: resolvedW, height: resolvedH };
+  };
+
+  const togglePicker = () => {
+    if (!isOpen) {
+      if (buttonRef.current && direction === "auto") {
+        const rect = buttonRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const numHeight = typeof height === "number" ? height : 290;
+        setPickerDirection(spaceBelow < numHeight ? "up" : "down");
+      } else if (direction !== "auto") {
+        setPickerDirection(direction);
+      }
+      setPickerLayout(computeResponsiveLayout());
     }
     setIsOpen(!isOpen);
   };
@@ -52,7 +90,7 @@ export default function SmartEmojiPicker({
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       if (
         !pickerRef.current?.contains(e.target as Node) &&
         !buttonRef.current?.contains(e.target as Node)
@@ -67,13 +105,22 @@ export default function SmartEmojiPicker({
       }
     };
 
+    const handleResize = () => {
+      setPickerLayout(computeResponsiveLayout());
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
     };
-  }, [isOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, width, height]);
 
   const resolvedTheme =
     theme === "dark"
@@ -99,7 +146,8 @@ export default function SmartEmojiPicker({
       {isOpen && (
         <div
           ref={pickerRef}
-          className={`absolute left-0 z-50 rounded-2xl border border-gray-100/80 bg-white shadow-[0_12px_36px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden transition-all duration-150 animate-in fade-in-0 zoom-in-95 ${
+          style={{ left: `${pickerLayout.offsetX}px` }}
+          className={`absolute z-50 max-w-[calc(100vw-24px)] rounded-2xl border border-gray-100/80 bg-white shadow-[0_12px_36px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden transition-all duration-150 animate-in fade-in-0 zoom-in-95 ${
             pickerDirection === "up" ? "bottom-full mb-2" : "top-full mt-2"
           }`}
         >
@@ -108,8 +156,8 @@ export default function SmartEmojiPicker({
               onEmojiSelect(data.emoji);
             }}
             emojiStyle={EmojiStyle.APPLE}
-            width={width}
-            height={height}
+            width={pickerLayout.width}
+            height={pickerLayout.height}
             theme={resolvedTheme}
             searchPlaceHolder="Search emoji..."
             skinTonesDisabled={skinTonesDisabled}

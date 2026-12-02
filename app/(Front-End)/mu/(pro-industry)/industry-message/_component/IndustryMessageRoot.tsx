@@ -1,6 +1,9 @@
 "use client";
 
-import MessageBubble, { getMessagePreview } from "@/app/(Front-End)/mu/message/_component/MessageBubble";
+import MessageBubble, {
+  getMessagePreview,
+  shouldGroupWithPrevious,
+} from "@/app/(Front-End)/mu/message/_component/MessageBubble";
 import MessageContextMenu from "@/app/(Front-End)/mu/message/_component/MessageContextMenu";
 import {
   ConfirmDialog,
@@ -251,8 +254,8 @@ function IndustryMessageRoot({
     [messagesById],
   );
 
-  const handleMessageContextMenu = useCallback(
-    (msg: any) => (e: MouseEvent<HTMLDivElement>) => {
+  const openContextMenuAt = useCallback(
+    (msg: any, x: number, y: number) => {
       if (
         Number(msg?.id) < 0 ||
         msg?.send_status === "sending" ||
@@ -261,10 +264,17 @@ function IndustryMessageRoot({
       ) {
         return;
       }
-      e.preventDefault();
-      setContextMenu({ msg, x: e.clientX, y: e.clientY });
+      setContextMenu({ msg, x, y });
     },
     [isBlocked],
+  );
+
+  const handleMessageContextMenu = useCallback(
+    (msg: any) => (e: MouseEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      openContextMenuAt(msg, e.clientX, e.clientY);
+    },
+    [openContextMenuAt],
   );
 
   const handleCloseContextMenu = useCallback(() => setContextMenu(null), []);
@@ -273,6 +283,18 @@ function IndustryMessageRoot({
     if (!contextMenu) return;
     setReplyTo(contextMenu.msg);
     setContextMenu(null);
+  }, [contextMenu]);
+
+  const handleMenuCopy = useCallback(async () => {
+    if (!contextMenu?.msg?.message || !navigator?.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(contextMenu.msg.message);
+      toast.success("Copied to clipboard.");
+    } catch {
+      toast.error("Could not copy message.");
+    } finally {
+      setContextMenu(null);
+    }
   }, [contextMenu]);
 
   const handleMenuDelete = useCallback(() => {
@@ -666,9 +688,9 @@ function IndustryMessageRoot({
 
   return (
     <div
-      className={`flex flex-col h-[calc(100dvh-165px)] ${
-        defaultMode === "user" ? "md:h-[calc(100dvh-195px)]" : "md:h-[calc(100dvh-175px)]"
-      } min-h-[420px] max-h-[680px] relative overflow-hidden`}
+      className={`flex flex-col h-[calc(100dvh-112px)] min-h-[300px] ${
+        defaultMode === "user" ? "md:h-[calc(100dvh-148px)]" : "md:h-[calc(100dvh-140px)]"
+      } md:min-h-[480px] md:max-h-[720px] relative overflow-hidden bg-white`}
     >
       <div className="shrink-0">
         <IndustryChatHeader
@@ -687,9 +709,9 @@ function IndustryMessageRoot({
           ref={containerRef}
           onScroll={handleScroll}
           style={{ overflowAnchor: "none" }}
-          className="flex-1 min-h-0 overflow-y-auto p-4 overscroll-contain"
+          className="flex-1 min-h-0 bg-[#F8FAFB] overflow-y-auto overflow-x-hidden custom-scrollbar p-2.5 sm:p-4 md:p-5 overscroll-contain"
         >
-          <div ref={contentRef} className="space-y-4 pb-2">
+          <div ref={contentRef} className="pb-2">
             {isLoadingOlder && (
               <div className="text-center text-xs text-gray-400 py-2">
                 Loading older messages…
@@ -709,11 +731,18 @@ function IndustryMessageRoot({
               const showUnreadDivider =
                 firstUnreadMessageId !== null &&
                 Number(msg.id) === Number(firstUnreadMessageId);
+              const isGrouped =
+                !showDate &&
+                !showUnreadDivider &&
+                shouldGroupWithPrevious(prevMsg, msg);
               return (
-                <div key={msg.id} className="space-y-3">
+                <div
+                  key={msg.id}
+                  className={`space-y-3 ${idx === 0 ? "" : isGrouped ? "mt-1.5" : "mt-4"}`}
+                >
                   {dateLabel && (
                     <div className="flex justify-center my-2">
-                      <span className="px-3 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-500">
+                      <span className="px-3 py-0.5 rounded-full bg-white/95 border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.03)] text-[11px] font-medium text-gray-500">
                         {dateLabel}
                       </span>
                     </div>
@@ -736,6 +765,7 @@ function IndustryMessageRoot({
                     onViewFile={(url) => window.open(url, "_blank", "noopener,noreferrer")}
                     onPreviewImage={(target) => setPreviewImage(target)}
                     onContextMenu={handleMessageContextMenu(msg)}
+                    onOpenMenuAt={(x, y) => openContextMenuAt(msg, x, y)}
                     onJumpToReply={jumpToMessage}
                     getReplyText={getReplyText}
                     getReplyTarget={getReplyTarget}
@@ -773,10 +803,17 @@ function IndustryMessageRoot({
         <MessageContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
+          canReact={!isBlocked}
           canReply={!isBlocked}
+          canCopy={Boolean(contextMenu.msg?.message)}
           canDelete={Boolean(contextMenu.msg.is_mine)}
           onClose={handleCloseContextMenu}
+          onReact={(emoji) => {
+            void handleReact(contextMenu.msg.id, emoji);
+            setContextMenu(null);
+          }}
           onReply={handleMenuReply}
+          onCopy={() => void handleMenuCopy()}
           onDelete={handleMenuDelete}
         />
       )}

@@ -26,7 +26,7 @@ import emptyImage from "@/public/empty_user.jpg";
 import { MessageIcon, VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import { Archive, ArchiveRestore, Check, Loader2, ShieldBan, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, CheckCheck, Loader2, ShieldBan, Trash2 } from "lucide-react";
 import Image from "next/image";
 import {
   useParams,
@@ -207,16 +207,17 @@ function IndustryMessageUserSection() {
   const searchedUsersList = searchResults?.data || [];
 
   return (
-    <div className="w-full flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-175px)] min-h-[420px] max-h-[680px]">
-      {/* Search Bar + Platform Users Dropdown */}
-      <div ref={searchContainerRef} className="relative pb-4">
-        <Search
-          placeHolder="Search messages or find users to message..."
-          className="rounded-sm! py-3!"
-        />
+    <div className="w-full flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-140px)] md:min-h-[480px] md:max-h-[720px] bg-white">
+      {/* Sidebar Header: Search + Segmented Filter Tabs */}
+      <div className="px-3 pt-3 pb-2.5 border-b border-gray-100 space-y-2.5 bg-white">
+        <div ref={searchContainerRef} className="relative">
+          <Search
+            placeHolder="Search messages or find users..."
+            className="rounded-xl! bg-[#F3F5F7]! border-transparent! focus:bg-white! focus:border-primaryColor/40! h-10! py-2!"
+          />
 
-        {isDropdownOpen && (
-          <div className="absolute top-full left-0 w-full -mt-2 bg-white border border-gray-200 rounded-lg shadow-xl z-50 overflow-hidden max-h-80 flex flex-col">
+          {isDropdownOpen && (
+            <div className="absolute top-full left-0 w-full mt-1.5 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden max-h-80 flex flex-col">
             <div className="px-3 py-2 bg-gray-50 border-b border-gray-100 flex justify-between items-center text-xs font-semibold text-gray-500 uppercase tracking-wider">
               <span>Direct Message Users</span>
               {isSearchFetching && (
@@ -280,39 +281,40 @@ function IndustryMessageUserSection() {
             </div>
           </div>
         )}
-      </div>
-
-      {/* Status Filter Tabs + Blocked Users */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide text-base font-medium text-blackColor">
-          {messageType.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.name)}
-              className={`py-1 rounded-sm px-4 border capitalize text-sm border-liteDescriptionColor/80 text-liteDescriptionColor cursor-pointer ${
-                activeTab === item?.name
-                  ? "bg-primaryColor text-whiteColor border-0 font-medium"
-                  : ""
-              }`}
-            >
-              {item.name}
-            </button>
-          ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowBlockedModal(true)}
-          aria-label="Manage blocked users"
-          title="Blocked users"
-          className="p-1.5 rounded-sm border border-gray-200 text-gray-500 hover:text-headerColor hover:bg-gray-50 transition cursor-pointer shrink-0"
-        >
-          <ShieldBan className="w-4 h-4" />
-        </button>
+
+        {/* Status Filter Tabs + Blocked Users */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 flex items-center p-1 rounded-xl bg-[#F3F5F7] gap-0.5 overflow-x-auto scrollbar-hide">
+            {messageType.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.name)}
+                className={`flex-1 py-1.5 px-3 rounded-lg capitalize text-xs transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === item?.name
+                    ? "bg-white text-primaryColor font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+                    : "text-descriptionColor hover:text-headerColor font-medium"
+                }`}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBlockedModal(true)}
+            aria-label="Manage blocked users"
+            title="Blocked users"
+            className="p-2 rounded-xl bg-[#F3F5F7] text-gray-500 hover:text-headerColor hover:bg-gray-200/70 transition cursor-pointer shrink-0"
+          >
+            <ShieldBan className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Main Industry Conversation List */}
-      <div className="flex-1 min-h-0 border-t overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2 px-2 space-y-0.5">
         {isLoading ? (
           <div className="p-6 text-center text-gray-400 text-sm flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-primaryColor" />
@@ -326,16 +328,18 @@ function IndustryMessageUserSection() {
                 <ContextMenuTrigger asChild>
                   <div
                     onClick={() => handleReadMessage(msg.id)}
-                    className={`group/row p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
-                      Number(params?.id) === msg.id ? "bg-gray-100" : ""
+                    className={`group/row px-2.5 py-2.5 rounded-xl flex items-center cursor-pointer gap-3 text-left transition-all ${
+                      Number(params?.id) === msg.id
+                        ? "bg-[#E8F6F8] ring-1 ring-[#BDE4EB]/80"
+                        : "hover:bg-[#F5F7FA]"
                     }`}
                   >
-                    <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0">
+                    <div className="w-10 h-10 overflow-hidden rounded-full ring-1 ring-black/5 shrink-0">
                       <Image
                         src={msg?.user?.profile_image_url || emptyImage}
                         width={40}
                         height={40}
-                        className="rounded-sm w-full h-full object-center object-cover"
+                        className="w-full h-full object-center object-cover"
                         alt=""
                       />
                     </div>
@@ -375,13 +379,17 @@ function IndustryMessageUserSection() {
                             {msg?.unread_count}
                           </span>
                         ) : msg?.last_message?.is_mine ? (
-                          <IoMdDoneAll
-                            className={`shrink-0 ${
-                              msg?.last_message?.is_seen
-                                ? "text-primaryColor"
-                                : "text-gray-400"
-                            }`}
-                          />
+                          msg?.last_message?.is_seen ? (
+                            <CheckCheck
+                              className="w-3.5 h-3.5 text-primaryColor shrink-0"
+                              aria-label="Seen"
+                            />
+                          ) : (
+                            <Check
+                              className="w-3.5 h-3.5 text-gray-400 shrink-0"
+                              aria-label="Sent"
+                            />
+                          )
                         ) : null}
                       </p>
                     </div>

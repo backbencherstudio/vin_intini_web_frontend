@@ -74,7 +74,7 @@ function MessageFileRenderer({
 
   if (isImage) {
     return (
-      <div className="relative group/img w-52 h-44 sm:w-64 sm:h-48 mt-1 rounded-lg overflow-hidden bg-gray-100">
+      <div className="relative group/img w-44 sm:w-64 max-w-full h-36 sm:h-48 mt-1 rounded-lg overflow-hidden bg-gray-100">
         <Image
           src={fileUrl}
           alt={fileName || "image"}
@@ -109,8 +109,8 @@ function MessageFileRenderer({
 
   const chipClass =
     variant === "sender"
-      ? "flex items-center gap-2.5 bg-white text-headerColor rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-50 transition mt-1"
-      : "flex items-center gap-2.5 bg-white text-headerColor rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-50 transition border border-gray-200 mt-1";
+      ? "flex items-center gap-2.5 bg-white/95 border border-[#C5E7ED] text-headerColor rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-white transition mt-1"
+      : "flex items-center gap-2.5 bg-[#F8FAFB] text-headerColor rounded-lg px-3 py-2 text-xs cursor-pointer hover:bg-gray-100 transition border border-gray-200 mt-1";
 
   return (
     <div className={chipClass} onClick={() => void handleDownload()}>
@@ -122,7 +122,7 @@ function MessageFileRenderer({
         <FileIcon className="w-4 h-4 text-primaryColor shrink-0" />
       )}
       <div className="min-w-0 flex-1">
-        <span className="block truncate max-w-44 font-medium">
+        <span className="block truncate max-w-[160px] sm:max-w-44 font-medium">
           {fileName || (isPdf ? "PDF Document" : "Attachment")}
         </span>
         {sizeLabel && (

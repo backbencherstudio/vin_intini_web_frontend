@@ -125,7 +125,7 @@ export default function VoiceMessagePlayer({
   ];
 
   return (
-    <div className="flex items-center gap-3 w-60 md:w-64 max-w-full py-1 select-none">
+    <div className="flex items-center gap-2 sm:gap-3 w-44 sm:w-64 max-w-full py-1 select-none">
       <audio ref={audioRef} src={audioUrl} preload="metadata" />
 
       {/* Play / Pause Toggle Button */}
@@ -136,11 +136,7 @@ export default function VoiceMessagePlayer({
         aria-label={isPlaying ? "Pause voice message" : "Play voice message"}
         className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform active:scale-90 ${
           hasError ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
-        } ${
-          variant === "sender"
-            ? "bg-white text-primaryColor hover:bg-gray-100"
-            : "bg-primaryColor text-white hover:opacity-90"
-        }`}
+        } bg-primaryColor text-white hover:opacity-90`}
       >
         {isPlaying ? (
           <Pause className="w-4 h-4 fill-current" />
@@ -165,13 +161,11 @@ export default function VoiceMessagePlayer({
                 key={idx}
                 style={{ height: `${height}%` }}
                 className={`flex-1 min-w-[2px] rounded-full transition-colors duration-150 ${
-                  variant === "sender"
-                    ? isPlayed
-                      ? "bg-white"
-                      : "bg-white/40"
-                    : isPlayed
+                  isPlayed
                     ? "bg-primaryColor"
-                    : "bg-gray-300"
+                    : variant === "sender"
+                      ? "bg-primaryColor/30"
+                      : "bg-gray-300"
                 }`}
               />
             );
@@ -181,7 +175,7 @@ export default function VoiceMessagePlayer({
         {/* Duration / Current Time */}
         <div
           className={`flex justify-between text-[11px] font-medium mt-0.5 tabular-nums ${
-            variant === "sender" ? "text-white/80" : "text-gray-500"
+            variant === "sender" ? "text-[#4D7078]" : "text-gray-500"
           }`}
         >
           <span>

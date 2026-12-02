@@ -23,7 +23,10 @@ import {
   type UIEvent,
 } from "react";
 import { useDispatch } from "react-redux";
-import MessageBubble, { getMessagePreview } from "./MessageBubble";
+import MessageBubble, {
+  getMessagePreview,
+  shouldGroupWithPrevious,
+} from "./MessageBubble";
 import MessageContextMenu from "./MessageContextMenu";
 import {
   ConfirmDialog,
@@ -242,8 +245,8 @@ function MessageRoot() {
     [messagesById],
   );
 
-  const handleMessageContextMenu = useCallback(
-    (msg: any) => (e: MouseEvent<HTMLDivElement>) => {
+  const openContextMenuAt = useCallback(
+    (msg: any, x: number, y: number) => {
       if (
         Number(msg?.id) < 0 ||
         msg?.send_status === "sending" ||
@@ -252,10 +255,17 @@ function MessageRoot() {
       ) {
         return;
       }
-      e.preventDefault();
-      setContextMenu({ msg, x: e.clientX, y: e.clientY });
+      setContextMenu({ msg, x, y });
     },
     [isBlocked],
+  );
+
+  const handleMessageContextMenu = useCallback(
+    (msg: any) => (e: MouseEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      openContextMenuAt(msg, e.clientX, e.clientY);
+    },
+    [openContextMenuAt],
   );
 
   const handleCloseContextMenu = useCallback(() => setContextMenu(null), []);
@@ -264,6 +274,18 @@ function MessageRoot() {
     if (!contextMenu) return;
     setReplyTo(contextMenu.msg);
     setContextMenu(null);
+  }, [contextMenu]);
+
+  const handleMenuCopy = useCallback(async () => {
+    if (!contextMenu?.msg?.message || !navigator?.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(contextMenu.msg.message);
+      toast.success("Copied to clipboard.");
+    } catch {
+      toast.error("Could not copy message.");
+    } finally {
+      setContextMenu(null);
+    }
   }, [contextMenu]);
 
   const handleMenuDelete = useCallback(() => {
@@ -745,9 +767,9 @@ function MessageRoot() {
 
 
   return (
-    <div>
-      <div className="h-full md:pl-4 bg-white">
-        <div className="border rounded-2xl w-full flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-195px)] min-h-[420px] max-h-[680px] overflow-hidden bg-white">
+    <div className="w-full max-w-full min-w-0 h-full">
+      <div className="h-full w-full max-w-full min-w-0 bg-white">
+        <div className="w-full max-w-full min-w-0 flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-148px)] md:min-h-[480px] md:max-h-[720px] overflow-hidden bg-white">
           <div className="shrink-0">
             {isInitialLoading ? (
               <div className="flex items-center p-3 gap-3 rounded-xl">
@@ -773,9 +795,9 @@ function MessageRoot() {
               ref={containerRef}
               onScroll={handleScroll}
               style={{ overflowAnchor: "none" }}
-              className="flex-1 min-h-0 border-t overflow-y-auto px-3! py-5! md:p-6! overscroll-contain"
+              className="flex-1 min-h-0 border-t border-gray-100 bg-[#F8FAFB] overflow-y-auto overflow-x-hidden custom-scrollbar px-2.5 sm:px-3 py-4! md:p-6! overscroll-contain"
             >
-              <div ref={contentRef} className="space-y-4 pb-2">
+              <div ref={contentRef} className="pb-2">
                 {isInitialLoading && (
                   <div className="space-y-3.5 py-2">
                     {/* Initial conversation loading placeholder. */}
@@ -814,11 +836,18 @@ function MessageRoot() {
                   const showUnreadDivider =
                     firstUnreadMessageId !== null &&
                     Number(msg.id) === Number(firstUnreadMessageId);
+                  const isGrouped =
+                    !showDate &&
+                    !showUnreadDivider &&
+                    shouldGroupWithPrevious(prevMsg, msg);
                   return (
-                    <div key={msg.id} className="space-y-4">
+                    <div
+                      key={msg.id}
+                      className={`space-y-3 ${idx === 0 ? "" : isGrouped ? "mt-1.5" : "mt-4"}`}
+                    >
                       {dateLabel && (
                         <div className="flex justify-center my-2">
-                          <span className="px-3 py-0.5 rounded-full bg-gray-100 text-[11px] font-medium text-gray-500">
+                          <span className="px-3 py-0.5 rounded-full bg-white/95 border border-gray-200/75 shadow-[0_1px_2px_rgba(0,0,0,0.03)] text-[11px] font-medium text-gray-500">
                             {dateLabel}
                           </span>
                         </div>
@@ -840,6 +869,7 @@ function MessageRoot() {
                         onViewFile={handleViewFile}
                         onPreviewImage={(target) => setPreviewImage(target)}
                         onContextMenu={handleMessageContextMenu(msg)}
+                        onOpenMenuAt={(x, y) => openContextMenuAt(msg, x, y)}
                         onJumpToReply={jumpToMessage}
                         getReplyText={getReplyText}
                         getReplyTarget={getReplyTarget}
@@ -892,10 +922,17 @@ function MessageRoot() {
         <MessageContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
+          canReact={!isBlocked}
           canReply={!isBlocked}
+          canCopy={Boolean(contextMenu.msg?.message)}
           canDelete={Boolean(contextMenu.msg.is_mine)}
           onClose={handleCloseContextMenu}
+          onReact={(emoji) => {
+            void handleReactMessage(contextMenu.msg.id, emoji);
+            setContextMenu(null);
+          }}
           onReply={handleMenuReply}
+          onCopy={() => void handleMenuCopy()}
           onDelete={handleMenuDelete}
         />
       )}

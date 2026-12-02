@@ -8,7 +8,7 @@ async function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`${pathname.includes("/mu/settings/") || pathname.includes("/mu/message/") ? "bg-bgLightColor" : "bg-white"}`}
+      className={`${pathname.includes("/mu/settings") || pathname.includes("/mu/message") || pathname.includes("/mu/industry-message") ? "bg-bgLightColor" : "bg-white"}`}
     >
       <RootProtectedLayout>{children}</RootProtectedLayout>
     </div>

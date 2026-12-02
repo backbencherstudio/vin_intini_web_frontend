@@ -1,18 +1,14 @@
 import { truncateText } from "@/lib/utils";
 import dayjs from "dayjs";
-import type { MouseEvent } from "react";
-import toast from "react-hot-toast";
+import { useEffect, useRef, type MouseEvent, type TouchEvent } from "react";
 import {
   Check,
   CheckCheck,
-  Copy,
-  CornerUpLeft,
   Image as ImageIcon,
   RotateCcw,
   Trash2,
 } from "lucide-react";
 import MessageFileRenderer from "./MessageFileRenderer";
-import MessageReactEmojiAction from "./MessageReactEmojiAction";
 import MessageReactions from "./MessageReactions";
 import type { PreviewImageTarget } from "./MessagingModals";
 
@@ -29,6 +25,7 @@ interface MessageBubbleProps {
   onViewFile: (url: string) => void;
   onPreviewImage?: (target: PreviewImageTarget) => void;
   onContextMenu?: (e: MouseEvent<HTMLDivElement>) => void;
+  onOpenMenuAt?: (x: number, y: number) => void;
   onJumpToReply?: (replyId: any) => void;
   getReplyText?: (replyId: any) => string;
   getReplyTarget?: (replyId: any) => any;
@@ -56,9 +53,14 @@ export function getMessagePreview(msg: any) {
   return "Attachment";
 }
 
+export function shouldGroupWithPrevious(prevMsg: any, msg: any): boolean {
+  if (!prevMsg || !msg) return false;
+  if (Boolean(prevMsg.is_mine) !== Boolean(msg.is_mine)) return false;
+  if (!prevMsg.created_at || !msg.created_at) return false;
+  return Math.abs(dayjs(msg.created_at).diff(dayjs(prevMsg.created_at), "minute")) <= 2;
+}
+
 const TIME_FORMAT = "hh:mm A";
-const HOVER_ACTIONS_CLASS =
-  "opacity-100 md:opacity-0 md:group-hover/message:opacity-100 md:group-focus-within/message:opacity-100 transition-opacity duration-150";
 
 function ReplyReference({
   msg,
@@ -108,25 +110,25 @@ function ReplyReference({
         e.stopPropagation();
         onJumpToReply?.(reply?.id ?? replyId);
       }}
-      className="mb-1.5 flex items-stretch gap-1.5 rounded-md overflow-hidden cursor-pointer"
+      className={`mb-2 flex items-stretch gap-2 rounded-lg px-2.5 py-1.5 cursor-pointer transition-colors min-w-0 ${
+        variant === "sender"
+          ? "bg-white/85 hover:bg-white border border-[#C5E7ED]"
+          : "bg-[#F3F5F7] hover:bg-[#EAEFF3] border border-gray-200/70"
+      }`}
     >
-      <span
-        className={`w-0.75 shrink-0 rounded-full ${
-          variant === "sender" ? "bg-white" : "bg-primaryColor"
-        }`}
-      />
-      <div className="bg-bgColor w-full px-2 py-1 flex items-center justify-between gap-2 min-w-0">
+      <span className="w-[3px] shrink-0 rounded-full bg-primaryColor" />
+      <div className="w-full flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0 flex-1">
-          <h5 className="block text-[11px] font-semibold text-headerColor leading-tight truncate">
+          <h5 className="block text-[11px] font-semibold leading-tight truncate text-headerColor">
             {authorLabel}
           </h5>
-          <p className="flex items-center gap-1 text-[11px] text-descriptionColor leading-tight mt-0.5 min-w-0">
+          <p className="flex items-center gap-1 text-[11.5px] leading-snug mt-0.5 min-w-0 text-descriptionColor">
             {hasReplyImage && <ImageIcon className="w-3 h-3 shrink-0" />}
-            <span className="truncate">{truncateText(text, 41)}</span>
+            <span className="truncate">{truncateText(text, 72)}</span>
           </p>
         </div>
         {hasReplyImage && (
-          <div className="w-10 h-10 rounded overflow-hidden shrink-0 bg-gray-200 border border-gray-200/70">
+          <div className="w-9 h-9 rounded-md overflow-hidden shrink-0 border bg-gray-200 border-gray-200/80">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={resolvedReply.file_url}
@@ -136,88 +138,6 @@ function ReplyReference({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function MessageActionBar({
-  msg,
-  variant,
-  canInteract,
-  onReact,
-  onReply,
-  onRequestDelete,
-}: {
-  msg: any;
-  variant: "sender" | "receiver";
-  canInteract: boolean;
-  onReact: (messageId: number, emoji: string) => void;
-  onReply?: (msg: any) => void;
-  onRequestDelete?: (msg: any) => void;
-}) {
-  const handleCopy = async () => {
-    if (!msg?.message || !navigator?.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(msg.message);
-      toast.success("Copied to clipboard.");
-    } catch {
-      toast.error("Could not copy message.");
-    }
-  };
-
-  return (
-    <div
-      className={`inline-flex items-center gap-0.5 rounded-full bg-white/95 border border-gray-200 shadow-xs px-1 py-0.5 ${HOVER_ACTIONS_CLASS}`}
-    >
-      {canInteract && (
-        <MessageReactEmojiAction
-          onReact={onReact}
-          type={variant}
-          id={msg.id}
-        />
-      )}
-      {canInteract && onReply && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onReply(msg);
-          }}
-          aria-label="Reply to message"
-          title="Reply"
-          className="p-1 rounded-full text-gray-400 hover:text-primaryColor hover:bg-gray-100 transition cursor-pointer"
-        >
-          <CornerUpLeft className="w-3.5 h-3.5" />
-        </button>
-      )}
-      {msg?.message && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            void handleCopy();
-          }}
-          aria-label="Copy message"
-          title="Copy"
-          className="p-1 rounded-full text-gray-400 hover:text-headerColor hover:bg-gray-100 transition cursor-pointer"
-        >
-          <Copy className="w-3.5 h-3.5" />
-        </button>
-      )}
-      {msg?.is_mine && onRequestDelete && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRequestDelete(msg);
-          }}
-          aria-label="Delete message"
-          title="Delete"
-          className="p-1 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
-      )}
     </div>
   );
 }
@@ -244,7 +164,7 @@ function BubbleContent({
   getReplyTarget?: (replyId: any) => any;
 }) {
   return (
-    <div className="relative break-words whitespace-pre-wrap">
+    <div className="relative break-words whitespace-pre-wrap min-w-0 max-w-full">
       <ReplyReference
         msg={msg}
         variant={variant}
@@ -279,11 +199,10 @@ export default function MessageBubble({
   currentUserId,
   otherUserName,
   onReact,
-  onReply,
-  onRequestDelete,
   onViewFile,
   onPreviewImage,
   onContextMenu,
+  onOpenMenuAt,
   onJumpToReply,
   getReplyText,
   getReplyTarget,
@@ -295,6 +214,44 @@ export default function MessageBubble({
     msg.send_status === "sending" ||
     msg.send_status === "failed";
   const hasReactions = Boolean(msg?.reactions?.length);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    touchStartRef.current = null;
+  };
+
+  useEffect(() => clearLongPress, []);
+
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (!onOpenMenuAt || isOptimistic || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const startX = touch.clientX;
+    const startY = touch.clientY;
+    touchStartRef.current = { x: startX, y: startY };
+    longPressTimerRef.current = setTimeout(() => {
+      onOpenMenuAt(startX, startY);
+      longPressTimerRef.current = null;
+    }, 450);
+  };
+
+  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    if (!touchStartRef.current || e.touches.length !== 1) {
+      clearLongPress();
+      return;
+    }
+    const touch = e.touches[0];
+    if (
+      Math.abs(touch.clientX - touchStartRef.current.x) > 10 ||
+      Math.abs(touch.clientY - touchStartRef.current.y) > 10
+    ) {
+      clearLongPress();
+    }
+  };
 
   const handleOpenMedia = (url: string) => {
     if (isImageMessage(msg) && onPreviewImage) {
@@ -319,11 +276,15 @@ export default function MessageBubble({
         } ${hasReactions ? "mb-3.5" : ""}`}
       >
         <div
-          className="relative w-fit max-w-full group/message rounded-t-xl rounded-r-xl"
+          className="relative w-fit max-w-[85%] sm:max-w-sm group/message rounded-t-xl rounded-r-xl min-w-0"
         >
           <div
             onContextMenu={onContextMenu}
-            className="relative w-fit max-w-xs sm:max-w-sm bg-[#F3F4F6] border border-[#F3F4F6]! p-2.5 rounded-t-xl rounded-r-xl text-sm"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={clearLongPress}
+            onTouchCancel={clearLongPress}
+            className="relative w-fit max-w-full bg-white border border-gray-200/85 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-headerColor px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-t-xl rounded-r-xl text-[14px] leading-relaxed"
           >
             <BubbleContent
               msg={msg}
@@ -336,7 +297,7 @@ export default function MessageBubble({
               getReplyText={getReplyText}
               getReplyTarget={getReplyTarget}
             />
-            <span className="block text-[11px] text-right text-gray-400 mt-1 leading-none">
+            <span className="block text-[10.5px] text-right text-gray-400 mt-1 leading-none">
               {dayjs(msg?.created_at).format(TIME_FORMAT)}
             </span>
             <MessageReactions
@@ -346,17 +307,6 @@ export default function MessageBubble({
               onReact={(emoji) => onReact(msg.id, emoji)}
             />
           </div>
-          {!isOptimistic && (canInteract || Boolean(msg?.message)) && (
-            <div className="absolute left-full top-1/2 z-10 ml-1.5 -translate-y-1/2">
-              <MessageActionBar
-                msg={msg}
-                variant="receiver"
-                canInteract={canInteract}
-                onReact={onReact}
-                onReply={onReply}
-              />
-            </div>
-          )}
         </div>
       </div>
     );
@@ -371,11 +321,15 @@ export default function MessageBubble({
       } ${hasReactions ? "mb-3.5" : ""}`}
     >
       <div
-        className="relative w-fit max-w-xs sm:max-w-sm group/message ml-auto rounded-t-xl rounded-l-xl"
+        className="relative w-fit max-w-[85%] sm:max-w-sm group/message ml-auto rounded-t-xl rounded-l-xl min-w-0"
       >
         <div
           onContextMenu={onContextMenu}
-          className="relative w-fit max-w-xs sm:max-w-sm border border-primaryColor bg-primaryColor text-whiteColor p-2.5 rounded-t-xl rounded-l-xl text-sm break-words whitespace-pre-wrap"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={clearLongPress}
+          onTouchCancel={clearLongPress}
+          className="relative w-fit max-w-full border border-[#BDE4EB] bg-[#E2F4F7] shadow-[0_1px_2px_rgba(4,161,183,0.08)] text-[#18292F] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-t-xl rounded-l-xl text-[14px] leading-relaxed break-words whitespace-pre-wrap"
         >
           <BubbleContent
             msg={msg}
@@ -388,17 +342,17 @@ export default function MessageBubble({
             getReplyText={getReplyText}
             getReplyTarget={getReplyTarget}
           />
-        <span className="flex items-center justify-end gap-1 text-[11px] text-gray-100 mt-1 leading-none">
+        <span className="flex items-center justify-end gap-1 text-[10.5px] text-[#52747C] mt-1 leading-none">
           {msg.send_status === "sending" ? (
             "Sending…"
           ) : msg.send_status === "failed" ? (
-            <span className="inline-flex items-center gap-2 text-red-100">
+            <span className="inline-flex items-center gap-2 text-red-600">
               <span>Failed to send</span>
               {onRetryFailed && (
                 <button
                   type="button"
                   onClick={() => onRetryFailed(msg)}
-                  className="inline-flex items-center gap-0.5 underline hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-0.5 underline hover:text-red-800 cursor-pointer"
                   title="Retry sending"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -409,7 +363,7 @@ export default function MessageBubble({
                 <button
                   type="button"
                   onClick={() => onDiscardFailed(msg.id)}
-                  className="inline-flex items-center gap-0.5 underline hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-0.5 underline hover:text-red-800 cursor-pointer"
                   title="Remove failed message"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -420,9 +374,9 @@ export default function MessageBubble({
             <>
               <span>{dayjs(msg?.created_at).format(TIME_FORMAT)}</span>
               {msg.is_seen ? (
-                <CheckCheck className="w-3.5 h-3.5 text-white" aria-label="Seen" />
+                <CheckCheck className="w-3.5 h-3.5 text-primaryColor" aria-label="Seen" />
               ) : (
-                <Check className="w-3.5 h-3.5 text-white/75" aria-label="Sent" />
+                <Check className="w-3.5 h-3.5 text-[#689199]" aria-label="Sent" />
               )}
             </>
           )}
@@ -434,18 +388,6 @@ export default function MessageBubble({
           onReact={(emoji) => onReact(msg.id, emoji)}
         />
       </div>
-        {!isOptimistic && (
-          <div className="absolute right-full top-1/2 z-10 mr-1.5 -translate-y-1/2">
-            <MessageActionBar
-              msg={msg}
-              variant="sender"
-              canInteract={canInteract}
-              onReact={onReact}
-              onReply={onReply}
-              onRequestDelete={onRequestDelete}
-            />
-          </div>
-        )}
       </div>
     </div>
   );
