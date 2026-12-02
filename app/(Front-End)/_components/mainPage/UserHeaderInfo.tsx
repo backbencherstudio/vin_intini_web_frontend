@@ -9,9 +9,13 @@ import {
 import { useLogoutMutation } from "@/feature/slice/auth/authSlice";
 import baseApiSlice from "@/feature/slice/baseApi";
 import {
+  messageSlice,
   useGetUnreadMessagesCountQuery,
 } from "@/feature/slice/message/messageSlice";
-import { useGetIndustryUnreadMessagesCountQuery } from "@/feature/slice/message/industryMessageSlice";
+import {
+  industryMessageSlice,
+  useGetIndustryUnreadMessagesCountQuery,
+} from "@/feature/slice/message/industryMessageSlice";
 import { useGetNotificationCountQuery } from "@/feature/slice/notifications/notificationSlice";
 import { onboardingReset } from "@/feature/slice/onboarding/onboardingSlice";
 import { resetPostComposeState } from "@/feature/slice/postCompose/postComposeSlice";
@@ -38,22 +42,30 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FaCrown } from "react-icons/fa";
 import { IoIosArrowDown } from "react-icons/io";
-import { useDispatch } from "react-redux";
+import { useDispatch, useStore } from "react-redux";
 
 function UserHeaderInfo() {
   const { data: userProfileData } = useGetUserProfileQuery("user");
   const [logout] = useLogoutMutation();
   const dispatch = useDispatch();
+  const reduxStore = useStore();
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [industryUnreadCount, setIndustryUnreadCount] = useState(0);
+  const [industryOwnerUnreadCount, setIndustryOwnerUnreadCount] = useState(0);
   const [newMessagePopup, setNewMessagePopup] = useState<{
     key: number;
     sender: string;
+    subtitle?: string;
     image: string | StaticImageData;
     text: string;
+    href: string;
   } | null>(null);
   const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasCompany = Boolean(
+    userProfileData?.industry?.has_company ||
+      userProfileData?.industry?.company?.id
+  );
   const { data: unreadMessagesCountData } = useGetUnreadMessagesCountQuery(
     "unreadMessagesCount",
   );
@@ -61,6 +73,11 @@ function UserHeaderInfo() {
     { mode: "user" },
     { skip: !userProfileData?.user?.id },
   );
+  const { data: industryOwnerUnreadCountData } =
+    useGetIndustryUnreadMessagesCountQuery(
+      { mode: "industry" },
+      { skip: !userProfileData?.user?.id || !hasCompany },
+    );
 
   useEffect(() => {
     if (userProfileData?.success) {
@@ -93,6 +110,16 @@ function UserHeaderInfo() {
   }, [industryUnreadCountData]);
 
   useEffect(() => {
+    const convCount =
+      industryOwnerUnreadCountData?.data?.unread_conversation_count;
+    if (typeof convCount === "number") {
+      setIndustryOwnerUnreadCount(convCount);
+    } else if (!hasCompany) {
+      setIndustryOwnerUnreadCount(0);
+    }
+  }, [hasCompany, industryOwnerUnreadCountData]);
+
+  useEffect(() => {
     const userId = userProfileData?.user?.id;
     if (!userId) return;
 
@@ -100,6 +127,8 @@ function UserHeaderInfo() {
       sender: string,
       image: string | StaticImageData,
       lastMessage: any,
+      href = "/mu/message",
+      subtitle?: string,
     ) => {
       if (!lastMessage) return;
       const text = lastMessage?.message
@@ -112,14 +141,69 @@ function UserHeaderInfo() {
       setNewMessagePopup({
         key: Date.now(),
         sender: sender || "New message",
+        subtitle,
         image: image || emptyImage,
         text,
+        href,
       });
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
       popupTimerRef.current = setTimeout(() => {
         setNewMessagePopup(null);
         popupTimerRef.current = null;
       }, 4000);
+    };
+
+    const isViewingAnyPath = (prefixes: string[], convId: any) =>
+      convId != null &&
+      prefixes.some((prefix) => pathnameRef.current === `${prefix}/${convId}`);
+
+    const syncSeenState = (
+      slice: typeof messageSlice | typeof industryMessageSlice,
+      endpointName: "getConversationList" | "getIndustryConversationList",
+      listTag: "conversationList" | "industryConversationList",
+      messageTagType: "message" | "industryMessage",
+      activePathPrefixes: string[],
+      data: any,
+    ) => {
+      if (Number(data?.reader_id) === Number(userId)) return;
+
+      const convId = Number(data?.conversation_id);
+      const lastReadId = Number(data?.last_read_message_id ?? 0);
+      const viewingThisChat = isViewingAnyPath(activePathPrefixes, data?.conversation_id);
+
+      if (convId && lastReadId) {
+        const invalidated = baseApiSlice.util.selectInvalidatedBy(
+          reduxStore.getState() as any,
+          [listTag],
+        );
+        for (const entry of invalidated) {
+          if (entry.endpointName === endpointName) {
+            dispatch(
+              (slice.util.updateQueryData as any)(
+                endpointName,
+                entry.originalArgs,
+                (draft: any) => {
+                  const row = draft?.data?.find(
+                    (conv: any) => Number(conv?.id) === convId,
+                  );
+                  if (
+                    row?.last_message?.is_mine &&
+                    Number(row.last_message.id) <= lastReadId
+                  ) {
+                    row.last_message.is_seen = true;
+                  }
+                },
+              ),
+            );
+          }
+        }
+      }
+
+      const tags: any[] = [listTag];
+      if (!viewingThisChat && data?.conversation_id) {
+        tags.push({ type: messageTagType, id: String(data.conversation_id) });
+      }
+      dispatch(baseApiSlice.util.invalidateTags(tags));
     };
 
     const unsubscribe = subscribeUserChannel(userId, {
@@ -143,13 +227,25 @@ function UserHeaderInfo() {
             data.user?.name,
             data.user?.profile_image_url,
             data.last_message,
+            `/mu/message/${data.conversation_id}`,
           );
         }
       },
+      onConversationRead: (data: any) => {
+        syncSeenState(
+          messageSlice,
+          "getConversationList",
+          "conversationList",
+          "message",
+          ["/mu/message"],
+          data,
+        );
+      },
       onIndustryConversationUpdated: (data: any) => {
-        const viewingThisChat =
-          data?.conversation_id != null &&
-          pathnameRef.current === `/mu/industry-message/${data.conversation_id}`;
+        const viewingThisChat = isViewingAnyPath(
+          ["/mu/industry-message", "/mu/message/company"],
+          data?.conversation_id,
+        );
 
         const tags: any[] = ["industryConversationList"];
         if (!viewingThisChat && data?.conversation_id && data?.last_message) {
@@ -157,23 +253,50 @@ function UserHeaderInfo() {
         }
         dispatch(baseApiSlice.util.invalidateTags(tags));
 
-        if (
-          typeof data?.unread_conversation_count === "number" &&
-          (data?.last_message?.sender_type === "industry" || !data?.last_message)
-        ) {
-          setIndustryUnreadCount(data.unread_conversation_count);
+        const scope =
+          data?.scope ||
+          (data?.last_message?.sender_type === "user"
+            ? "industry"
+            : data?.last_message?.sender_type === "industry"
+              ? "user"
+              : null);
+
+        if (typeof data?.unread_conversation_count === "number") {
+          if (scope === "industry" && hasCompany) {
+            setIndustryOwnerUnreadCount(data.unread_conversation_count);
+          } else if (scope === "user" || !scope) {
+            setIndustryUnreadCount(data.unread_conversation_count);
+          }
         }
 
-        if (
-          !viewingThisChat &&
-          data?.last_message?.sender_type === "industry"
-        ) {
-          showIncomingPopup(
-            "Company Message",
-            emptyImage,
-            data.last_message,
-          );
+        if (!viewingThisChat && data?.last_message) {
+          if (data.last_message.sender_type === "industry") {
+            showIncomingPopup(
+              data?.industry?.name || "Company Message",
+              data?.industry?.logo || emptyImage,
+              data.last_message,
+              `/mu/message/company/${data.conversation_id}`,
+            );
+          } else if (data.last_message.sender_type === "user" && hasCompany) {
+            showIncomingPopup(
+              data?.user?.name || "New Inquiry",
+              data?.user?.profile_image_url || emptyImage,
+              data.last_message,
+              `/mu/industry-message/${data.conversation_id}`,
+              data?.industry?.name ? `to ${data.industry.name}` : "Company Inbox",
+            );
+          }
         }
+      },
+      onIndustryConversationRead: (data: any) => {
+        syncSeenState(
+          industryMessageSlice,
+          "getIndustryConversationList",
+          "industryConversationList",
+          "industryMessage",
+          ["/mu/industry-message", "/mu/message/company"],
+          data,
+        );
       },
       onNotification: () => {
         dispatch(baseApiSlice.util.invalidateTags(["Notifications"]));
@@ -195,9 +318,10 @@ function UserHeaderInfo() {
       unsubscribe();
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
     };
-  }, [dispatch, userProfileData?.user?.id]);
+  }, [dispatch, hasCompany, reduxStore, userProfileData?.user?.id]);
 
-  const totalUnreadMessages = unreadCount + industryUnreadCount;
+  const totalUnreadMessages =
+    unreadCount + industryUnreadCount + industryOwnerUnreadCount;
 
   const handleLogout = async () => {
     try {
@@ -233,16 +357,12 @@ function UserHeaderInfo() {
     return null;
   });
 
-  const hasLoaded = Boolean(userProfileData?.user || userProfileData?.success);
+  const isLoaded = Boolean(userProfileData?.user || userProfileData?.success);
 
-  const hasCompany = Boolean(
-    userProfileData?.industry?.has_company ||
-      userProfileData?.industry?.company?.id
-  );
-  const isIndustry = hasLoaded
+  const isIndustry = isLoaded
     ? userProfileData?.subscription?.plan_type === "industry" || hasCompany
     : cachedTier === "industry";
-  const isPremium = hasLoaded
+  const isPremium = isLoaded
     ? !isIndustry &&
       (userProfileData?.subscription?.plan_type === "premium" ||
         Boolean(userProfileData?.subscription?.is_subscribed))
@@ -250,7 +370,7 @@ function UserHeaderInfo() {
   const planName = userProfileData?.subscription?.plan_name || "basic_user";
 
   useEffect(() => {
-    if (hasLoaded) {
+    if (isLoaded) {
       const activeTier = isIndustry
         ? "industry"
         : isPremium
@@ -263,7 +383,7 @@ function UserHeaderInfo() {
       }
       setCachedTier(activeTier);
     }
-  }, [hasLoaded, isIndustry, isPremium]);
+  }, [isLoaded, isIndustry, isPremium]);
 
   const userTierConfig = isIndustry
     ? {
@@ -351,21 +471,34 @@ function UserHeaderInfo() {
             )}
             <NotificationIcon className="text-grayColor1" />
           </Link>
-          <Link
-            href={`/mu/message`}
-            className="flex justify-center relative items-center"
-          >
+          <div className="relative flex items-center">
             {!isMessagePage && newMessagePopup && (
               <div
                 key={newMessagePopup.key}
-                className="animate-pop-in absolute top-full right-0 mt-2 z-50 w-60 rounded-lg bg-white shadow-lg border border-gray-100 p-3 cursor-pointer"
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  const targetHref = newMessagePopup.href || "/mu/message";
+                  setNewMessagePopup(null);
+                  router.push(targetHref);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    const targetHref = newMessagePopup.href || "/mu/message";
+                    setNewMessagePopup(null);
+                    router.push(targetHref);
+                  }
+                }}
+                className="animate-pop-in absolute top-full right-0 mt-2 z-50 w-64 rounded-lg bg-white shadow-lg border border-gray-100 p-3 cursor-pointer hover:bg-gray-50 transition-colors"
               >
-                <div className="flex items-start gap-2">
-                  <div className="w-10 h-10 overflow-hidden rounded-sm">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-10 h-10 shrink-0 overflow-hidden rounded-sm">
                     <Image
                       src={newMessagePopup?.image}
                       width={150}
                       height={150}
+                      unoptimized
                       className="rounded-sm w-full border border-primaryColor h-full object-center object-cover"
                       alt=""
                     />
@@ -375,6 +508,11 @@ function UserHeaderInfo() {
                       {newMessagePopup.sender}{" "}
                       <span className="inline-block w-2 h-2 rounded-full bg-green-600"></span>
                     </p>
+                    {newMessagePopup.subtitle && (
+                      <p className="text-[11px] font-medium text-primaryColor truncate">
+                        {newMessagePopup.subtitle}
+                      </p>
+                    )}
                     <p className="text-xs text-gray-500 line-clamp-2 mt-0.5 wrap-break-words">
                       {newMessagePopup.text}
                     </p>
@@ -382,13 +520,18 @@ function UserHeaderInfo() {
                 </div>
               </div>
             )}
-            {totalUnreadMessages > 0 && (
-              <span className="absolute -top-2 -right-2 flex justify-center items-center text-[0.625rem] w-4 h-4 text-whiteColor rounded-full bg-redColor">
-                {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
-              </span>
-            )}
-            <MessageIcon className="text-grayColor1" />
-          </Link>
+            <Link
+              href="/mu/message"
+              className="flex justify-center relative items-center"
+            >
+              {totalUnreadMessages > 0 && (
+                <span className="absolute -top-2 -right-2 flex justify-center items-center text-[0.625rem] w-4 h-4 text-whiteColor rounded-full bg-redColor">
+                  {totalUnreadMessages > 99 ? "99+" : totalUnreadMessages}
+                </span>
+              )}
+              <MessageIcon className="text-grayColor1" />
+            </Link>
+          </div>
 
           <div className="  relative sm:ml-0">
             <DropdownMenu modal={false}>

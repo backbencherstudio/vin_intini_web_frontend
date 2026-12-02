@@ -31,6 +31,7 @@ interface IndustryMessageModalProps {
   onClose: () => void;
   industryId: number | string;
   industryData: any;
+  initialConversationId?: number | string | null;
 }
 
 export default function IndustryMessageModal({
@@ -38,10 +39,17 @@ export default function IndustryMessageModal({
   onClose,
   industryId,
   industryData,
+  initialConversationId = null,
 }: IndustryMessageModalProps) {
-  const [conversationId, setConversationId] = useState<number | string | null>(null);
+  const [conversationId, setConversationId] = useState<number | string | null>(
+    initialConversationId,
+  );
   const [startConversation, { isLoading: isStarting }] =
     useStartIndustryConversationWithIndustryMutation();
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const [sendMessage] = useSendIndustryMessageMutation();
   const [reactMessage] = useReactIndustryMessageMutation();
@@ -62,8 +70,13 @@ export default function IndustryMessageModal({
       return;
     }
 
-    setConversationId(null);
     setChatMessages([]);
+    if (initialConversationId) {
+      setConversationId(initialConversationId);
+      return;
+    }
+
+    setConversationId(null);
     let isMounted = true;
     startConversation(industryId)
       .unwrap()
@@ -75,13 +88,13 @@ export default function IndustryMessageModal({
       .catch((err: any) => {
         console.error("Failed to start industry conversation", err);
         toast.error(err?.data?.message || "Failed to open conversation.");
-        onClose();
+        onCloseRef.current();
       });
 
     return () => {
       isMounted = false;
     };
-  }, [isOpen, industryId, startConversation, onClose]);
+  }, [isOpen, industryId, initialConversationId, startConversation]);
 
   const { data: profileData } = useGetUserProfileQuery("profile");
   const currentUserId = profileData?.user?.id;
@@ -412,7 +425,7 @@ export default function IndustryMessageModal({
           </div>
         </DialogHeader>
 
-        {isStarting || isMessagesLoading ? (
+        {!conversationId || isStarting || isMessagesLoading ? (
           <div className="h-96 flex flex-col items-center justify-center gap-2 text-gray-400">
             <Loader2 className="w-6 h-6 animate-spin text-primaryColor" />
             <span className="text-xs">Connecting to company inbox…</span>

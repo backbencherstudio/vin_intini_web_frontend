@@ -15,6 +15,7 @@ import {
 import MessageInputBar from "@/app/(Front-End)/mu/message/_component/MessageInputBar";
 import TypingIndicator from "@/app/(Front-End)/mu/message/_component/TypingIndicator";
 import { useMessageScroller } from "@/app/(Front-End)/mu/message/_component/useMessageScroller";
+import { useReplyJump } from "@/app/(Front-End)/mu/message/_component/useReplyJump";
 import baseApiSlice from "@/feature/slice/baseApi";
 import {
   useDeleteIndustryMessageMutation,
@@ -55,7 +56,11 @@ function getMessageType(file: File | null) {
   return "file";
 }
 
-function IndustryMessageRoot() {
+function IndustryMessageRoot({
+  defaultMode = "industry",
+}: {
+  defaultMode?: "industry" | "user";
+}) {
   const dispatch = useDispatch();
   const params = useParams();
   const conversationId = params?.id as string;
@@ -93,8 +98,6 @@ function IndustryMessageRoot() {
     x: number;
     y: number;
   } | null>(null);
-  const [highlightedId, setHighlightedId] = useState<any>(null);
-  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const {
     containerRef,
@@ -133,7 +136,9 @@ function IndustryMessageRoot() {
     syncMessagesAfter,
   } = useIndustryConversationMessages(conversationId, handleInitialLoad);
 
-  const isIndustryView = conversation?.mode !== "user";
+  const isIndustryView = conversation?.mode
+    ? conversation.mode !== "user"
+    : defaultMode !== "user";
   const targetParticipant = conversation?.user;
   const activeParticipant = isIndustryView ? targetParticipant : conversation?.industry;
   const partnerUserId = isIndustryView ? targetParticipant?.id : conversation?.industry?.owner_id;
@@ -216,11 +221,16 @@ function IndustryMessageRoot() {
     };
   }, [flushMarkAsRead, isNearBottom]);
 
-  useEffect(() => {
-    return () => {
-      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
-    };
-  }, []);
+  const { highlightedId, jumpToMessage } = useReplyJump({
+    conversationId,
+    containerRef,
+    chatMessages,
+    nextCursor,
+    hasMore,
+    loadOlderPage,
+    prependOlderMessages,
+    captureScrollSnapshot,
+  });
 
   const messagesById = useMemo(() => {
     const map = new Map<number, any>();
@@ -291,36 +301,6 @@ function IndustryMessageRoot() {
       setIsDeletingMsg(false);
     }
   }, [conversationId, deleteMessage, pendingDeleteMsg, removeMessage, replyTo]);
-
-  const jumpToMessage = useCallback(
-    (targetId: any) => {
-      const el = document.getElementById(`message-${targetId}`);
-      if (!el) {
-        toast("Scroll up to load that older message.");
-        return;
-      }
-      const container = containerRef.current;
-      if (container) {
-        const containerRect = container.getBoundingClientRect();
-        const elRect = el.getBoundingClientRect();
-        const targetScrollTop =
-          container.scrollTop +
-          (elRect.top - containerRect.top) -
-          container.clientHeight / 2 +
-          elRect.height / 2;
-        container.scrollTo({
-          top: Math.max(0, targetScrollTop),
-          behavior: "smooth",
-        });
-      } else {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      setHighlightedId(Number(targetId));
-      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
-      highlightTimeoutRef.current = setTimeout(() => setHighlightedId(null), 1800);
-    },
-    [containerRef],
-  );
 
   const handleIncomingMessage = useCallback(
     async (data: any) => {
@@ -685,7 +665,11 @@ function IndustryMessageRoot() {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-165px)] md:h-[calc(100dvh-175px)] min-h-[420px] max-h-[680px] relative overflow-hidden">
+    <div
+      className={`flex flex-col h-[calc(100dvh-165px)] ${
+        defaultMode === "user" ? "md:h-[calc(100dvh-195px)]" : "md:h-[calc(100dvh-175px)]"
+      } min-h-[420px] max-h-[680px] relative overflow-hidden`}
+    >
       <div className="shrink-0">
         <IndustryChatHeader
           user={targetParticipant}

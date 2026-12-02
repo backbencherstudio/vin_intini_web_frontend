@@ -17,25 +17,42 @@ import {
   useStartConversationMutation,
   useUnarchiveMessageMutation,
 } from "@/feature/slice/message/messageSlice";
-import { useGetIndustryConversationListQuery } from "@/feature/slice/message/industryMessageSlice";
+import {
+  useArchiveIndustryMessageMutation,
+  useDeleteIndustryConversationMutation,
+  useGetIndustryConversationListQuery,
+  useGetIndustryUnreadMessagesCountQuery,
+  useMarkReadIndustryMessageMutation,
+  useMarkUnReadIndustryMessageMutation,
+  useUnarchiveIndustryMessageMutation,
+} from "@/feature/slice/message/industryMessageSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import baseApiSlice from "@/feature/slice/baseApi";
 import { subscribeUserChannel } from "@/lib/userChannel";
-import IndustryMessageModal from "../../(pro-industry)/industry-profile/_component/IndustryMessageModal";
 import type { AppDispatch } from "@/feature/store";
 import { truncateText } from "@/lib/utils";
 import emptyImage from "@/public/empty_user.jpg";
 import { MessageIcon, VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
-import { Archive, ArchiveRestore, Check, Loader2, ShieldBan, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowRight,
+  Building2,
+  Check,
+  Loader2,
+  ShieldBan,
+  Trash2,
+} from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   useParams,
   usePathname,
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { IoMdDoneAll } from "react-icons/io";
 import { useDispatch } from "react-redux";
@@ -53,10 +70,22 @@ function MessageUserSection() {
   const searchParams = useSearchParams();
   const { data: profileData } = useGetUserProfileQuery("profile");
   const currentUserId = profileData?.user?.id;
+  const ownCompany = profileData?.industry?.company;
+  const hasCompany = Boolean(
+    profileData?.industry?.has_company || ownCompany?.id,
+  );
+  const { data: industryOwnerUnreadData } =
+    useGetIndustryUnreadMessagesCountQuery(
+      { mode: "industry" },
+      { skip: !hasCompany || !currentUserId },
+    );
+  const industryOwnerUnreadCount = Number(
+    industryOwnerUnreadData?.data?.unread_conversation_count ?? 0,
+  );
   const activeTab = searchParams.get("tab") ?? "all";
   const searchQuery = searchParams.get("search") ?? "";
   const isCompaniesTab = activeTab === "companies";
-  const [selectedCompanyModal, setSelectedCompanyModal] = useState<any>(null);
+  const isCompanyRoute = pathname.startsWith("/mu/message/company/");
   const [pendingDeleteConv, setPendingDeleteConv] = useState<any>(null);
   const [isDeletingConv, setIsDeletingConv] = useState(false);
   const [showBlockedModal, setShowBlockedModal] = useState(false);
@@ -72,11 +101,17 @@ function MessageUserSection() {
     },
   );
 
-  const { data: industryConversationsData, isLoading: isIndustryListLoading, refetch: refetchIndustryConversations } =
-    useGetIndustryConversationListQuery(
-      { mode: "user", status: "all", search: searchQuery },
-      { skip: !isCompaniesTab },
-    );
+  const {
+    data: industryConversationsData,
+    isLoading: isIndustryListLoading,
+  } = useGetIndustryConversationListQuery(
+    {
+      mode: "user",
+      status: isCompaniesTab ? "all" : activeTab,
+      search: searchQuery,
+    },
+    { skip: activeTab === null },
+  );
 
   // Fetch connections based on search query
   const { data: searchResults, isFetching: isSearchFetching } =
@@ -92,6 +127,42 @@ function MessageUserSection() {
   const [archiveMessage] = useArchiveMessageMutation();
   const [unarchiveMessage] = useUnarchiveMessageMutation();
   const [deleteConversation] = useDeleteConversationMutation();
+  const [markReadIndustryMessage] = useMarkReadIndustryMessageMutation();
+  const [markUnReadIndustryMessage] = useMarkUnReadIndustryMessageMutation();
+  const [archiveIndustryMessage] = useArchiveIndustryMessageMutation();
+  const [unarchiveIndustryMessage] = useUnarchiveIndustryMessageMutation();
+  const [deleteIndustryConversation] = useDeleteIndustryConversationMutation();
+
+  const unifiedConversations = useMemo(() => {
+    const normalize = (item: any, isCompany: boolean) => ({
+      ...item,
+      _isCompany: isCompany,
+      _rowKey: `${isCompany ? "company" : "user"}-${item.id}`,
+      _displayName: isCompany ? item.industry?.name : item.user?.name,
+      _avatar: isCompany
+        ? item.industry?.logo
+        : item.user?.profile_image_url,
+      _hasPremium: isCompany ? true : Boolean(item.user?.has_premium),
+      _emptySubtitle: isCompany
+        ? item.industry?.tagline || item.industry?.industry || "Company conversation"
+        : "No message available",
+      _sortTime: new Date(
+        item.last_message?.created_at || item.updated_at || 0,
+      ).getTime(),
+    });
+
+    const companyRows = (industryConversationsData?.data || []).map((item: any) =>
+      normalize(item, true),
+    );
+    if (isCompaniesTab) {
+      return companyRows.sort((a: any, b: any) => b._sortTime - a._sortTime);
+    }
+
+    const userRows = (data?.data || []).map((item: any) => normalize(item, false));
+    return [...userRows, ...companyRows].sort(
+      (a: any, b: any) => b._sortTime - a._sortTime,
+    );
+  }, [data?.data, industryConversationsData?.data, isCompaniesTab]);
 
   // Refresh only the archived list in real time when an archived thread receives a message,
   // keeping active lists and the global header unread badge unaffected.
@@ -154,18 +225,33 @@ function MessageUserSection() {
     { id: 4, name: "archived" },
   ];
 
-  const handleReadMessage = (messageId: number) => {
+  const isRowSelected = (row: any) =>
+    Number(params?.id) === Number(row.id) &&
+    isCompanyRoute === Boolean(row._isCompany);
+
+  const handleOpenConversation = (row: any) => {
     const query = searchParams.toString();
-    router.push(query ? `/mu/message/${messageId}?${query}` : `/mu/message/${messageId}`);
+    const basePath = row._isCompany
+      ? `/mu/message/company/${row.id}`
+      : `/mu/message/${row.id}`;
+    router.push(query ? `${basePath}?${query}` : basePath);
   };
 
-  const handleToggleRead = async (msg: any) => {
+  const handleToggleRead = async (row: any) => {
     try {
-      if (msg.unread_count > 0) {
-        await markReadMessage(msg.id).unwrap();
+      if (row.unread_count > 0) {
+        if (row._isCompany) {
+          await markReadIndustryMessage(row.id).unwrap();
+        } else {
+          await markReadMessage(row.id).unwrap();
+        }
       } else {
-        await markUnReadMessage(msg.id).unwrap();
-        if (Number(params?.id) === Number(msg.id)) {
+        if (row._isCompany) {
+          await markUnReadIndustryMessage(row.id).unwrap();
+        } else {
+          await markUnReadMessage(row.id).unwrap();
+        }
+        if (isRowSelected(row)) {
           const query = searchParams.toString();
           router.push(query ? `/mu/message?${query}` : "/mu/message");
         }
@@ -175,16 +261,24 @@ function MessageUserSection() {
     }
   };
 
-  const handleToggleArchive = async (msg: any) => {
+  const handleToggleArchive = async (row: any) => {
     try {
-      if (msg.is_archived) {
-        await unarchiveMessage(msg.id).unwrap();
+      if (row.is_archived) {
+        if (row._isCompany) {
+          await unarchiveIndustryMessage(row.id).unwrap();
+        } else {
+          await unarchiveMessage(row.id).unwrap();
+        }
         toast.success("Chat unarchived.");
       } else {
-        await archiveMessage(msg.id).unwrap();
+        if (row._isCompany) {
+          await archiveIndustryMessage(row.id).unwrap();
+        } else {
+          await archiveMessage(row.id).unwrap();
+        }
         toast.success("Chat archived.");
       }
-      if (Number(params?.id) === Number(msg.id)) {
+      if (isRowSelected(row)) {
         router.push("/mu/message");
       }
     } catch (error: any) {
@@ -196,9 +290,13 @@ function MessageUserSection() {
     if (!pendingDeleteConv) return;
     setIsDeletingConv(true);
     try {
-      await deleteConversation(pendingDeleteConv.id).unwrap();
+      if (pendingDeleteConv._isCompany) {
+        await deleteIndustryConversation(pendingDeleteConv.id).unwrap();
+      } else {
+        await deleteConversation(pendingDeleteConv.id).unwrap();
+      }
       toast.success("Conversation deleted.");
-      if (Number(params?.id) === Number(pendingDeleteConv.id)) {
+      if (isRowSelected(pendingDeleteConv)) {
         router.push("/mu/message");
       }
       setPendingDeleteConv(null);
@@ -337,131 +435,127 @@ function MessageUserSection() {
         </button>
       </div>
 
+      {hasCompany && (industryOwnerUnreadCount > 0 || isCompaniesTab) && (
+        <Link
+          href="/mu/industry-message"
+          className="mb-2.5 flex items-center justify-between gap-2.5 rounded-lg border border-primaryColor/25 bg-primaryColor/5 px-3 py-2 transition-colors hover:bg-primaryColor/10"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-sm border border-primaryColor/20 bg-white flex items-center justify-center">
+              {ownCompany?.logo ? (
+                <Image
+                  src={ownCompany.logo}
+                  width={32}
+                  height={32}
+                  unoptimized
+                  className="h-full w-full object-cover"
+                  alt={ownCompany?.name || "Company"}
+                />
+              ) : (
+                <Building2 className="h-4 w-4 text-primaryColor" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-headerColor">
+                {ownCompany?.name ? `${ownCompany.name} Inbox` : "Company Inbox"}
+              </p>
+              <p className="truncate text-[11px] text-descriptionColor">
+                {industryOwnerUnreadCount > 0
+                  ? `${industryOwnerUnreadCount} unread ${industryOwnerUnreadCount === 1 ? "conversation" : "conversations"}`
+                  : "Manage incoming user messages"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {industryOwnerUnreadCount > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-redColor px-1.5 text-[11px] font-semibold text-white">
+                {industryOwnerUnreadCount > 99 ? "99+" : industryOwnerUnreadCount}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primaryColor">
+              Open
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </div>
+        </Link>
+      )}
+
       {/* Main Conversation List */}
       <div className="flex-1 min-h-0 border-t overflow-y-auto">
-        {isCompaniesTab ? (
-          isIndustryListLoading ? (
-            <div className="p-6 text-center text-gray-400 text-sm flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-primaryColor" />
-              Loading company chats…
-            </div>
-          ) : industryConversationsData?.data?.length > 0 ? (
-            industryConversationsData.data.map((item: any) => (
-              <div
-                key={item.id}
-                onClick={() => setSelectedCompanyModal(item.industry)}
-                className="p-2.5 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-50"
-              >
-                <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0 border border-gray-100">
-                  <Image
-                    src={item.industry?.logo || emptyImage}
-                    width={40}
-                    height={40}
-                    className="rounded-sm w-full h-full object-cover"
-                    alt={item.industry?.name || "Company"}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-center gap-2">
-                    <p className="font-semibold text-sm text-headerColor truncate">
-                      {item.industry?.name}
-                    </p>
-                    <span className="text-[11px] text-gray-400 shrink-0 whitespace-nowrap">
-                      {item.last_message?.created_at
-                        ? dayjs(item.last_message.created_at).fromNow()
-                        : ""}
-                    </span>
-                  </div>
-                  <p className="text-xs flex justify-between items-center text-gray-500 truncate mt-0.5 gap-2">
-                    <span className="truncate">
-                      {item.last_message?.message
-                        ? truncateText(item.last_message.message, 32)
-                        : item.industry?.tagline || item.industry?.industry || "Company conversation"}
-                    </span>
-                    {item?.unread_count > 0 && (
-                      <span className="bg-redColor inline text-white text-xs px-2 rounded-full shrink-0">
-                        {item.unread_count}
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="p-6 text-center text-gray-400 text-sm">
-              No company conversations yet. Visit an industry page to send an inquiry!
-            </div>
-          )
-        ) : data?.data?.length > 0 ? (
-          data?.data?.map((msg: any) => {
-            const hasUnread = msg?.unread_count > 0;
+        {isCompaniesTab && isIndustryListLoading && unifiedConversations.length === 0 ? (
+          <div className="p-6 text-center text-gray-400 text-sm flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-primaryColor" />
+            Loading company chats…
+          </div>
+        ) : unifiedConversations.length > 0 ? (
+          unifiedConversations.map((row: any) => {
+            const hasUnread = row?.unread_count > 0;
+            const selected = isRowSelected(row);
             return (
-              <ContextMenu key={msg.id}>
+              <ContextMenu key={row._rowKey}>
                 <ContextMenuTrigger asChild>
                   <div
-                    onClick={() => handleReadMessage(msg.id)}
+                    onClick={() => handleOpenConversation(row)}
                     className={`group/row p-2 flex items-center cursor-pointer gap-3 text-left hover:bg-gray-50 transition-colors ${
-                      Number(params?.id) === msg.id ? "bg-gray-100" : ""
+                      selected ? "bg-gray-100" : ""
                     }`}
                   >
-                    <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0">
+                    <div className="w-10 h-10 overflow-hidden rounded-sm shrink-0 border border-gray-100">
                       <Image
-                        src={msg?.user?.profile_image_url || emptyImage}
+                        src={row._avatar || emptyImage}
                         width={40}
                         height={40}
                         className="rounded-sm w-full h-full object-center object-cover"
-                        alt=""
+                        alt={row._displayName || ""}
                       />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-center gap-1.5">
                         <div className="flex gap-1.5 items-center min-w-0">
                           <p className={`text-sm truncate ${hasUnread ? "font-semibold text-gray-900" : "font-medium"}`}>
-                            {msg?.user?.name}{" "}
+                            {row._displayName}
                           </p>
-                          {msg?.user?.has_premium && (
+                          {row._hasPremium && (
                             <VerifyBadgeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
                           )}
+                          {row._isCompany && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-primaryColor/10 px-1.5 py-0.5 text-[10px] font-medium text-primaryColor shrink-0">
+                              <Building2 className="w-2.5 h-2.5" />
+                              Company
+                            </span>
+                          )}
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="text-xs text-gray-400 whitespace-nowrap">
-                            {msg?.last_message?.created_at
-                              ? dayjs(msg.last_message.created_at).fromNow()
-                              : ""}
-                          </span>
-                          <ConversationRowActions
-                            isArchived={Boolean(msg?.is_archived)}
-                            hasUnread={hasUnread}
-                            onToggleArchive={() => void handleToggleArchive(msg)}
-                            onToggleRead={() => void handleToggleRead(msg)}
-                            onRequestDelete={() => setPendingDeleteConv(msg)}
-                          />
-                        </div>
+                        <span className="text-xs text-gray-400 whitespace-nowrap shrink-0">
+                          {row?.last_message?.created_at
+                            ? dayjs(row.last_message.created_at).fromNow()
+                            : ""}
+                        </span>
                       </div>
-                      <p className={`text-xs flex justify-between truncate ${hasUnread ? "text-gray-800 font-medium" : "text-gray-500"}`}>
+                      <p className={`text-xs flex items-center justify-between gap-1.5 truncate mt-0.5 ${hasUnread ? "text-gray-800 font-medium" : "text-gray-500"}`}>
                         <span className="truncate">
-                          {msg.last_message?.message
-                            ? truncateText(msg.last_message?.message, 30)
-                            : msg.last_message?.type === "audio" ||
-                                msg.last_message?.type === "voice"
+                          {row.last_message?.message
+                            ? truncateText(row.last_message.message, 30)
+                            : row.last_message?.type === "audio" ||
+                                row.last_message?.type === "voice"
                               ? "Sent a voice message"
-                              : msg.last_message?.type === "file" ||
-                                  msg.last_message?.type === "image" ||
-                                  msg.last_message?.type === "pdf"
+                              : row.last_message?.type === "file" ||
+                                  row.last_message?.type === "image" ||
+                                  row.last_message?.type === "pdf"
                                 ? "Sent a file"
-                                : msg.last_message?.type === "video" ||
-                                    msg.last_message?.type === "vedio"
+                                : row.last_message?.type === "video" ||
+                                    row.last_message?.type === "vedio"
                                   ? "Sent a video"
-                                  : "No message available"}
+                                  : row._emptySubtitle}
                         </span>
                         {hasUnread ? (
                           <span className="bg-redColor inline text-white text-xs px-2 rounded-full shrink-0">
-                            {msg?.unread_count}
+                            {row?.unread_count}
                           </span>
-                        ) : msg?.last_message?.is_mine ? (
+                        ) : row?.last_message?.is_mine ? (
                           <IoMdDoneAll
                             className={`shrink-0 ${
-                              msg?.last_message?.is_seen
+                              row?.last_message?.is_seen
                                 ? "text-primaryColor"
                                 : "text-gray-400"
                             }`}
@@ -469,15 +563,22 @@ function MessageUserSection() {
                         ) : null}
                       </p>
                     </div>
+                    <ConversationRowActions
+                      isArchived={Boolean(row?.is_archived)}
+                      hasUnread={hasUnread}
+                      onToggleArchive={() => void handleToggleArchive(row)}
+                      onToggleRead={() => void handleToggleRead(row)}
+                      onRequestDelete={() => setPendingDeleteConv(row)}
+                    />
                   </div>
                 </ContextMenuTrigger>
 
                 <ContextMenuContent className="w-48">
                   <ContextMenuItem
-                    onSelect={() => void handleToggleArchive(msg)}
+                    onSelect={() => void handleToggleArchive(row)}
                     className="cursor-pointer flex items-center gap-2"
                   >
-                    {msg?.is_archived ? (
+                    {row?.is_archived ? (
                       <>
                         <ArchiveRestore className="w-4 h-4 text-gray-600" />
                         <span>Unarchive Chat</span>
@@ -490,7 +591,7 @@ function MessageUserSection() {
                     )}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    onSelect={() => void handleToggleRead(msg)}
+                    onSelect={() => void handleToggleRead(row)}
                     className="cursor-pointer flex items-center gap-2"
                   >
                     {hasUnread ? (
@@ -506,7 +607,7 @@ function MessageUserSection() {
                     )}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    onSelect={() => setPendingDeleteConv(msg)}
+                    onSelect={() => setPendingDeleteConv(row)}
                     className="cursor-pointer flex items-center gap-2 text-red-500 focus:text-red-500"
                   >
                     <Trash2 className="w-4 h-4 text-red-500" />
@@ -517,28 +618,18 @@ function MessageUserSection() {
             );
           })
         ) : (
-          <div className="p-4 text-center text-gray-500">
-            No messages found.
+          <div className="p-6 text-center text-gray-400 text-sm">
+            {isCompaniesTab
+              ? "No company conversations yet. Visit an industry page to send an inquiry!"
+              : "No messages found."}
           </div>
         )}
       </div>
 
-      {selectedCompanyModal && (
-        <IndustryMessageModal
-          isOpen={Boolean(selectedCompanyModal)}
-          onClose={() => {
-            setSelectedCompanyModal(null);
-            void refetchIndustryConversations();
-          }}
-          industryId={selectedCompanyModal.id}
-          industryData={selectedCompanyModal}
-        />
-      )}
-
       <ConfirmDialog
         open={Boolean(pendingDeleteConv)}
         title="Delete conversation?"
-        description={`This will clear chat history with ${pendingDeleteConv?.user?.name || "this user"} from your inbox. They will still keep their copy.`}
+        description={`This will clear chat history with ${pendingDeleteConv?._displayName || "this participant"} from your inbox. They will still keep their copy.`}
         confirmLabel="Delete Chat"
         destructive
         isLoading={isDeletingConv}

@@ -6,8 +6,10 @@ import { useEffect, useRef } from "react";
 type UserChannelCallbacks = {
   onConversationUpdated?: (data: any) => void;
   onArchivedConversationUpdated?: (data: any) => void;
+  onConversationRead?: (data: any) => void;
   onIndustryConversationUpdated?: (data: any) => void;
   onArchivedIndustryConversationUpdated?: (data: any) => void;
+  onIndustryConversationRead?: (data: any) => void;
   onBlockUpdated?: (data: any) => void;
   onNotification?: (data: any) => void;
 };
@@ -54,6 +56,9 @@ export function subscribeUserChannel(
       callbacks.onArchivedConversationUpdated,
     );
   }
+  if (callbacks.onConversationRead) {
+    channel.listen(".ConversationRead", callbacks.onConversationRead);
+  }
   if (callbacks.onIndustryConversationUpdated) {
     channel.listen(
       ".IndustryConversationUpdated",
@@ -64,6 +69,12 @@ export function subscribeUserChannel(
     channel.listen(
       ".ArchivedIndustryConversationUpdated",
       callbacks.onArchivedIndustryConversationUpdated,
+    );
+  }
+  if (callbacks.onIndustryConversationRead) {
+    channel.listen(
+      ".IndustryConversationRead",
+      callbacks.onIndustryConversationRead,
     );
   }
   if (callbacks.onBlockUpdated) {
@@ -86,6 +97,12 @@ export function subscribeUserChannel(
         callbacks.onArchivedConversationUpdated,
       );
     }
+    if (callbacks.onConversationRead) {
+      channel.stopListening(
+        ".ConversationRead",
+        callbacks.onConversationRead,
+      );
+    }
     if (callbacks.onIndustryConversationUpdated) {
       channel.stopListening(
         ".IndustryConversationUpdated",
@@ -96,6 +113,12 @@ export function subscribeUserChannel(
       channel.stopListening(
         ".ArchivedIndustryConversationUpdated",
         callbacks.onArchivedIndustryConversationUpdated,
+      );
+    }
+    if (callbacks.onIndustryConversationRead) {
+      channel.stopListening(
+        ".IndustryConversationRead",
+        callbacks.onIndustryConversationRead,
       );
     }
     if (callbacks.onBlockUpdated) {

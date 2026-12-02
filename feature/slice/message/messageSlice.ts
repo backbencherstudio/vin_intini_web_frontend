@@ -170,6 +170,8 @@ const messageSlice = baseApiSlice.injectEndpoints({
   }),
 });
 
+export { messageSlice };
+
 export const {
   useGetConversationListQuery,
   useStartConversationMutation,

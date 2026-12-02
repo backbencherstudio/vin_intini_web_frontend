@@ -1,5 +1,6 @@
 "use client";
 
+import { useGetIndustryUnreadMessagesCountQuery } from "@/feature/slice/message/industryMessageSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { getProIndustryMenuItems } from "@/components/reusable/Allmenus";
 import Link from "next/link";
@@ -12,6 +13,16 @@ function ProIndustrySidebar({ onItemClick }: { onItemClick?: () => void }) {
   const pathname = usePathname();
   const [isMobile, setOpenMobile] = useState(false);
   const { data, isLoading, isError } = useGetUserProfileQuery("Profile");
+  const hasCompany = Boolean(
+    data?.industry?.has_company || data?.industry?.company?.id,
+  );
+  const { data: industryUnreadData } = useGetIndustryUnreadMessagesCountQuery(
+    { mode: "industry" },
+    { skip: !hasCompany },
+  );
+  const industryUnreadCount = Number(
+    industryUnreadData?.data?.unread_conversation_count ?? 0,
+  );
 
   const menuItems = getProIndustryMenuItems(data?.industry?.company?.id);
 
@@ -48,7 +59,13 @@ function ProIndustrySidebar({ onItemClick }: { onItemClick?: () => void }) {
               }`}
             >
               {item.icon && <item.icon className="w-4.5 h-4.5" />}
-              {item.label}
+              <span className="flex-1">{item.label}</span>
+              {item.slug === "/mu/industry-message" &&
+                industryUnreadCount > 0 && (
+                  <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-redColor px-1.5 text-[11px] font-semibold text-whiteColor">
+                    {industryUnreadCount > 99 ? "99+" : industryUnreadCount}
+                  </span>
+                )}
             </Link>
           ))}
         </div>

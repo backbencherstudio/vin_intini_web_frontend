@@ -323,7 +323,7 @@ export function ConversationRowActions({
           onClick={(e) => e.stopPropagation()}
           aria-label="Conversation actions"
           title="Conversation actions"
-          className="p-1 rounded-full text-gray-400 hover:text-headerColor hover:bg-gray-200/70 opacity-100 md:opacity-0 md:group-hover/row:opacity-100 focus:opacity-100 transition cursor-pointer shrink-0"
+          className="p-1 rounded-full text-gray-400 hover:text-headerColor hover:bg-gray-200/70 transition cursor-pointer shrink-0"
         >
           <MoreVertical className="w-4 h-4" />
         </button>

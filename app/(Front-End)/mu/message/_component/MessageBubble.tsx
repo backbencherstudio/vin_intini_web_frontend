@@ -314,17 +314,17 @@ export default function MessageBubble({
       <div
         id={`message-${msg.id}`}
         data-message-id={msg.id}
-        onContextMenu={onContextMenu}
-        className={`w-full rounded-xl transition-all duration-500 ${
-          highlighted ? "bg-primaryColor/12 -mx-2 px-2 py-1.5" : ""
-        }`}
+        className={`w-full rounded-t-xl rounded-r-xl transition-colors duration-700 ease-out ${
+          highlighted ? "bg-primaryColor/15" : "bg-transparent"
+        } ${hasReactions ? "mb-3.5" : ""}`}
       >
         <div
-          className={`relative w-fit max-w-full group/message rounded-t-xl rounded-r-xl transition-all duration-300 ${
-            highlighted ? "ring-2 ring-primaryColor/70 ring-offset-2 shadow-md" : ""
-          } ${hasReactions ? "mb-3.5" : ""}`}
+          className="relative w-fit max-w-full group/message rounded-t-xl rounded-r-xl"
         >
-          <div className="relative w-fit max-w-xs sm:max-w-sm bg-[#F3F4F6] border border-[#F3F4F6]! p-2.5 rounded-t-xl rounded-r-xl text-sm">
+          <div
+            onContextMenu={onContextMenu}
+            className="relative w-fit max-w-xs sm:max-w-sm bg-[#F3F4F6] border border-[#F3F4F6]! p-2.5 rounded-t-xl rounded-r-xl text-sm"
+          >
             <BubbleContent
               msg={msg}
               variant="receiver"
@@ -366,17 +366,17 @@ export default function MessageBubble({
     <div
       id={`message-${msg.id}`}
       data-message-id={msg.id}
-      onContextMenu={onContextMenu}
-      className={`w-full rounded-xl transition-all duration-500 ${
-        highlighted ? "bg-primaryColor/12 -mx-2 px-2 py-1.5" : ""
-      }`}
+      className={`w-full rounded-t-xl rounded-l-xl transition-colors duration-700 ease-out ${
+        highlighted ? "bg-primaryColor/15" : "bg-transparent"
+      } ${hasReactions ? "mb-3.5" : ""}`}
     >
       <div
-        className={`relative w-fit max-w-xs sm:max-w-sm group/message ml-auto rounded-t-xl rounded-l-xl transition-all duration-300 ${
-          highlighted ? "ring-2 ring-primaryColor ring-offset-2 shadow-md" : ""
-        } ${hasReactions ? "mb-3.5" : ""}`}
+        className="relative w-fit max-w-xs sm:max-w-sm group/message ml-auto rounded-t-xl rounded-l-xl"
       >
-        <div className="relative w-fit max-w-xs sm:max-w-sm border border-primaryColor bg-primaryColor text-whiteColor p-2.5 rounded-t-xl rounded-l-xl text-sm break-words whitespace-pre-wrap">
+        <div
+          onContextMenu={onContextMenu}
+          className="relative w-fit max-w-xs sm:max-w-sm border border-primaryColor bg-primaryColor text-whiteColor p-2.5 rounded-t-xl rounded-l-xl text-sm break-words whitespace-pre-wrap"
+        >
           <BubbleContent
             msg={msg}
             variant="sender"

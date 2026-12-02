@@ -4,6 +4,7 @@ import ProfilePhotoViewerDialog, {
 } from "@/app/(Front-End)/_components/mainPage/profile/ProfilePhotoViewerDialog";
 import ProfileHeroSkeleton from "@/components/reusable/All Skleton/ProfileHeroSkeleton";
 import { useGetCompanyQuery } from "@/feature/slice/companySlice";
+import { useStartIndustryConversationWithIndustryMutation } from "@/feature/slice/message/industryMessageSlice";
 import logoPreview from "@/public/empty_user.jpg";
 import coverPreview from "@/public/images/cover imager.png";
 import {
@@ -13,23 +14,41 @@ import {
   MessageIcon,
   PencileIcon,
 } from "@/public/svgIcons/Icons";
-import { Expand } from "lucide-react";
+import { Expand, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { GrLocation } from "react-icons/gr";
 import { HiOutlineUsers } from "react-icons/hi2";
 import { IoPricetagsOutline } from "react-icons/io5";
 import RelatedIndustryFollowButton from "../../_component/RelatedIndustryFollowButton";
-import IndustryMessageModal from "./IndustryMessageModal";
 function IndustryHeroSection({ userId }: { userId?: string }) {
   const UId = userId;
-  const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
+  const router = useRouter();
+  const [startIndustryConversation, { isLoading: isOpeningChat }] =
+    useStartIndustryConversationWithIndustryMutation();
   const [photoViewerMode, setPhotoViewerMode] =
     useState<ProfilePhotoMode | null>(null);
   const { data, isLoading } = useGetCompanyQuery(UId, {
     skip: !UId,
   });
+
+  const handleOpenCompanyChat = async () => {
+    if (!UId || isOpeningChat) return;
+    try {
+      const res: any = await startIndustryConversation(UId).unwrap();
+      const convId = res?.data?.id;
+      if (convId) {
+        router.push(`/mu/message/company/${convId}`);
+        return;
+      }
+      toast.error("Could not open conversation.");
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to open conversation.");
+    }
+  };
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -95,31 +114,35 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
                 </Link>
               </div>
             ) : (
-              <div className="min-h-10 flex flex-wrap items-center gap-2 sm:gap-2.5 mt-2">
+              <div className="flex flex-wrap items-center justify-end gap-2.5 mt-3">
                 <RelatedIndustryFollowButton
-                  industryId={UId}
+                  industryId={UId!}
                   initialFollowing={Boolean(industryData?.is_following)}
+                  className={
+                    industryData?.is_following
+                      ? "mt-0! w-auto! h-10! rounded-full! border border-borderColor bg-white! px-5! py-0! text-sm! font-medium text-headerColor! shadow-2xs hover:bg-gray-50! hover:shadow-none"
+                      : "mt-0! w-auto! h-10! rounded-full! bg-primaryColor px-5! py-0! text-sm! font-medium text-white shadow-xs hover:bg-primaryColor/90"
+                  }
                 />
                 {Boolean(industryData?.has_conversation) && (
                   <button
                     type="button"
-                    onClick={() => setIsMessageModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-md bg-primaryColor hover:bg-primaryColor/90 text-white text-xs md:text-sm font-medium transition cursor-pointer shadow-xs"
+                    disabled={isOpeningChat}
+                    onClick={() => void handleOpenCompanyChat()}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primaryColor px-5 text-sm font-medium text-white shadow-xs transition hover:bg-primaryColor/90 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer whitespace-nowrap"
                   >
-                    <MessageIcon className="w-4 h-4 fill-white" />
-                    <span>Message</span>
+                    {isOpeningChat ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <MessageIcon className="h-4 w-4 fill-white" />
+                    )}
+                    <span>{isOpeningChat ? "Opening..." : "Message"}</span>
                   </button>
                 )}
               </div>
             )}
           </div>
         </div>
-        <IndustryMessageModal
-          isOpen={isMessageModalOpen}
-          onClose={() => setIsMessageModalOpen(false)}
-          industryId={UId!}
-          industryData={industryData}
-        />
         {photoViewerMode !== null && (
           <ProfilePhotoViewerDialog
             open={photoViewerMode !== null}

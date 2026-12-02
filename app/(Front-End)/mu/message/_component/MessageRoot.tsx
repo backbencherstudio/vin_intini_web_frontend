@@ -41,6 +41,7 @@ import TypingIndicator from "./TypingIndicator";
 import { useConversationEcho } from "./useConversationEcho";
 import { useConversationMessages } from "./useConversationMessages";
 import { useMessageScroller } from "./useMessageScroller";
+import { useReplyJump } from "./useReplyJump";
 
 function getFileCategory(file: File | null) {
   if (!file) return null;
@@ -94,8 +95,6 @@ function MessageRoot() {
     x: number;
     y: number;
   } | null>(null);
-  const [highlightedId, setHighlightedId] = useState<any>(null);
-  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const {
     containerRef,
@@ -213,12 +212,16 @@ function MessageRoot() {
     };
   }, [flushMarkAsRead, isNearBottom]);
 
-  useEffect(() => {
-    return () => {
-      if (highlightTimeoutRef.current)
-        clearTimeout(highlightTimeoutRef.current);
-    };
-  }, []);
+  const { highlightedId, jumpToMessage } = useReplyJump({
+    conversationId,
+    containerRef,
+    chatMessages,
+    nextCursor,
+    hasMore,
+    loadOlderPage,
+    prependOlderMessages,
+    captureScrollSnapshot,
+  });
 
   const messagesById = useMemo(() => {
     const map = new Map<number, any>();
@@ -289,39 +292,6 @@ function MessageRoot() {
       setIsDeletingMsg(false);
     }
   }, [conversationId, deleteMessage, pendingDeleteMsg, removeMessage, replyTo]);
-
-  const jumpToMessage = useCallback(
-    (targetId: any) => {
-      const el = document.getElementById(`message-${targetId}`);
-      if (!el) {
-        toast("Scroll up to load that older message.");
-        return;
-      }
-      const container = containerRef.current;
-      if (container) {
-        const containerRect = container.getBoundingClientRect();
-        const elRect = el.getBoundingClientRect();
-        const targetScrollTop =
-          container.scrollTop +
-          (elRect.top - containerRect.top) -
-          container.clientHeight / 2 +
-          elRect.height / 2;
-        container.scrollTo({
-          top: Math.max(0, targetScrollTop),
-          behavior: "smooth",
-        });
-      } else {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      setHighlightedId(Number(targetId));
-      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
-      highlightTimeoutRef.current = setTimeout(
-        () => setHighlightedId(null),
-        1800,
-      );
-    },
-    [containerRef],
-  );
 
   const handleIncomingMessage = useCallback(
     async (data: any) => {

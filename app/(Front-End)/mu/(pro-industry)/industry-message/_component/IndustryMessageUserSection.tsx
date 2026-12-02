@@ -349,22 +349,13 @@ function IndustryMessageUserSection() {
                             <VerifyBadgeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
                           )}
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="text-xs text-gray-400 whitespace-nowrap">
-                            {msg?.last_message?.created_at
-                              ? dayjs(msg.last_message.created_at).fromNow()
-                              : ""}
-                          </span>
-                          <ConversationRowActions
-                            isArchived={Boolean(msg?.is_archived)}
-                            hasUnread={hasUnread}
-                            onToggleArchive={() => void handleToggleArchive(msg)}
-                            onToggleRead={() => void handleToggleRead(msg)}
-                            onRequestDelete={() => setPendingDeleteConv(msg)}
-                          />
-                        </div>
+                        <span className="text-xs text-gray-400 whitespace-nowrap shrink-0">
+                          {msg?.last_message?.created_at
+                            ? dayjs(msg.last_message.created_at).fromNow()
+                            : ""}
+                        </span>
                       </div>
-                      <p className={`text-xs flex justify-between truncate mt-0.5 ${hasUnread ? "text-gray-800 font-medium" : "text-gray-500"}`}>
+                      <p className={`text-xs flex items-center justify-between gap-1.5 truncate mt-0.5 ${hasUnread ? "text-gray-800 font-medium" : "text-gray-500"}`}>
                         <span className="truncate">
                           {msg.last_message?.message
                             ? truncateText(msg.last_message?.message, 30)
@@ -394,6 +385,13 @@ function IndustryMessageUserSection() {
                         ) : null}
                       </p>
                     </div>
+                    <ConversationRowActions
+                      isArchived={Boolean(msg?.is_archived)}
+                      hasUnread={hasUnread}
+                      onToggleArchive={() => void handleToggleArchive(msg)}
+                      onToggleRead={() => void handleToggleRead(msg)}
+                      onRequestDelete={() => setPendingDeleteConv(msg)}
+                    />
                   </div>
                 </ContextMenuTrigger>
 

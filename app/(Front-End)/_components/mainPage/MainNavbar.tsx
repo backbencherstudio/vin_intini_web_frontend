@@ -16,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useGetIndustryUnreadMessagesCountQuery } from "@/feature/slice/message/industryMessageSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { cn, scrollToTop } from "@/lib/utils";
 import mainLogo from "@/public/logo.png";
@@ -40,6 +41,14 @@ export default function MainNavbar() {
   const user = useGetUserProfileQuery("userProfile").data;
   const hasCompany = Boolean(
     user?.industry?.has_company || user?.industry?.company?.id,
+  );
+  const { data: industryOwnerUnreadData } =
+    useGetIndustryUnreadMessagesCountQuery(
+      { mode: "industry" },
+      { skip: !hasCompany || !user?.user?.id },
+    );
+  const industryOwnerUnreadCount = Number(
+    industryOwnerUnreadData?.data?.unread_conversation_count ?? 0,
   );
   const isIndustry =
     user?.subscription?.plan_type === "industry" || hasCompany;
@@ -140,7 +149,15 @@ export default function MainNavbar() {
                 }}
               >
                 <item.icon className="h-4 w-4" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.slug === "/mu/industry-message" &&
+                  industryOwnerUnreadCount > 0 && (
+                    <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-redColor px-1 text-[10px] font-semibold text-whiteColor">
+                      {industryOwnerUnreadCount > 99
+                        ? "99+"
+                        : industryOwnerUnreadCount}
+                    </span>
+                  )}
               </Link>
             ))}
           </div>

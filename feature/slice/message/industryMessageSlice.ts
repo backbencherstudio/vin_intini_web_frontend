@@ -173,6 +173,8 @@ const industryMessageSlice = baseApiSlice.injectEndpoints({
   }),
 });
 
+export { industryMessageSlice };
+
 export const {
   useGetIndustryConversationListQuery,
   useStartIndustryConversationWithUserMutation,
