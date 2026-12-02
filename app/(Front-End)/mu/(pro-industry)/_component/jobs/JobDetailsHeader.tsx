@@ -1,5 +1,12 @@
 "use client";
 
+import ReportDialog from "@/components/reusable/ReportDialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatNumberIntoK, cn } from "@/lib/utils";
 import { useGetJobDetailsQuery } from "@/feature/slice/jobs/jobSlice";
 import { useSaveUserJobMutation } from "@/feature/slice/jobs/userJobSlice";
@@ -20,6 +27,7 @@ import {
   Clock3,
   ClockAlert,
   FileText,
+  Flag,
   Lock,
   PauseCircle,
   ShieldAlert,
@@ -44,6 +52,7 @@ function JobDetailsHeader() {
 
   const job = (data?.data ?? data) as JobDetails | undefined;
   const [isSaved, setIsSaved] = useState<boolean>(Boolean(job?.is_saved));
+  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     if (job?.is_saved !== undefined) {
@@ -163,12 +172,26 @@ function JobDetailsHeader() {
                   <Bookmark className={cn("w-3.5 h-3.5", isSaved && "fill-primaryColor")} />
                   <span className="hidden sm:inline">{isSaved ? "Saved" : "Save Job"}</span>
                 </button>
-                <button
-                  aria-label="More options"
-                  className="cursor-pointer p-1 rounded-full hover:bg-gray-100 transition text-gray-500"
-                >
-                  <DotIcon />
-                </button>
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="More options"
+                      className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition text-gray-500"
+                    >
+                      <DotIcon />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 bg-white border border-gray-200 shadow-lg">
+                    <DropdownMenuItem
+                      onClick={() => setReportOpen(true)}
+                      className="cursor-pointer flex items-center gap-2 text-sm text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                    >
+                      <Flag className="w-4 h-4" />
+                      <span>Report Job Posting</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -535,6 +558,17 @@ function JobDetailsHeader() {
           </span>
         </div>
       </section>
+
+      {id && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="job"
+          reportableId={id}
+          targetTitle={job.job_title}
+          targetSubtitle={companyName || undefined}
+        />
+      )}
     </div>
   );
 }

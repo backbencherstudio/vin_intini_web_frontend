@@ -124,6 +124,128 @@ export interface AdminSkillsResponse {
   pagination: AdminPagination;
 }
 
+export type UserReportStatus = "pending" | "reviewed" | "resolved" | "dismissed";
+
+export type ReportableEntityType =
+  | "user"
+  | "post"
+  | "job"
+  | "product"
+  | "publication"
+  | "industry"
+  | "message"
+  | "industry_message";
+
+export type ModerationActionType =
+  | "none"
+  | "remove_content"
+  | "suspend_owner"
+  | "remove_content_and_suspend_owner";
+
+export type UserReportReason =
+  | "spam"
+  | "harassment"
+  | "inappropriate"
+  | "scam"
+  | "impersonation"
+  | "misinformation"
+  | "copyright"
+  | "hate_speech"
+  | "other";
+
+export interface ReportParticipantSummary {
+  id: number;
+  name: string;
+  username?: string | null;
+  email?: string | null;
+  profile_image_url?: string | null;
+  is_suspended?: boolean;
+  is_deleted?: boolean;
+}
+
+export interface ReportContextMessage {
+  id: number;
+  sender_id: number;
+  sender_name: string;
+  is_reported_user: boolean;
+  is_reported_message?: boolean;
+  type: string;
+  message?: string | null;
+  file_name?: string | null;
+  created_at_formatted?: string | null;
+}
+
+export interface ReportTargetPreview {
+  type: ReportableEntityType | string;
+  type_label: string;
+  id: number | null;
+  exists: boolean;
+  is_removed: boolean;
+  title: string;
+  subtitle?: string | null;
+  excerpt?: string | null;
+  image_url?: string | null;
+  status?: string | null;
+  public_url?: string | null;
+}
+
+export interface AdminUserReport {
+  sl_no: number;
+  id: number;
+  reportable_type: ReportableEntityType | string;
+  reportable_label: string;
+  reportable_id: number | null;
+  reason: UserReportReason | string;
+  reason_label: string;
+  details: string | null;
+  status: UserReportStatus;
+  moderation_action?: ModerationActionType | string | null;
+  admin_note: string | null;
+  conversation_id: number | null;
+  industry_conversation_id: number | null;
+  is_blocked_by_reporter: boolean;
+  total_reports_against: number;
+  total_reports_on_target?: number;
+  target_preview?: ReportTargetPreview | null;
+  reporter: ReportParticipantSummary | null;
+  reported_user: ReportParticipantSummary | null;
+  reviewer: { id: number; name: string } | null;
+  reviewed_at: string | null;
+  reviewed_at_formatted: string | null;
+  created_at: string | null;
+  created_at_formatted: string | null;
+  created_at_human: string | null;
+  context_source?: "conversation" | "industry_conversation" | null;
+  recent_messages?: ReportContextMessage[];
+}
+
+export interface UserReportsSummary {
+  total_reports: number;
+  pending_reports: number;
+  reviewed_reports: number;
+  resolved_reports: number;
+  dismissed_reports: number;
+  today_reports: number;
+  by_type?: Record<string, number>;
+}
+
+export interface UserReportsResponse {
+  success: boolean;
+  message?: string;
+  data: AdminUserReport[];
+  summary?: UserReportsSummary;
+  pagination: AdminPagination;
+}
+
+export interface GetUserReportsParams {
+  search?: string;
+  status?: string;
+  reason?: string;
+  reportable_type?: string;
+  page?: number;
+  per_page?: number;
+}
+
 export const adminReportApi = baseApiSlice.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
@@ -356,6 +478,61 @@ export const adminReportApi = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: ["adminSkills"],
     }),
+    getAdminUserReports: builder.query<
+      UserReportsResponse,
+      GetUserReportsParams | void
+    >({
+      query: (params) => ({
+        url: "/admin/user-manage/reports",
+        params: params ? { ...params } : undefined,
+      }),
+      providesTags: ["userReports"],
+    }),
+    getAdminUserReportDetails: builder.query<
+      { success: boolean; data: AdminUserReport },
+      number | string
+    >({
+      query: (id) => `/admin/user-manage/reports/${id}`,
+      providesTags: (_result, _error, id) => [{ type: "userReports", id }],
+    }),
+    updateAdminUserReportStatus: builder.mutation<
+      { success: boolean; message: string; data: AdminUserReport },
+      {
+        id: number | string;
+        status: UserReportStatus;
+        admin_note?: string;
+        suspend_user?: boolean;
+        moderation_action?: ModerationActionType;
+      }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/user-manage/reports/${id}/status`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["userReports", "User"],
+    }),
+    updateAdminUserReportNote: builder.mutation<
+      { success: boolean; message: string; data: { id: number; admin_note: string | null } },
+      { id: number | string; admin_note: string }
+    >({
+      query: ({ id, admin_note }) => ({
+        url: `/admin/user-manage/reports/${id}/note`,
+        method: "PATCH",
+        body: { admin_note },
+      }),
+      invalidatesTags: ["userReports"],
+    }),
+    deleteAdminUserReport: builder.mutation<
+      { success: boolean; message: string },
+      number | string
+    >({
+      query: (id) => ({
+        url: `/admin/user-manage/reports/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["userReports"],
+    }),
   }),
 });
 
@@ -384,4 +561,9 @@ export const {
   useMarkContactMessageStatusMutation,
   useDeleteContactMessageMutation,
   useUpdateContactMessageNoteMutation,
+  useGetAdminUserReportsQuery,
+  useGetAdminUserReportDetailsQuery,
+  useUpdateAdminUserReportStatusMutation,
+  useUpdateAdminUserReportNoteMutation,
+  useDeleteAdminUserReportMutation,
 } = adminReportApi;

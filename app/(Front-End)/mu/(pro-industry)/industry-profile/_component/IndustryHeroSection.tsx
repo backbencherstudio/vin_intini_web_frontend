@@ -3,6 +3,13 @@ import ProfilePhotoViewerDialog, {
   ProfilePhotoMode,
 } from "@/app/(Front-End)/_components/mainPage/profile/ProfilePhotoViewerDialog";
 import ProfileHeroSkeleton from "@/components/reusable/All Skleton/ProfileHeroSkeleton";
+import ReportDialog from "@/components/reusable/ReportDialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useGetCompanyQuery } from "@/feature/slice/companySlice";
 import { useStartIndustryConversationWithIndustryMutation } from "@/feature/slice/message/industryMessageSlice";
 import logoPreview from "@/public/empty_user.jpg";
@@ -14,7 +21,7 @@ import {
   MessageIcon,
   PencileIcon,
 } from "@/public/svgIcons/Icons";
-import { Expand, Loader2 } from "lucide-react";
+import { Expand, Flag, Loader2, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,6 +38,7 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
     useStartIndustryConversationWithIndustryMutation();
   const [photoViewerMode, setPhotoViewerMode] =
     useState<ProfilePhotoMode | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const { data, isLoading } = useGetCompanyQuery(UId, {
     skip: !UId,
   });
@@ -139,7 +147,45 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
                     <span>{isOpeningChat ? "Opening..." : "Message"}</span>
                   </button>
                 )}
+
+                {industryData?.id && (
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Company safety options"
+                        title="More options"
+                        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-48 bg-white border border-gray-200 shadow-lg"
+                    >
+                      <DropdownMenuItem
+                        onClick={() => setReportOpen(true)}
+                        className="cursor-pointer flex items-center gap-2 text-sm text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                      >
+                        <Flag className="h-4 w-4" />
+                        <span>Report Company</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
+            )}
+
+            {industryData?.id && (
+              <ReportDialog
+                open={reportOpen}
+                onOpenChange={setReportOpen}
+                reportableType="industry"
+                reportableId={industryData.id}
+                targetTitle={displayName}
+                targetSubtitle={industryData?.industry || undefined}
+              />
             )}
           </div>
         </div>

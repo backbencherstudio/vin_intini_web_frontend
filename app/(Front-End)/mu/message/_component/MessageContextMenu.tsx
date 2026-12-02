@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { IoArrowUndoOutline, IoCopyOutline, IoTrashOutline } from "react-icons/io5";
+import {
+  IoArrowUndoOutline,
+  IoCopyOutline,
+  IoFlagOutline,
+  IoTrashOutline,
+} from "react-icons/io5";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -12,11 +17,13 @@ interface MessageContextMenuProps {
   canReply?: boolean;
   canCopy?: boolean;
   canDelete?: boolean;
+  canReport?: boolean;
   onClose: () => void;
   onReact?: (emoji: string) => void;
   onReply: () => void;
   onCopy?: () => void;
   onDelete: () => void;
+  onReport?: () => void;
 }
 
 export default function MessageContextMenu({
@@ -26,11 +33,13 @@ export default function MessageContextMenu({
   canReply = true,
   canCopy = false,
   canDelete,
+  canReport = false,
   onClose,
   onReact,
   onReply,
   onCopy,
   onDelete,
+  onReport,
 }: MessageContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -106,6 +115,16 @@ export default function MessageContextMenu({
         >
           <IoCopyOutline className="text-base" />
           Copy
+        </button>
+      )}
+      {canReport && onReport && (
+        <button
+          type="button"
+          onClick={onReport}
+          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 cursor-pointer"
+        >
+          <IoFlagOutline className="text-base" />
+          Report message
         </button>
       )}
       {canDelete && (

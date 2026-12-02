@@ -1,5 +1,6 @@
 "use client";
 import ButtonReuseable from "@/components/reusable/CustomButton";
+import ReportDialog from "@/components/reusable/ReportDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +16,10 @@ import {
   useFollowUserMutation,
   useUnfollowUserMutation,
 } from "@/feature/slice/connect/followSlice";
-import { useStartConversationMutation } from "@/feature/slice/message/messageSlice";
+import {
+  useBlockUserMutation,
+  useStartConversationMutation,
+} from "@/feature/slice/message/messageSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import {
   CrossUserIcon,
@@ -24,7 +28,7 @@ import {
   PlusUserIcon,
   UnfollowUserIcon,
 } from "@/public/svgIcons/Icons";
-import { ChevronDown } from "lucide-react";
+import { Ban, ChevronDown, Flag, MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -37,6 +41,8 @@ function ProfileConnectionAction({ profileData, userId }: any) {
 
   const [startConversation, { isLoading: isStartingConversation }] =
     useStartConversationMutation();
+  const [blockUser, { isLoading: isBlockingUser }] = useBlockUserMutation();
+  const [reportOpen, setReportOpen] = useState(false);
 
   const router = useRouter();
   const [sendRequest, { isLoading }] = useSendRequestMutation();
@@ -237,7 +243,82 @@ function ProfileConnectionAction({ profileData, userId }: any) {
               )}
             </div>
           )}
+
+          {profileData?.id && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Profile safety options"
+                  title="More options"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-48 bg-white border border-gray-200 shadow-lg"
+              >
+                <DropdownMenuItem
+                  onClick={() => setReportOpen(true)}
+                  className="cursor-pointer flex items-center gap-2 text-sm text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                >
+                  <Flag className="h-4 w-4" />
+                  <span>Report Profile</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={isBlockingUser}
+                  onClick={async () => {
+                    try {
+                      await blockUser(profileData.id).unwrap();
+                      toast.success(
+                        `Blocked ${profileData?.name || profileData?.first_name || "user"}.`,
+                      );
+                    } catch (err: unknown) {
+                      const e = err as { data?: { message?: string } };
+                      toast.error(
+                        e?.data?.message || "Could not block this user.",
+                      );
+                    }
+                  }}
+                  className="cursor-pointer flex items-center gap-2 text-sm text-slate-700"
+                >
+                  <Ban className="h-4 w-4 text-slate-500" />
+                  <span>Block User</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
+      )}
+
+      {profileData?.id && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="user"
+          reportableId={profileData.id}
+          targetTitle={
+            profileData?.name ||
+            [profileData?.first_name, profileData?.last_name]
+              .filter(Boolean)
+              .join(" ") ||
+            "User Profile"
+          }
+          targetSubtitle={
+            profileData?.title ||
+            (profileData?.username ? `@${profileData.username}` : undefined)
+          }
+          ownerName={
+            profileData?.name ||
+            [profileData?.first_name, profileData?.last_name]
+              .filter(Boolean)
+              .join(" ") ||
+            "this user"
+          }
+          canBlockOwner
+        />
       )}
     </div>
   );

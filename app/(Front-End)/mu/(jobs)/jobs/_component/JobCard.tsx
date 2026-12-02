@@ -1,11 +1,12 @@
 "use client";
 
+import ReportDialog from "@/components/reusable/ReportDialog";
 import { useSaveUserJobMutation } from "@/feature/slice/jobs/userJobSlice";
 import { userJobType } from "@/lib/type";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Flag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { memo } from "react";
+import { memo, useState } from "react";
 import toast from "react-hot-toast";
 import { FiBookmark } from "react-icons/fi";
 import { HiOutlineCheckBadge } from "react-icons/hi2";
@@ -13,6 +14,7 @@ import JobApplyAaction from "./JobApplyAaction";
 
 export const JobCard = memo(({ job }: { job: userJobType }) => {
   const [saveUserJob, { isLoading }] = useSaveUserJobMutation();
+  const [reportOpen, setReportOpen] = useState(false);
   const handleSaveJob = async (id: number) => {
     try {
       const response = await saveUserJob(id).unwrap();
@@ -145,9 +147,32 @@ export const JobCard = memo(({ job }: { job: userJobType }) => {
               )}
               <span>{job?.is_saved ? "Saved" : "Save"}</span>
             </button>
+            {!job?.industry?.is_own_industry && job?.id && (
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                aria-label={`Report ${job.job_title}`}
+                title="Report job"
+                className="flex min-w-10 flex-col items-center justify-center gap-0.5 text-grayColor1 transition-colors hover:text-rose-600 cursor-pointer"
+              >
+                <Flag className="h-4.5 w-4.5" />
+                <span>Report</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {job?.id && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="job"
+          reportableId={job.id}
+          targetTitle={job.job_title}
+          targetSubtitle={job?.industry?.name || undefined}
+        />
+      )}
     </article>
   );
 });

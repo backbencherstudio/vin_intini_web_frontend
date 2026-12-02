@@ -1,10 +1,12 @@
 "use client";
 
+import ReportDialog from "@/components/reusable/ReportDialog";
 import { useLikeSinglePublicationMutation } from "@/feature/slice/jobs/publicationSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { cn, sanitizeHtml } from "@/lib/utils";
 import { LikeIcon, OpenEyeIcon, PdfIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
-import { Download } from "lucide-react";
+import { Download, Flag } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -19,8 +21,17 @@ export default function PublicationsDetails({
   const pathname = usePathname();
   const [likeSinglePublication, { isLoading: isLiking }] =
     useLikeSinglePublicationMutation();
+  const { data: myProfile } = useGetUserProfileQuery("profile");
+  const currentUserId = myProfile?.user?.id;
+  const isOwner = Boolean(
+    currentUserId &&
+      (publication?.creator_id || publication?.creator?.id) &&
+      Number(currentUserId) ===
+        Number(publication?.creator_id ?? publication?.creator?.id),
+  );
 
   const [isLiked, setIsLiked] = useState<boolean>(false);
+  const [reportOpen, setReportOpen] = useState<boolean>(false);
 
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
@@ -258,7 +269,33 @@ export default function PublicationsDetails({
             {(publication?.views_count ?? 5623).toLocaleString()} Views
           </span>
         </div>
+
+        {!isOwner && (publication?.id || publication?.publication_id) && (
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+          >
+            <Flag className="w-3.5 h-3.5" />
+            <span>Report Publication</span>
+          </button>
+        )}
       </div>
+
+      {(publication?.id || publication?.publication_id) && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="publication"
+          reportableId={publication.id || publication.publication_id}
+          targetTitle={publication.title}
+          targetSubtitle={
+            Array.isArray(publication?.authors) && publication.authors.length > 0
+              ? publication.authors.join(", ")
+              : publication?.authors || publication?.journal_name || undefined
+          }
+        />
+      )}
     </div>
   );
 }

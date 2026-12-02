@@ -1,3 +1,4 @@
+import ReportDialog from "@/components/reusable/ReportDialog";
 import RootDialog from "@/components/reusable/RootDialog";
 import {
   DropdownMenu,
@@ -14,9 +15,12 @@ import {
   setPostType,
   setPostVisibility,
 } from "@/feature/slice/postCompose/postComposeSlice";
-import { useGetProfileByIdQuery } from "@/feature/slice/user/userSlice";
+import {
+  useGetProfileByIdQuery,
+  useGetUserProfileQuery,
+} from "@/feature/slice/user/userSlice";
 import { PostFeedType } from "@/lib/type";
-import { MoreVertical } from "lucide-react";
+import { Flag, MoreVertical } from "lucide-react";
 import {
   DeleteIcon,
   PencileIcon,
@@ -39,10 +43,13 @@ function PostAction({ post, meta }: PostCardProps) {
   const { can_edit, media, can_delete, relationship_status, user, industry } =
     post || {};
   const { id: userId } = user || {};
+  const { data: currentProfileData } = useGetUserProfileQuery("profile");
+  const currentUserId = currentProfileData?.user?.id;
   const [menuOpen, setMenuOpen] = useState(false);
   const [isEdited, setIsEdited] = useState(false);
   const [isGroupEdited, setIsGroupEdited] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [action_label, setActionLabel] = useState("Connect");
   const dispatch = useDispatch();
   const { postType } = useSelector((state: any) => state.postCompose);
@@ -151,7 +158,12 @@ function PostAction({ post, meta }: PostCardProps) {
         {(can_edit ||
           can_delete ||
           meta?.is_creator ||
-          meta?.is_own_profile) && (
+          meta?.is_own_profile ||
+          Boolean(
+            post?.id &&
+              currentUserId &&
+              Number(currentUserId) !== Number(userId),
+          )) && (
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
@@ -162,22 +174,24 @@ function PostAction({ post, meta }: PostCardProps) {
                 <MoreVertical className="h-5 w-5 pointer-events-none" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="p-3    w-full">
+            <DropdownMenuContent className="p-3 w-full min-w-40">
               <h4 className="text-base font-semibold leading-[140%] text-headerColor md:text-lg">
                 Action
               </h4>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={(event) => {
-                  event.preventDefault();
-                  setMenuOpen(false);
-                  setIsDeleted(true);
-                }}
-                className={"cursor-pointer px-1 text-nowrap "}
-              >
-                <DeleteIcon />
-                Delete post
-              </DropdownMenuItem>
+              {Boolean(can_delete || meta?.is_creator || meta?.is_own_profile) && (
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setMenuOpen(false);
+                    setIsDeleted(true);
+                  }}
+                  className={"cursor-pointer px-1 text-nowrap "}
+                >
+                  <DeleteIcon />
+                  Delete post
+                </DropdownMenuItem>
+              )}
               {post?.visibility === "groups" && can_edit && (
                 <DropdownMenuItem
                   onSelect={(event) => {
@@ -191,7 +205,8 @@ function PostAction({ post, meta }: PostCardProps) {
                   Edit post
                 </DropdownMenuItem>
               )}
-              {post?.visibility !== "groups" && (
+              {post?.visibility !== "groups" &&
+                Boolean(can_edit || meta?.is_own_profile) && (
                 <DropdownMenuItem
                   onSelect={(event) => {
                     event.preventDefault();
@@ -230,10 +245,52 @@ function PostAction({ post, meta }: PostCardProps) {
                     <UserBanIcon /> Ban User
                   </DropdownMenuItem>
                 )}
+              {Boolean(
+                post?.id &&
+                  !can_edit &&
+                  !meta?.is_own_profile &&
+                  (!currentUserId || Number(currentUserId) !== Number(userId)),
+              ) && (
+                <>
+                  {Boolean(can_delete || meta?.is_creator) && (
+                    <DropdownMenuSeparator />
+                  )}
+                  <DropdownMenuItem
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      setMenuOpen(false);
+                      setReportOpen(true);
+                    }}
+                    className="cursor-pointer px-1.5 text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                  >
+                    <Flag className="h-4 w-4 text-rose-500" />
+                    Report post
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       </div>
+      {post?.id && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="post"
+          reportableId={post.id}
+          targetTitle={user?.name ? `Post by ${user.name}` : `Post #${post.id}`}
+          targetSubtitle={
+            post?.description
+              ? String(post.description).replace(/<[^>]*>/g, "").slice(0, 100)
+              : undefined
+          }
+          ownerName={user?.name}
+          canBlockOwner={Boolean(
+            userId &&
+              (!currentUserId || Number(currentUserId) !== Number(userId)),
+          )}
+        />
+      )}
       {isBanUser && (
         <GroupUserBanDialog open={isBanUser} setOpen={setIsBanUser} />
       )}

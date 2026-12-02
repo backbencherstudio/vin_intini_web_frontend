@@ -1,15 +1,17 @@
 "use client";
 
+import ReportDialog from "@/components/reusable/ReportDialog";
 import {
   useAdvertisementsClickMutation,
   useAdvertisementsImpressionMutation,
 } from "@/feature/slice/post/postSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { PublicationDataType } from "@/lib/type";
 import dayjs from "dayjs";
-import { ChevronRight, Dot, Sparkles } from "lucide-react";
+import { ChevronRight, Dot, Flag, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface PublicationCardProps {
   publication: PublicationDataType;
@@ -17,6 +19,14 @@ interface PublicationCardProps {
 
 export const PublicationCard = ({ publication }: PublicationCardProps) => {
   const pathName = usePathname();
+  const [reportOpen, setReportOpen] = useState(false);
+  const { data: myProfile } = useGetUserProfileQuery("profile");
+  const currentUserId = myProfile?.user?.id;
+  const isOwner = Boolean(
+    currentUserId &&
+      publication?.creator?.id &&
+      Number(currentUserId) === Number(publication.creator.id),
+  );
 
   const isBoosted = Boolean(
     publication?.is_boosted ||
@@ -215,15 +225,44 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
           )}
         </div>
 
-        <Link
-          href={`${pathName}/${publication.id}`}
-          onClick={handleLinkClick}
-          className="flex items-center gap-1 text-sm text-primaryColor hover:underline font-medium transition-transform group-hover:translate-x-0.5"
-        >
-          <span>Learn more</span>
-          <ChevronRight className="h-4 w-4" />
-        </Link>
+        <div className="flex items-center gap-3">
+          {!isOwner && (publication?.id || publication?.publication_id) && (
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              aria-label={`Report ${publication.title}`}
+              title="Report publication"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              <span>Report</span>
+            </button>
+          )}
+          <Link
+            href={`${pathName}/${publication.id}`}
+            onClick={handleLinkClick}
+            className="flex items-center gap-1 text-sm text-primaryColor hover:underline font-medium transition-transform group-hover:translate-x-0.5"
+          >
+            <span>Learn more</span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
+
+      {(publication?.id || publication?.publication_id) && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="publication"
+          reportableId={publication.id || publication.publication_id}
+          targetTitle={publication.title}
+          targetSubtitle={
+            Array.isArray(publication.authors) && publication.authors.length > 0
+              ? publication.authors.join(", ")
+              : publication.industry?.name || undefined
+          }
+        />
+      )}
     </div>
   );
 };

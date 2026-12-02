@@ -1,5 +1,6 @@
 "use client";
 
+import ReportDialog from "@/components/reusable/ReportDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import baseApiSlice from "@/feature/slice/baseApi";
 import {
@@ -76,6 +77,7 @@ function MessageRoot() {
 
   const [replyTo, setReplyTo] = useState<any>(null);
   const [pendingDeleteMsg, setPendingDeleteMsg] = useState<any>(null);
+  const [reportTargetMsg, setReportTargetMsg] = useState<any>(null);
   const [isDeletingMsg, setIsDeletingMsg] = useState(false);
   const [previewImage, setPreviewImage] = useState<PreviewImageTarget | null>(null);
   const [newIncomingCount, setNewIncomingCount] = useState(0);
@@ -926,6 +928,9 @@ function MessageRoot() {
           canReply={!isBlocked}
           canCopy={Boolean(contextMenu.msg?.message)}
           canDelete={Boolean(contextMenu.msg.is_mine)}
+          canReport={
+            !contextMenu.msg?.is_mine && Number(contextMenu.msg?.id) > 0
+          }
           onClose={handleCloseContextMenu}
           onReact={(emoji) => {
             void handleReactMessage(contextMenu.msg.id, emoji);
@@ -934,6 +939,34 @@ function MessageRoot() {
           onReply={handleMenuReply}
           onCopy={() => void handleMenuCopy()}
           onDelete={handleMenuDelete}
+          onReport={() => {
+            setReportTargetMsg(contextMenu.msg);
+            setContextMenu(null);
+          }}
+        />
+      )}
+
+      {reportTargetMsg && (
+        <ReportDialog
+          open={Boolean(reportTargetMsg)}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setReportTargetMsg(null);
+          }}
+          reportableType="message"
+          reportableId={reportTargetMsg.id}
+          targetTitle={
+            conversation?.other_user?.name
+              ? `Message from ${conversation.other_user.name}`
+              : "Direct Message"
+          }
+          targetSubtitle={
+            reportTargetMsg?.message
+              ? String(reportTargetMsg.message).slice(0, 100)
+              : reportTargetMsg?.file_name || "Attachment message"
+          }
+          ownerName={conversation?.other_user?.name || "this user"}
+          canBlockOwner={!conversation?.other_user?.blocked_by_me}
+          conversationId={Number(conversationId) || null}
         />
       )}
 

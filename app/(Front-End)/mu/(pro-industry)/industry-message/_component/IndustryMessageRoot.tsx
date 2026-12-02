@@ -4,6 +4,7 @@ import MessageBubble, {
   getMessagePreview,
   shouldGroupWithPrevious,
 } from "@/app/(Front-End)/mu/message/_component/MessageBubble";
+import ReportDialog from "@/components/reusable/ReportDialog";
 import MessageContextMenu from "@/app/(Front-End)/mu/message/_component/MessageContextMenu";
 import {
   ConfirmDialog,
@@ -79,6 +80,7 @@ function IndustryMessageRoot({
 
   const [replyTo, setReplyTo] = useState<any>(null);
   const [pendingDeleteMsg, setPendingDeleteMsg] = useState<any>(null);
+  const [reportTargetMsg, setReportTargetMsg] = useState<any>(null);
   const [isDeletingMsg, setIsDeletingMsg] = useState(false);
   const [previewImage, setPreviewImage] = useState<PreviewImageTarget | null>(null);
   const [newIncomingCount, setNewIncomingCount] = useState(0);
@@ -807,6 +809,9 @@ function IndustryMessageRoot({
           canReply={!isBlocked}
           canCopy={Boolean(contextMenu.msg?.message)}
           canDelete={Boolean(contextMenu.msg.is_mine)}
+          canReport={
+            !contextMenu.msg?.is_mine && Number(contextMenu.msg?.id) > 0
+          }
           onClose={handleCloseContextMenu}
           onReact={(emoji) => {
             void handleReact(contextMenu.msg.id, emoji);
@@ -815,6 +820,36 @@ function IndustryMessageRoot({
           onReply={handleMenuReply}
           onCopy={() => void handleMenuCopy()}
           onDelete={handleMenuDelete}
+          onReport={() => {
+            setReportTargetMsg(contextMenu.msg);
+            setContextMenu(null);
+          }}
+        />
+      )}
+
+      {reportTargetMsg && (
+        <ReportDialog
+          open={Boolean(reportTargetMsg)}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setReportTargetMsg(null);
+          }}
+          reportableType="industry_message"
+          reportableId={reportTargetMsg.id}
+          targetTitle={
+            activeParticipant?.name
+              ? `Message from ${activeParticipant.name}`
+              : "Company Chat Message"
+          }
+          targetSubtitle={
+            reportTargetMsg?.message
+              ? String(reportTargetMsg.message).slice(0, 100)
+              : reportTargetMsg?.file_name || "Attachment message"
+          }
+          ownerName={activeParticipant?.name || "this user"}
+          canBlockOwner={Boolean(
+            defaultMode === "industry" && !activeParticipant?.blocked_by_me,
+          )}
+          industryConversationId={Number(conversationId) || null}
         />
       )}
 

@@ -1,12 +1,14 @@
 "use client";
 
 import AdvertismentViewModal from "@/app/(Front-End)/mu/(pro-industry)/_component/advertisements/AdvertismentViewModal";
+import ReportDialog from "@/components/reusable/ReportDialog";
 import { useLikebyIndustryProductMutation } from "@/feature/slice/jobs/industrySlice";
 import { useAdvertisementsImpressionMutation } from "@/feature/slice/post/postSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { IndustryItemType } from "@/lib/type";
 import { LikeIcon, OpenEyeIcon } from "@/public/svgIcons/Icons";
 import image1 from "@/public/xray.jpg";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Flag } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,6 +24,15 @@ export const EquipmentCard = ({
   priority = false,
 }: EquipmentCardProps) => {
   const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const { data: myProfile } = useGetUserProfileQuery("profile");
+  const currentUserId = myProfile?.user?.id;
+  const isOwner = Boolean(
+    card?.is_owner ||
+      (currentUserId &&
+        card?.creator_id &&
+        Number(currentUserId) === Number(card.creator_id)),
+  );
   const [likebyIndustryProduct] = useLikebyIndustryProductMutation();
   const [sendImpression] = useAdvertisementsImpressionMutation();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -260,15 +271,30 @@ export const EquipmentCard = ({
           {description}
         </p>
 
-        <button
-          onClick={() => setViewModalOpen(true)}
-          className="flex cursor-pointer items-center gap-1 px-3 text-black hover:underline"
-        >
-          <span className="text-sm font-medium">
-            Learn more
-          </span>
-          <ChevronRight className="h-4 w-4" />
-        </button>
+        <div className="flex w-full items-center justify-between px-3">
+          <button
+            onClick={() => setViewModalOpen(true)}
+            className="flex cursor-pointer items-center gap-1 text-black hover:underline"
+          >
+            <span className="text-sm font-medium">
+              Learn more
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
+          {!isOwner && (card?.id || card?.product_id) && (
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              aria-label={`Report ${title}`}
+              title="Report product"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              <span>Report</span>
+            </button>
+          )}
+        </div>
 
         <div className="flex justify-between items-center px-10 w-full">
           <button
@@ -299,7 +325,7 @@ export const EquipmentCard = ({
         open={viewModalOpen}
         setOpen={setViewModalOpen}
         adId={card?.id}
-        is_owner={false}
+        is_owner={isOwner}
         isLiked={isLiked}
         likesCount={likesCount}
         isLiking={isLiking}
@@ -318,6 +344,17 @@ export const EquipmentCard = ({
           )
         }
       />
+
+      {(card?.id || card?.product_id) && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="product"
+          reportableId={card.id || card.product_id}
+          targetTitle={title}
+          targetSubtitle={subTitle || undefined}
+        />
+      )}
     </div>
   );
 };
