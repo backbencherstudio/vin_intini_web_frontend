@@ -13,7 +13,11 @@ import {
 } from "../../_components";
 
 function BioTechLayout({ children }: { children: React.ReactNode }) {
-  const { data: biotechData } = useGetBiotechnologyQuery("biotechnology");
+  const { data: biotechData } = useGetBiotechnologyQuery({
+    network_type: "psychology",
+    industry_type: "biotechnology",
+    view: "overview",
+  });
   const { data: feedData } = useGetProductFeedQuery({
     network_type: "psychology",
     industry_type: "biotechnology",
@@ -64,7 +68,7 @@ function BioTechLayout({ children }: { children: React.ReactNode }) {
         tabs={tabs}
       />
 
-      {children}
+      <div className="min-h-[640px] w-full min-w-0">{children}</div>
     </div>
   );
 }

@@ -45,6 +45,8 @@ export const IndustryFeedTabs = ({
             <Link
               key={tab.href || String(tab.id)}
               href={tab.href}
+              scroll={false}
+              prefetch={true}
               className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
                   ? "bg-primaryColor text-white shadow-xs"

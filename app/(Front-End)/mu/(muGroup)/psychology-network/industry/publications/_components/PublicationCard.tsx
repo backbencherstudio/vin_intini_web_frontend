@@ -163,18 +163,18 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
   return (
     <div
       ref={cardRef}
-      className="group flex w-full flex-col items-start gap-2.5 self-stretch border-b border-borderColor py-4 md:px-3 transition-colors hover:bg-sectionColor/60"
+      className="group flex w-full min-w-0 flex-col items-start gap-2.5 self-stretch border-b border-borderColor py-4 px-1 sm:px-2 md:px-3 transition-colors hover:bg-sectionColor/60"
     >
       {/* Journal and Tag Row */}
-      <div className="flex w-full flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+      <div className="flex w-full min-w-0 flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
         <Link
           href={`${pathName}/${publication.id}`}
           onClick={handleLinkClick}
-          className="min-w-0 text-base font-semibold leading-snug tracking-[0.08px] text-primaryColor hover:underline break-words"
+          className="min-w-0 text-sm sm:text-base font-semibold leading-snug tracking-[0.08px] text-primaryColor hover:underline break-words"
         >
           {publication.title}
         </Link>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center flex-wrap gap-2 max-w-full">
           {(publication.is_boosted || publication.is_sponsored) ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
               <Sparkles className="h-3 w-3 text-amber-600" />
@@ -187,7 +187,7 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
             </span>
           ) : null}
           {publication.publication_type && (
-            <span className="shrink-0 flex items-center capitalize rounded-full border border-borderColor/60 bg-white px-3 py-0.5 text-xs font-medium text-descriptionColor">
+            <span className="flex items-center capitalize rounded-full border border-borderColor/60 bg-white px-3 py-0.5 text-xs font-medium text-descriptionColor max-w-full truncate">
               {publication.publication_type}
             </span>
           )}
@@ -195,17 +195,17 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
       </div>
 
       {/* Title / Description */}
-      <p className="self-stretch text-sm font-normal leading-relaxed text-descriptionColor line-clamp-2">
+      <p className="self-stretch text-xs sm:text-sm font-normal leading-relaxed text-descriptionColor line-clamp-2 break-words">
         {publication.short_abstract || publication.abstract}
       </p>
 
       {/* Authors Row */}
       {publication.authors && publication.authors.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm min-w-0 max-w-full">
           {publication.authors.map((author, index) => (
             <span
               key={index}
-              className="px-3 py-0.5 text-xs text-primaryColor font-medium leading-relaxed rounded-full bg-lightGreenColor/50"
+              className="max-w-full truncate px-2.5 sm:px-3 py-0.5 text-xs text-primaryColor font-medium leading-relaxed rounded-full bg-lightGreenColor/50"
             >
               {author}
             </span>
@@ -214,12 +214,14 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
       )}
 
       {/* Date, Meta, and Button Row */}
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex items-center text-sm text-grayColor1">
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex items-center flex-wrap gap-y-1 text-xs sm:text-sm text-grayColor1 min-w-0">
           {publication.created_at && (
             <span>{dayjs(publication.created_at).format("DD MMM YYYY")}</span>
           )}
-          <Dot className="text-grayColor1 h-4 w-4" />
+          {publication.created_at && publication.network_type && (
+            <Dot className="text-grayColor1 h-4 w-4 shrink-0" />
+          )}
           {publication.network_type && (
             <span className="capitalize">{publication.network_type}</span>
           )}

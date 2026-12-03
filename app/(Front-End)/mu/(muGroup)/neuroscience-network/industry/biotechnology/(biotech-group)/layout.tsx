@@ -70,7 +70,7 @@ function NeuroscienceBioTechLayout({
         tabs={tabs}
       />
 
-      {children}
+      <div className="min-h-[640px] w-full min-w-0">{children}</div>
     </div>
   );
 }

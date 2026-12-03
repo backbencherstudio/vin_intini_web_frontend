@@ -27,7 +27,7 @@ export default function PublicationSectionPart() {
 
   return (
     <div className="flex w-full flex-col min-w-0">
-      <div className="flex w-full flex-col items-stretch gap-10 pt-2 min-w-0">
+      <div className="flex w-full flex-col items-stretch gap-6 sm:gap-8 pt-1 sm:pt-2 min-w-0">
         {isInitialLoading ? (
           <IndustrySkleton />
         ) : (
