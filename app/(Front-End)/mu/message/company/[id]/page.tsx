@@ -2,10 +2,8 @@ import IndustryMessageRoot from "../../../(pro-industry)/industry-message/_compo
 
 export default function CompanyMessagePage() {
   return (
-    <div className="h-full md:pl-4 bg-white">
-      <div className="border rounded-2xl w-full overflow-hidden bg-white">
-        <IndustryMessageRoot defaultMode="user" />
-      </div>
+    <div className="w-full h-full">
+      <IndustryMessageRoot defaultMode="user" />
     </div>
   );
 }

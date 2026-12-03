@@ -33,6 +33,7 @@ import {
 } from "@/feature/slice/message/industryMessageSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { useBlockStatusSync } from "@/lib/userChannel";
+import { MessageSquare } from "lucide-react";
 import { useParams } from "next/navigation";
 import {
   useCallback,
@@ -757,7 +758,7 @@ function IndustryMessageRoot({
           ref={containerRef}
           onScroll={handleScroll}
           style={{ overflowAnchor: "none" }}
-          className="flex-1 min-h-0 bg-[#F8FAFB] overflow-y-auto overflow-x-hidden custom-scrollbar p-2.5 sm:p-4 md:p-5 overscroll-contain"
+          className="flex-1 min-h-0 border-t border-gray-100 bg-[#F8FAFB] overflow-y-auto overflow-x-hidden custom-scrollbar px-2.5 sm:px-3 py-4! md:p-6! overscroll-contain"
         >
           <div ref={contentRef} className="pb-2">
             {isInitialLoading && (
@@ -779,8 +780,14 @@ function IndustryMessageRoot({
             )}
 
             {chatMessages.length === 0 && !isInitialLoading && (
-              <div className="text-center text-gray-400 text-sm py-12">
-                Start a conversation with {activeParticipant?.name || "this user"}.
+              <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 py-10">
+                <MessageSquare className="w-8 h-8 text-primaryColor/50 mb-2" />
+                <p className="text-sm font-medium text-headerColor">
+                  No messages yet
+                </p>
+                <p className="text-xs text-descriptionColor mt-1">
+                  Say hello to {activeParticipant?.name || "this user"}.
+                </p>
               </div>
             )}
 
