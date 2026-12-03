@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/context-menu";
 import { useGetMyConnectionsQuery } from "@/feature/slice/connect/connectSlice";
 import {
+  messageSlice,
   useArchiveMessageMutation,
   useDeleteConversationMutation,
   useGetConversationListQuery,
@@ -18,6 +19,7 @@ import {
   useUnarchiveMessageMutation,
 } from "@/feature/slice/message/messageSlice";
 import {
+  industryMessageSlice,
   useArchiveIndustryMessageMutation,
   useDeleteIndustryConversationMutation,
   useGetIndustryConversationListQuery,
@@ -133,6 +135,10 @@ function MessageUserSection() {
   const [archiveIndustryMessage] = useArchiveIndustryMessageMutation();
   const [unarchiveIndustryMessage] = useUnarchiveIndustryMessageMutation();
   const [deleteIndustryConversation] = useDeleteIndustryConversationMutation();
+  const prefetchDirectMessages = messageSlice.usePrefetch("getConversationMessages");
+  const prefetchIndustryMessages = industryMessageSlice.usePrefetch(
+    "getIndustryConversationMessages",
+  );
 
   const unifiedConversations = useMemo(() => {
     const normalize = (item: any, isCompany: boolean) => ({
@@ -230,12 +236,26 @@ function MessageUserSection() {
     Number(params?.id) === Number(row.id) &&
     isCompanyRoute === Boolean(row._isCompany);
 
-  const handleOpenConversation = (row: any) => {
+  const buildConversationHref = (row: any) => {
     const query = searchParams.toString();
     const basePath = row._isCompany
       ? `/mu/message/company/${row.id}`
       : `/mu/message/${row.id}`;
-    router.push(query ? `${basePath}?${query}` : basePath);
+    return query ? `${basePath}?${query}` : basePath;
+  };
+
+  const handlePrefetchConversation = (row: any) => {
+    if (!row?.id || isRowSelected(row)) return;
+    router.prefetch(buildConversationHref(row));
+    if (row._isCompany) {
+      prefetchIndustryMessages(row.id, { ifOlderThan: 30 });
+    } else {
+      prefetchDirectMessages(row.id, { ifOlderThan: 30 });
+    }
+  };
+
+  const handleOpenConversation = (row: any) => {
+    router.push(buildConversationHref(row));
   };
 
   const handleToggleRead = async (row: any) => {
@@ -504,6 +524,8 @@ function MessageUserSection() {
                 <ContextMenuTrigger asChild>
                   <div
                     onClick={() => handleOpenConversation(row)}
+                    onMouseEnter={() => handlePrefetchConversation(row)}
+                    onFocus={() => handlePrefetchConversation(row)}
                     className={`group/row px-2.5 py-2.5 rounded-xl flex items-center cursor-pointer gap-3 text-left transition-all ${
                       selected
                         ? "bg-[#E8F6F8] ring-1 ring-[#BDE4EB]/80"

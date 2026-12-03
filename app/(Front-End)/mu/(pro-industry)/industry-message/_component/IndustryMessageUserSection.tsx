@@ -8,6 +8,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
+  industryMessageSlice,
   useArchiveIndustryMessageMutation,
   useDeleteIndustryConversationMutation,
   useGetIndustryConversationListQuery,
@@ -132,13 +133,25 @@ function IndustryMessageUserSection() {
     { id: 3, name: "archived" },
   ];
 
-  const handleReadMessage = (messageId: number) => {
+  const buildConversationHref = (messageId: number) => {
     const query = searchParams.toString();
-    router.push(
-      query
-        ? `/mu/industry-message/${messageId}?${query}`
-        : `/mu/industry-message/${messageId}`,
-    );
+    return query
+      ? `/mu/industry-message/${messageId}?${query}`
+      : `/mu/industry-message/${messageId}`;
+  };
+
+  const prefetchIndustryMessages = industryMessageSlice.usePrefetch(
+    "getIndustryConversationMessages",
+  );
+
+  const handlePrefetchConversation = (messageId: number) => {
+    if (!messageId || Number(params?.id) === Number(messageId)) return;
+    router.prefetch(buildConversationHref(messageId));
+    prefetchIndustryMessages(messageId, { ifOlderThan: 30 });
+  };
+
+  const handleReadMessage = (messageId: number) => {
+    router.push(buildConversationHref(messageId));
   };
 
   const handleToggleRead = async (msg: any) => {
@@ -328,6 +341,8 @@ function IndustryMessageUserSection() {
                 <ContextMenuTrigger asChild>
                   <div
                     onClick={() => handleReadMessage(msg.id)}
+                    onMouseEnter={() => handlePrefetchConversation(msg.id)}
+                    onFocus={() => handlePrefetchConversation(msg.id)}
                     className={`group/row px-2.5 py-2.5 rounded-xl flex items-center cursor-pointer gap-3 text-left transition-all ${
                       Number(params?.id) === msg.id
                         ? "bg-[#E8F6F8] ring-1 ring-[#BDE4EB]/80"
