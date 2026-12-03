@@ -43,6 +43,16 @@ export function isImageMessage(msg: any): boolean {
   );
 }
 
+export function isVideoMessage(msg: any): boolean {
+  const category = String(msg?.file_category || "").toLowerCase();
+  const target = String(msg?.file_name || msg?.file_url || "");
+  return (
+    category === "video" ||
+    msg?.type === "video" ||
+    /\.(mp4|webm|mov|avi|mkv)$/i.test(target)
+  );
+}
+
 export function getMessagePreview(msg: any) {
   if (!msg) return "";
   if (msg.message) return msg.message;
@@ -254,10 +264,13 @@ export default function MessageBubble({
   };
 
   const handleOpenMedia = (url: string) => {
-    if (isImageMessage(msg) && onPreviewImage) {
+    const isVideo = isVideoMessage(msg);
+    if ((isImageMessage(msg) || isVideo) && onPreviewImage) {
       onPreviewImage({
         url,
         fileName: msg?.file_name,
+        fileSize: msg?.file_size,
+        mediaType: isVideo ? "video" : "image",
         messageId: msg?.id,
         isIndustry,
       });

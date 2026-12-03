@@ -104,7 +104,13 @@ function MessageFileRenderer({
   }
 
   if (isVideo) {
-    return <SmartVideoPlayer src={fileUrl} onViewFile={onViewFile} />;
+    return (
+      <SmartVideoPlayer
+        src={fileUrl}
+        fileName={fileName}
+        onViewFile={onViewFile}
+      />
+    );
   }
 
   const chipClass =

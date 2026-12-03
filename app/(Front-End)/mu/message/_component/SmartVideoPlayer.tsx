@@ -9,12 +9,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 interface SmartVideoPlayerProps {
   src: string;
+  fileName?: string | null;
   poster?: string;
   onViewFile?: (url: string) => void;
 }
 
 export default function SmartVideoPlayer({
   src,
+  fileName,
   poster,
   onViewFile,
 }: SmartVideoPlayerProps) {
@@ -81,6 +83,12 @@ export default function SmartVideoPlayer({
     setCurrentTime("0:00");
   };
 
+  const extBadge = (() => {
+    const target = fileName || src;
+    const match = target.match(/\.([a-z0-9]+)(?:\?|$)/i);
+    return match ? match[1].toUpperCase() : "VIDEO";
+  })();
+
   return (
     <div
       onClick={togglePlay}
@@ -114,17 +122,19 @@ export default function SmartVideoPlayer({
         </div>
       </div>
 
-      {/* Top Floating Badge (Duration / Fullscreen) */}
-      <div className="absolute top-2 right-2 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      {/* Top Floating Expand Button */}
+      <div className="absolute top-2 right-2 flex items-center gap-1.5 opacity-95 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
         {onViewFile && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              pauseVideo();
               onViewFile(src);
             }}
-            title="Open Fullscreen"
-            className="p-1.5 rounded-full bg-black/50 backdrop-blur-sm text-white hover:bg-black/80 transition-colors"
+            aria-label="Open video modal"
+            title="Expand video"
+            className="p-1.5 rounded-full bg-black/60 backdrop-blur-sm text-white hover:bg-black/85 transition-colors cursor-pointer shadow"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
@@ -132,10 +142,10 @@ export default function SmartVideoPlayer({
       </div>
 
       {/* Bottom Minimal Progress Bar & Time */}
-      <div className="absolute bottom-0 inset-x-0 bg-leaner-to-t from-black/80 via-black/40 to-transparent p-2 pt-4 flex flex-col gap-1">
+      <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 pt-4 flex flex-col gap-1">
         <div className="flex items-center justify-between text-[10px] font-medium text-white/90 px-0.5">
           <span>{isPlaying ? currentTime : duration}</span>
-          <span className="text-white/60">MP4</span>
+          <span className="text-white/70">{extBadge}</span>
         </div>
 
         {/* Custom Slim Progress Track */}

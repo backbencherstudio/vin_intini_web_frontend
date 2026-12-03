@@ -20,6 +20,10 @@ import {
   useUnblockUserMutation,
 } from "@/feature/slice/message/messageSlice";
 import { downloadChatAttachment } from "@/lib/downloadChatFile";
+import {
+  registerMediaPlayback,
+  unregisterMediaPlayback,
+} from "@/lib/mediaPlayback";
 import emptyImage from "@/public/empty_user.jpg";
 import dayjs from "dayjs";
 import {
@@ -29,14 +33,20 @@ import {
   ChevronDown,
   Download,
   ExternalLink,
+  Film,
+  Image as ImageIcon,
   Loader2,
   MoreVertical,
+  RotateCcw,
   ShieldOff,
   Trash2,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { IoMdDoneAll } from "react-icons/io";
 
@@ -110,6 +120,8 @@ export function ConfirmDialog({
 export interface PreviewImageTarget {
   url: string;
   fileName?: string | null;
+  fileSize?: number | null;
+  mediaType?: "image" | "video";
   messageId?: number | string | null;
   isIndustry?: boolean;
 }
@@ -119,8 +131,17 @@ interface ImageLightboxModalProps {
   onClose: () => void;
 }
 
+function formatLightboxBytes(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) {
   const [isDownloading, setIsDownloading] = useState(false);
+  const [zoom, setZoom] = useState<number>(1);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const resolved = useMemo<PreviewImageTarget | null>(
     () =>
@@ -132,80 +153,219 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
     [image],
   );
 
+  const isVideo = useMemo(() => {
+    if (!resolved) return false;
+    if (resolved.mediaType === "video") return true;
+    if (resolved.mediaType === "image") return false;
+    const target = `${resolved.fileName || ""} ${resolved.url}`;
+    return /\.(mp4|webm|ogg|mov|avi|mkv)(\?|$)/i.test(target);
+  }, [resolved]);
+
+  const pauseLightboxVideo = useCallback(() => {
+    const el = videoRef.current;
+    if (el && !el.paused) {
+      el.pause();
+    }
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setZoom(1);
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
     if (!resolved) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
     document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [resolved, onClose]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKey);
+      unregisterMediaPlayback(pauseLightboxVideo);
+    };
+  }, [resolved, handleClose, pauseLightboxVideo]);
 
-  if (!resolved) return null;
+  if (!resolved || typeof document === "undefined") return null;
+
+  const sizeLabel = formatLightboxBytes(resolved.fileSize);
+  const displayName =
+    resolved.fileName || (isVideo ? "Video attachment" : "Image preview");
 
   const handleDownload = async () => {
     setIsDownloading(true);
     try {
       await downloadChatAttachment(resolved);
     } catch {
-      toast.error("Could not download image. Please try opening original.");
+      toast.error(
+        `Could not download ${isVideo ? "video" : "image"}. Please try opening original.`,
+      );
     } finally {
       setIsDownloading(false);
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-[9999] bg-black/92 backdrop-blur-md flex flex-col select-none animate-in fade-in duration-150"
+      onClick={handleClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Image preview"
+      aria-label={isVideo ? "Video preview" : "Image preview"}
     >
-      <div
-        className="relative max-w-4xl max-h-[90vh] flex flex-col items-center gap-3"
+      {/* Top Toolbar */}
+      <header
         onClick={(e) => e.stopPropagation()}
+        className="h-16 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-white/10 bg-black/45 shrink-0"
       >
-        <div className="flex items-center gap-2 self-end">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center text-white/90 shrink-0">
+            {isVideo ? (
+              <Film className="w-4 h-4" />
+            ) : (
+              <ImageIcon className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-white truncate max-w-[180px] sm:max-w-xs md:max-w-md">
+              {displayName}
+            </p>
+            <p className="text-[11px] text-white/55 flex items-center gap-1.5">
+              <span className="uppercase tracking-wide font-semibold">
+                {isVideo ? "Video" : "Image"}
+              </span>
+              {sizeLabel && (
+                <>
+                  <span>·</span>
+                  <span>{sizeLabel}</span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {!isVideo && (
+            <div className="hidden sm:flex items-center rounded-lg bg-white/10 border border-white/10 p-0.5 mr-1">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+                disabled={zoom <= 1}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="p-1.5 rounded-md text-white/85 hover:text-white hover:bg-white/10 disabled:opacity-35 transition cursor-pointer"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                title="Reset zoom"
+                className="px-2 text-[11px] font-medium text-white/80 hover:text-white tabular-nums cursor-pointer"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.5).toFixed(2))))}
+                disabled={zoom >= 2.5}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="p-1.5 rounded-md text-white/85 hover:text-white hover:bg-white/10 disabled:opacity-35 transition cursor-pointer"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              {zoom > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setZoom(1)}
+                  aria-label="Reset zoom"
+                  title="Reset"
+                  className="p-1.5 rounded-md text-white/85 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             disabled={isDownloading}
             onClick={() => void handleDownload()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/15 hover:bg-white/25 disabled:opacity-60 text-white text-xs font-medium transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primaryColor hover:bg-primaryColor/90 disabled:opacity-60 text-white text-xs font-medium shadow-sm transition cursor-pointer"
           >
             {isDownloading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            {isDownloading ? "Downloading…" : "Download"}
+            <span className="hidden sm:inline">
+              {isDownloading ? "Downloading…" : "Download"}
+            </span>
           </button>
+
           <a
             href={resolved.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-medium transition"
+            title="Open original in new tab"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            Open original
+            <span className="hidden md:inline">Open original</span>
           </a>
+
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close image preview"
-            className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+            onClick={handleClose}
+            aria-label="Close preview"
+            title="Close (Esc)"
+            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white transition cursor-pointer ml-1"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={resolved.url}
-          alt={resolved.fileName || "Attachment preview"}
-          className="max-h-[80vh] max-w-full rounded-lg object-contain shadow-2xl"
-        />
+      </header>
+
+      {/* Centered Media Stage */}
+      <div className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 overflow-auto">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="relative flex items-center justify-center max-w-full max-h-full"
+        >
+          {isVideo ? (
+            <video
+              key={resolved.url}
+              ref={videoRef}
+              src={resolved.url}
+              controls
+              autoPlay
+              playsInline
+              onPlay={() => registerMediaPlayback(pauseLightboxVideo)}
+              className="max-w-[92vw] max-h-[calc(100dvh-130px)] rounded-xl shadow-2xl bg-black border border-white/10 outline-none"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={resolved.url}
+              alt={displayName}
+              onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 1.75))}
+              style={{
+                transform: `scale(${zoom})`,
+                transformOrigin: "center center",
+              }}
+              className={`max-w-[92vw] max-h-[calc(100dvh-130px)] rounded-xl object-contain shadow-2xl transition-transform duration-200 ${
+                zoom > 1 ? "cursor-zoom-out" : "cursor-zoom-in"
+              }`}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
