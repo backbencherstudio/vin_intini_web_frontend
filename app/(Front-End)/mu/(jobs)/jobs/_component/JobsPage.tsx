@@ -49,7 +49,11 @@ export default function JobsPage() {
               : `${jobsType}`}
           </h1>
           <p className="text-sm text-descriptionColor mt-1">
-            {jobsType} jobs that will perfectly match your profile.
+            {jobsResponse?.state?.name
+              ? `Explore open ${activeFilter === "all" ? "positions" : jobsType.toLowerCase()} in ${jobsResponse.state.name} across the Mind Unite network.`
+              : activeFilter === "all"
+                ? "Explore open positions and career opportunities across the Mind Unite network."
+                : `Browse available ${jobsType.toLowerCase()} across the Mind Unite network.`}
           </p>
         </div>
       </header>

@@ -77,11 +77,6 @@ export const JobCard = memo(({ job }: { job: userJobType }) => {
                 {detail}
               </span>
             ))}
-            {job?.is_applied && (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-                Easy Apply
-              </span>
-            )}
           </p>
         )}
 
