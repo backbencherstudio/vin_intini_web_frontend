@@ -368,7 +368,10 @@ function IndustryMessageUserSection() {
                               ? "Sent a voice message"
                               : msg.last_message?.type === "file" ||
                                   msg.last_message?.type === "image" ||
-                                  msg.last_message?.type === "pdf"
+                                  msg.last_message?.type === "pdf" ||
+                                  msg.last_message?.type === "document" ||
+                                  msg.last_message?.type === "archive" ||
+                                  msg.last_message?.type === "other"
                                 ? "Sent an attachment"
                                 : msg.last_message?.type === "video"
                                   ? "Sent a video"

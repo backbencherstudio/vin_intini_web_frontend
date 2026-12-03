@@ -24,6 +24,23 @@ export function useIndustryConversationEcho({
   const [connectionState, setConnectionState] = useState<string>("connecting");
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastTypingAtRef = useRef(0);
+  const callbacksRef = useRef({
+    onMessageSent,
+    onMessageDeleted,
+    onReactionChanged,
+    onConversationRead,
+    onConnectionRestored,
+  });
+
+  useEffect(() => {
+    callbacksRef.current = {
+      onMessageSent,
+      onMessageDeleted,
+      onReactionChanged,
+      onConversationRead,
+      onConnectionRestored,
+    };
+  }, [onMessageSent, onMessageDeleted, onReactionChanged, onConversationRead, onConnectionRestored]);
 
   useEffect(() => {
     if (!echo || !conversationId) {
@@ -34,7 +51,7 @@ export function useIndustryConversationEcho({
     const updateConnectionState = (state: { current: string; previous: string }) => {
       setConnectionState(state.current);
       if (state.current === "connected" && state.previous !== "connected") {
-        void onConnectionRestored();
+        void callbacksRef.current.onConnectionRestored();
       }
     };
     if (pusherConnection) {
@@ -48,19 +65,19 @@ export function useIndustryConversationEcho({
     const handleMessageSent = async (data: any) => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       setIsOtherUserTyping(false);
-      await onMessageSent(data);
+      await callbacksRef.current.onMessageSent(data);
     };
 
     const handleMessageDeleted = (data: any) => {
-      onMessageDeleted(data);
+      callbacksRef.current.onMessageDeleted(data);
     };
 
     const handleReactionChanged = (data: any) => {
-      onReactionChanged(data);
+      callbacksRef.current.onReactionChanged(data);
     };
 
     const handleConversationRead = (data: any) => {
-      onConversationRead?.(data);
+      callbacksRef.current.onConversationRead?.(data);
     };
 
     const handleTypingEvent = (payload?: any) => {
@@ -93,14 +110,7 @@ export function useIndustryConversationEcho({
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       echo?.leave(channelName);
     };
-  }, [
-    conversationId,
-    onMessageSent,
-    onMessageDeleted,
-    onReactionChanged,
-    onConversationRead,
-    onConnectionRestored,
-  ]);
+  }, [conversationId]);
 
   const whisperTyping = useCallback(
     (isTyping = true) => {

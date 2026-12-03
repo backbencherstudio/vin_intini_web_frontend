@@ -20,6 +20,7 @@ import MessageInputBar from "@/app/(Front-End)/mu/message/_component/MessageInpu
 import TypingIndicator from "@/app/(Front-End)/mu/message/_component/TypingIndicator";
 import { useMessageScroller } from "@/app/(Front-End)/mu/message/_component/useMessageScroller";
 import { useReplyJump } from "@/app/(Front-End)/mu/message/_component/useReplyJump";
+import { Skeleton } from "@/components/ui/skeleton";
 import baseApiSlice from "@/feature/slice/baseApi";
 import {
   useDeleteIndustryMessageMutation,
@@ -175,6 +176,7 @@ function IndustryMessageRoot({
       markReadInFlightRef.current = true;
       hasPendingServerUnreadRef.current = false;
       setNewIncomingCount(0);
+      setFirstUnreadMessageId(null);
       try {
         await markConversationRead(conversationId);
       } catch {
@@ -425,6 +427,17 @@ function IndustryMessageRoot({
     onLayoutCommit();
   }, [chatMessages, isOtherUserTyping, onLayoutCommit]);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !isOtherUserTyping) return;
+
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom > 120) return;
+
+    const id = requestAnimationFrame(() => scrollToBottom(false));
+    return () => cancelAnimationFrame(id);
+  }, [containerRef, isOtherUserTyping, scrollToBottom]);
+
   const handleScroll = async (e: UIEvent<HTMLDivElement>) => {
     const container = e.currentTarget;
     updatePinnedState();
@@ -492,7 +505,7 @@ function IndustryMessageRoot({
         reply_to: targetReplyId ? messagesById.get(Number(targetReplyId)) ?? null : null,
         reactions: [],
         created_at: new Date().toISOString(),
-        _retryPayload: { content, file },
+        _retryPayload: { content, file, replyToId: targetReplyId ?? null },
       };
 
       if (!existingTempId) {
@@ -562,7 +575,7 @@ function IndustryMessageRoot({
           reply_to: itemReplyId ? messagesById.get(Number(itemReplyId)) ?? null : null,
           reactions: [],
           created_at: new Date().toISOString(),
-          _retryPayload: { content: caption, file },
+          _retryPayload: { content: caption, file, replyToId: itemReplyId },
         };
         return { tempId, caption, file, itemReplyId, optimisticMessage };
       });
@@ -594,8 +607,13 @@ function IndustryMessageRoot({
   );
 
   const handleSendVoice = useCallback(
-    async (blob: Blob) => {
+    async (blob: Blob, overrideReplyId?: number | string | null) => {
       if (!conversationId) return;
+
+      const repliedId = overrideReplyId === undefined ? replyTo?.id : overrideReplyId;
+      if (overrideReplyId === undefined) {
+        setReplyTo(null);
+      }
 
       const tempId = --optimisticIdRef.current;
       const objectUrl = URL.createObjectURL(blob);
@@ -608,9 +626,11 @@ function IndustryMessageRoot({
         message: null,
         file_url: objectUrl,
         file_name: "voice.mp3",
+        reply_to: repliedId ? messagesById.get(Number(repliedId)) ?? null : null,
         reactions: [],
         created_at: new Date().toISOString(),
         _retryVoiceBlob: blob,
+        _retryReplyId: repliedId ?? null,
       };
 
       requestScrollToBottom(false);
@@ -619,8 +639,6 @@ function IndustryMessageRoot({
         void flushMarkAsRead(true);
       }
       appendMessage(optimisticMessage);
-      const repliedId = replyTo?.id;
-      setReplyTo(null);
 
       const formData = new FormData();
       formData.append("type", "voice");
@@ -650,20 +668,20 @@ function IndustryMessageRoot({
         toast.error(err?.data?.message || "Failed to send voice message.");
       }
     },
-    [appendMessage, conversationId, flushMarkAsRead, removeMessage, replaceMessage, replyTo, retryLoadConversation, requestScrollToBottom, sendMessage],
+    [appendMessage, conversationId, flushMarkAsRead, messagesById, removeMessage, replaceMessage, replyTo, retryLoadConversation, requestScrollToBottom, sendMessage],
   );
 
   const handleRetryFailed = useCallback(
     (failedMsg: any) => {
       if (failedMsg?._retryVoiceBlob) {
         removeMessage(failedMsg.id);
-        void handleSendVoice(failedMsg._retryVoiceBlob);
+        void handleSendVoice(failedMsg._retryVoiceBlob, failedMsg._retryReplyId ?? null);
         return;
       }
       if (failedMsg?._retryPayload) {
-        const { content, file } = failedMsg._retryPayload;
+        const { content, file, replyToId } = failedMsg._retryPayload;
         removeMessage(failedMsg.id);
-        void sendSinglePayload(content || "", file || null, null);
+        void sendSinglePayload(content || "", file || null, replyToId ?? null);
       }
     },
     [handleSendVoice, removeMessage, sendSinglePayload],
@@ -695,15 +713,25 @@ function IndustryMessageRoot({
       } md:min-h-[480px] md:max-h-[720px] relative overflow-hidden bg-white`}
     >
       <div className="shrink-0">
-        <IndustryChatHeader
-          user={targetParticipant}
-          industry={conversation?.industry}
-          mode={isIndustryView ? "industry" : "user"}
-          conversationId={conversationId}
-          isOtherUserTyping={isOtherUserTyping}
-          connectionState={connectionState}
-          onSafetyUpdated={() => void retryLoadConversation?.()}
-        />
+        {isInitialLoading ? (
+          <div className="flex items-center p-3 gap-3 rounded-xl">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <div>
+              <Skeleton className="h-4 w-32 mt-2" />
+              <Skeleton className="h-3 w-20 mt-1" />
+            </div>
+          </div>
+        ) : (
+          <IndustryChatHeader
+            user={targetParticipant}
+            industry={conversation?.industry}
+            mode={isIndustryView ? "industry" : "user"}
+            conversationId={conversationId}
+            isOtherUserTyping={isOtherUserTyping}
+            connectionState={connectionState}
+            onSafetyUpdated={() => void retryLoadConversation?.()}
+          />
+        )}
       </div>
 
       <div className="relative flex-1 flex flex-col min-h-0">
@@ -714,6 +742,18 @@ function IndustryMessageRoot({
           className="flex-1 min-h-0 bg-[#F8FAFB] overflow-y-auto overflow-x-hidden custom-scrollbar p-2.5 sm:p-4 md:p-5 overscroll-contain"
         >
           <div ref={contentRef} className="pb-2">
+            {isInitialLoading && (
+              <div className="space-y-3.5 py-2">
+                <div className="flex items-end gap-2.5 justify-start">
+                  <Skeleton className="w-8 h-8 rounded-full shrink-0 bg-gray-200" />
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-10 w-48 sm:w-64 rounded-2xl rounded-bl-xs bg-gray-200" />
+                    <Skeleton className="h-2.5 w-12 ml-1 bg-gray-200" />
+                  </div>
+                </div>
+              </div>
+            )}
+
             {isLoadingOlder && (
               <div className="text-center text-xs text-gray-400 py-2">
                 Loading older messages…
@@ -846,9 +886,7 @@ function IndustryMessageRoot({
               : reportTargetMsg?.file_name || "Attachment message"
           }
           ownerName={activeParticipant?.name || "this user"}
-          canBlockOwner={Boolean(
-            defaultMode === "industry" && !activeParticipant?.blocked_by_me,
-          )}
+          canBlockOwner={Boolean(partnerUserId && !activeParticipant?.blocked_by_me)}
           industryConversationId={Number(conversationId) || null}
         />
       )}

@@ -262,15 +262,11 @@ export default function MainNavbar() {
           })}
         </nav>
 
-        <div className="hidden items-center space-x-3.5 min-[1132px]:flex">
-          <UserHeaderInfo />
-        </div>
-
-        <div className="flex items-center gap-2 min-[1132px]:hidden">
+        <div className="flex items-center gap-2 min-[1132px]:gap-3.5">
           <UserHeaderInfo />
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="text-2xl border p-0.5 rounded text-headerColor focus:outline-none"
+            className="text-2xl border p-0.5 rounded text-headerColor focus:outline-none min-[1132px]:hidden"
           >
             {menuOpen ? <HiX /> : <HiOutlineMenu />}
           </button>

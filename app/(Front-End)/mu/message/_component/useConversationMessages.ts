@@ -24,18 +24,21 @@ export function useConversationMessages(
     id: string;
     isBlocked: boolean;
     blockedByMe: boolean;
+    baseIsBlocked: boolean;
+    baseBlockedByMe: boolean;
   } | null>(null);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState<boolean>(false);
-  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const isLoadingOlderRef = useRef(false);
+  const [loadingOlderConvId, setLoadingOlderConvId] = useState<string | null>(null);
+  const loadingOlderForConvRef = useRef<string | null>(null);
   const loadedConversationIdRef = useRef<string | null>(null);
   const activeConversationIdRef = useRef(conversationId);
   const hasInitialMessagesRef = useRef(false);
 
   useEffect(() => {
     activeConversationIdRef.current = conversationId;
+    loadingOlderForConvRef.current = null;
   }, [conversationId]);
 
   // Always refetch on mount/conversation switch so navigating back never sticks on stale cache.
@@ -43,6 +46,9 @@ export function useConversationMessages(
     skip: !conversationId,
     refetchOnMountOrArgChange: true,
   });
+
+  const serverIsBlocked = Boolean(cachedResult?.currentData?.other_user?.is_blocked);
+  const serverBlockedByMe = Boolean(cachedResult?.currentData?.other_user?.blocked_by_me);
 
   useEffect(() => {
     if (!conversationId) return;
@@ -57,7 +63,6 @@ export function useConversationMessages(
         setChatMessages(latest);
         setNextCursor(res?.next_cursor || null);
         setHasMore(Boolean(res?.has_more || res?.next_cursor));
-        setBlockOverride(null);
         if (latest.length > 0) {
           onLoaded?.(res);
         }
@@ -86,8 +91,13 @@ export function useConversationMessages(
     cachedResult.currentData ??
     (syncedMeta?.id === conversationId ? syncedMeta.data : null);
 
+  const isOverrideValid =
+    blockOverride?.id === conversationId &&
+    blockOverride.baseIsBlocked === serverIsBlocked &&
+    blockOverride.baseBlockedByMe === serverBlockedByMe;
+
   const conversation =
-    rawConversation && blockOverride?.id === conversationId && rawConversation.other_user
+    rawConversation && isOverrideValid && rawConversation.other_user
       ? {
           ...rawConversation,
           other_user: {
@@ -152,15 +162,12 @@ export function useConversationMessages(
   const updateMessageReactions = useCallback(
     (messageId: any, reactions: any[]) => {
       setChatMessages((prev) =>
-        prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)),
-      );
-      dispatch(
-        baseApiSlice.util.invalidateTags([
-          { type: "message", id: String(conversationId) },
-        ]),
+        prev.map((m) =>
+          Number(m.id) === Number(messageId) ? { ...m, reactions } : m,
+        ),
       );
     },
-    [conversationId, dispatch],
+    [],
   );
 
   const markConversationRead = useCallback(
@@ -173,11 +180,13 @@ export function useConversationMessages(
 
   const loadOlderPage = useCallback(
     async (cursor: string) => {
-      if (isLoadingOlderRef.current) return null;
+      if (!conversationId || !cursor || loadingOlderForConvRef.current === conversationId) {
+        return null;
+      }
       const targetConvId = conversationId;
 
-      isLoadingOlderRef.current = true;
-      setIsLoadingOlder(true);
+      loadingOlderForConvRef.current = targetConvId;
+      setLoadingOlderConvId(targetConvId);
       try {
         const res: any = await fetchMessages({
           id: targetConvId,
@@ -200,8 +209,10 @@ export function useConversationMessages(
         console.error("Failed to load older messages", err);
         return null;
       } finally {
-        isLoadingOlderRef.current = false;
-        setIsLoadingOlder(false);
+        if (loadingOlderForConvRef.current === targetConvId) {
+          loadingOlderForConvRef.current = null;
+          setLoadingOlderConvId((prev) => (prev === targetConvId ? null : prev));
+        }
       }
     },
     [conversationId, fetchMessages],
@@ -209,21 +220,27 @@ export function useConversationMessages(
 
   const syncMessagesAfter = useCallback(
     async (messageId: number) => {
+      if (!conversationId) return;
+      const targetConvId = conversationId;
       let cursor: string | null = null;
 
       try {
         do {
           const response: any = await fetchMessages({
-            id: conversationId,
+            id: targetConvId,
             afterId: messageId,
             cursor,
           }).unwrap();
+
+          if (activeConversationIdRef.current !== targetConvId) {
+            return;
+          }
 
           for (const message of response?.data ?? []) {
             appendMessage(message);
           }
 
-          setSyncedMeta({ id: conversationId, data: response });
+          setSyncedMeta({ id: targetConvId, data: response });
           cursor = response?.has_more ? response?.next_cursor ?? null : null;
         } while (cursor);
       } catch (error) {
@@ -236,9 +253,15 @@ export function useConversationMessages(
   const updateBlockStatus = useCallback(
     (isBlocked: boolean, blockedByMe: boolean) => {
       if (!conversationId) return;
-      setBlockOverride({ id: conversationId, isBlocked, blockedByMe });
+      setBlockOverride({
+        id: conversationId,
+        isBlocked,
+        blockedByMe,
+        baseIsBlocked: serverIsBlocked,
+        baseBlockedByMe: serverBlockedByMe,
+      });
     },
-    [conversationId],
+    [conversationId, serverBlockedByMe, serverIsBlocked],
   );
 
   return {
@@ -247,7 +270,7 @@ export function useConversationMessages(
     isInitialLoading: Boolean(conversationId) && !rawConversation && !cachedResult.isError,
     isConversationError: cachedResult.isError && !rawConversation,
     retryLoadConversation: cachedResult.refetch,
-    isLoadingOlder,
+    isLoadingOlder: loadingOlderConvId === conversationId,
     nextCursor,
     hasMore,
     appendMessage,

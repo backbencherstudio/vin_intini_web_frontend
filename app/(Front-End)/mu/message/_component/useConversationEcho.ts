@@ -24,6 +24,23 @@ export function useConversationEcho({
   const [connectionState, setConnectionState] = useState<string>("connecting");
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastTypingAtRef = useRef(0);
+  const callbacksRef = useRef({
+    onMessageSent,
+    onMessageDeleted,
+    onReactionChanged,
+    onConversationRead,
+    onConnectionRestored,
+  });
+
+  useEffect(() => {
+    callbacksRef.current = {
+      onMessageSent,
+      onMessageDeleted,
+      onReactionChanged,
+      onConversationRead,
+      onConnectionRestored,
+    };
+  }, [onMessageSent, onMessageDeleted, onReactionChanged, onConversationRead, onConnectionRestored]);
 
   useEffect(() => {
     if (!echo || !conversationId) {
@@ -34,7 +51,7 @@ export function useConversationEcho({
     const updateConnectionState = (state: { current: string; previous: string }) => {
       setConnectionState(state.current);
       if (state.current === "connected" && state.previous !== "connected") {
-        void onConnectionRestored();
+        void callbacksRef.current.onConnectionRestored();
       }
     };
     if (pusherConnection) {
@@ -48,7 +65,15 @@ export function useConversationEcho({
     const handleMessageSent = async (data: any) => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       setIsOtherUserTyping(false);
-      await onMessageSent(data);
+      await callbacksRef.current.onMessageSent(data);
+    };
+
+    const handleMessageDeleted = (data: any) => {
+      callbacksRef.current.onMessageDeleted(data);
+    };
+
+    const handleReactionChanged = (data: any) => {
+      callbacksRef.current.onReactionChanged(data);
     };
 
     const handleTypingEvent = (payload?: any) => {
@@ -65,34 +90,27 @@ export function useConversationEcho({
     };
 
     const handleConversationRead = (data: any) => {
-      onConversationRead?.(data);
+      callbacksRef.current.onConversationRead?.(data);
     };
 
     channel.error(() => setConnectionState("subscription_error"));
     channel.listen(".MessageSent", handleMessageSent);
-    channel.listen(".MessageDeleted", onMessageDeleted);
-    channel.listen(".MessageReactionChanged", onReactionChanged);
+    channel.listen(".MessageDeleted", handleMessageDeleted);
+    channel.listen(".MessageReactionChanged", handleReactionChanged);
     channel.listen(".ConversationRead", handleConversationRead);
     channel.listenForWhisper("typing", handleTypingEvent);
 
     return () => {
       pusherConnection?.unbind("state_change", updateConnectionState);
       channel.stopListening(".MessageSent", handleMessageSent);
-      channel.stopListening(".MessageDeleted", onMessageDeleted);
-      channel.stopListening(".MessageReactionChanged", onReactionChanged);
+      channel.stopListening(".MessageDeleted", handleMessageDeleted);
+      channel.stopListening(".MessageReactionChanged", handleReactionChanged);
       channel.stopListening(".ConversationRead", handleConversationRead);
       channel.stopListeningForWhisper("typing", handleTypingEvent);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       echo?.leave(channelName);
     };
-  }, [
-    conversationId,
-    onMessageSent,
-    onMessageDeleted,
-    onReactionChanged,
-    onConversationRead,
-    onConnectionRestored,
-  ]);
+  }, [conversationId]);
 
   const whisperTyping = useCallback(
     (isTyping = true) => {

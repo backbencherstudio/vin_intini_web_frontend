@@ -117,7 +117,7 @@ function MessageUserSection() {
   // Fetch connections based on search query
   const { data: searchResults, isFetching: isSearchFetching } =
     useGetMyConnectionsQuery(
-      { query: `?search=${searchQuery}&page=1&limit=10` },
+      { query: `?search=${encodeURIComponent(searchQuery)}&page=1&limit=10` },
       { skip: !searchQuery },
     );
 
@@ -316,7 +316,11 @@ function MessageUserSection() {
       const currentParams = new URLSearchParams(searchParams.toString());
       currentParams.delete("search");
       const queryString = currentParams.toString();
-      router.push(`/mu/message/${response.data.id}?${queryString}`);
+      router.push(
+        queryString
+          ? `/mu/message/${response.data.id}?${queryString}`
+          : `/mu/message/${response.data.id}`,
+      );
     } catch (error: any) {
       toast.error(error?.data?.message || "Failed to start conversation.");
     }
@@ -552,7 +556,10 @@ function MessageUserSection() {
                               ? "Sent a voice message"
                               : row.last_message?.type === "file" ||
                                   row.last_message?.type === "image" ||
-                                  row.last_message?.type === "pdf"
+                                  row.last_message?.type === "pdf" ||
+                                  row.last_message?.type === "document" ||
+                                  row.last_message?.type === "archive" ||
+                                  row.last_message?.type === "other"
                                 ? "Sent a file"
                                 : row.last_message?.type === "video" ||
                                     row.last_message?.type === "vedio"

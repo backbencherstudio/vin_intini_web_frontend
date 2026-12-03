@@ -1,5 +1,6 @@
 "use client";
 
+import baseApiSlice from "@/feature/slice/baseApi";
 import { mergeLatestMessages } from "@/lib/mergeMessages";
 import {
   useGetIndustryConversationMessagesQuery,
@@ -7,11 +8,13 @@ import {
   useMarkReadIndustryMessageMutation,
 } from "@/feature/slice/message/industryMessageSlice";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 
 export function useIndustryConversationMessages(
   conversationId: string | number,
   onLoaded?: (res: any) => void,
 ) {
+  const dispatch = useDispatch();
   const [fetchMessages] = useLazyGetIndustryConversationMessagesQuery();
   const [markReadMessage] = useMarkReadIndustryMessageMutation();
 
@@ -19,18 +22,21 @@ export function useIndustryConversationMessages(
     id: string | number;
     isBlocked: boolean;
     blockedByMe: boolean;
+    baseIsBlocked: boolean;
+    baseBlockedByMe: boolean;
   } | null>(null);
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState<boolean>(false);
-  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const isLoadingOlderRef = useRef(false);
+  const [loadingOlderConvId, setLoadingOlderConvId] = useState<string | number | null>(null);
+  const loadingOlderForConvRef = useRef<string | number | null>(null);
   const loadedConversationIdRef = useRef<string | number | null>(null);
   const activeConversationIdRef = useRef(conversationId);
   const hasInitialMessagesRef = useRef(false);
 
   useEffect(() => {
     activeConversationIdRef.current = conversationId;
+    loadingOlderForConvRef.current = null;
   }, [conversationId]);
 
   const cachedResult = useGetIndustryConversationMessagesQuery(conversationId, {
@@ -38,8 +44,26 @@ export function useIndustryConversationMessages(
     refetchOnMountOrArgChange: true,
   });
 
+  const serverIsBlocked = Boolean(
+    cachedResult?.currentData?.mode === "user"
+      ? cachedResult?.currentData?.industry?.is_blocked
+      : cachedResult?.currentData?.user?.is_blocked,
+  );
+  const serverBlockedByMe = Boolean(
+    cachedResult?.currentData?.mode === "user"
+      ? cachedResult?.currentData?.industry?.blocked_by_me
+      : cachedResult?.currentData?.user?.blocked_by_me,
+  );
+
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId) {
+      loadedConversationIdRef.current = null;
+      hasInitialMessagesRef.current = false;
+      setChatMessages([]);
+      setNextCursor(null);
+      setHasMore(false);
+      return;
+    }
 
     if (cachedResult?.currentData) {
       const res = cachedResult.currentData as any;
@@ -51,7 +75,6 @@ export function useIndustryConversationMessages(
         setChatMessages(latest);
         setNextCursor(res?.next_cursor || null);
         setHasMore(Boolean(res?.has_more || res?.next_cursor));
-        setBlockOverride(null);
         if (latest.length > 0) {
           onLoaded?.(res);
         }
@@ -77,7 +100,11 @@ export function useIndustryConversationMessages(
 
   const rawConversation = cachedResult?.currentData ?? null;
   const conversation = (() => {
-    if (!rawConversation || blockOverride?.id !== conversationId) {
+    const isOverrideValid =
+      blockOverride?.id === conversationId &&
+      blockOverride.baseIsBlocked === serverIsBlocked &&
+      blockOverride.baseBlockedByMe === serverBlockedByMe;
+    if (!rawConversation || !isOverrideValid) {
       return rawConversation;
     }
     if (rawConversation.mode === "user" && rawConversation.industry) {
@@ -171,21 +198,20 @@ export function useIndustryConversationMessages(
 
   const markConversationRead = useCallback(
     async (id: number | string) => {
-      try {
-        await markReadMessage(id).unwrap();
-      } catch (err) {
-        console.error("Failed to mark industry conversation read", err);
-      }
+      await markReadMessage(id).unwrap();
+      dispatch(baseApiSlice.util.invalidateTags(["industryConversationList"]));
     },
-    [markReadMessage],
+    [dispatch, markReadMessage],
   );
 
   const loadOlderPage = useCallback(
     async (cursor: string) => {
-      if (!conversationId || !cursor || isLoadingOlderRef.current) return null;
+      if (!conversationId || !cursor || loadingOlderForConvRef.current === conversationId) {
+        return null;
+      }
       const targetConvId = conversationId;
-      isLoadingOlderRef.current = true;
-      setIsLoadingOlder(true);
+      loadingOlderForConvRef.current = targetConvId;
+      setLoadingOlderConvId(targetConvId);
       try {
         const res: any = await fetchMessages({
           id: targetConvId,
@@ -205,8 +231,10 @@ export function useIndustryConversationMessages(
         console.error("Failed to load older messages", err);
         return null;
       } finally {
-        isLoadingOlderRef.current = false;
-        setIsLoadingOlder(false);
+        if (loadingOlderForConvRef.current === targetConvId) {
+          loadingOlderForConvRef.current = null;
+          setLoadingOlderConvId((prev) => (prev === targetConvId ? null : prev));
+        }
       }
     },
     [conversationId, fetchMessages],
@@ -215,19 +243,28 @@ export function useIndustryConversationMessages(
   const syncMessagesAfter = useCallback(
     async (afterId: number) => {
       if (!conversationId) return;
+      const targetConvId = conversationId;
+      let cursor: string | null = null;
       try {
-        const res = await fetchMessages({
-          id: conversationId,
-          afterId,
-        }).unwrap();
-        const incoming = (res?.data || []).filter(Boolean);
-        if (incoming.length > 0) {
-          setChatMessages((prev) => {
-            const existingIds = new Set(prev.map((m: any) => Number(m.id)));
-            const newOnes = incoming.filter((m: any) => !existingIds.has(Number(m.id)));
-            return [...prev, ...newOnes];
-          });
-        }
+        do {
+          const res = await fetchMessages({
+            id: targetConvId,
+            afterId,
+            cursor,
+          }).unwrap();
+          if (activeConversationIdRef.current !== targetConvId) {
+            return;
+          }
+          const incoming = (res?.data || []).filter(Boolean);
+          if (incoming.length > 0) {
+            setChatMessages((prev) => {
+              const existingIds = new Set(prev.map((m: any) => Number(m.id)));
+              const newOnes = incoming.filter((m: any) => !existingIds.has(Number(m.id)));
+              return [...prev, ...newOnes];
+            });
+          }
+          cursor = res?.has_more ? res?.next_cursor ?? null : null;
+        } while (cursor);
       } catch (err) {
         console.error("Failed to sync new messages", err);
       }
@@ -238,9 +275,15 @@ export function useIndustryConversationMessages(
   const updateBlockStatus = useCallback(
     (isBlocked: boolean, blockedByMe: boolean) => {
       if (!conversationId) return;
-      setBlockOverride({ id: conversationId, isBlocked, blockedByMe });
+      setBlockOverride({
+        id: conversationId,
+        isBlocked,
+        blockedByMe,
+        baseIsBlocked: serverIsBlocked,
+        baseBlockedByMe: serverBlockedByMe,
+      });
     },
-    [conversationId],
+    [conversationId, serverBlockedByMe, serverIsBlocked],
   );
 
   return {
@@ -249,7 +292,7 @@ export function useIndustryConversationMessages(
     isInitialLoading: Boolean(conversationId) && !rawConversation && !cachedResult?.isError,
     isConversationError: cachedResult?.isError && !rawConversation,
     retryLoadConversation: cachedResult?.refetch,
-    isLoadingOlder,
+    isLoadingOlder: loadingOlderConvId === conversationId,
     nextCursor,
     hasMore,
     appendMessage,

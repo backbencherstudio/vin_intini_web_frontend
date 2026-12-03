@@ -135,7 +135,13 @@ function UserHeaderInfo() {
         ? lastMessage.message
         : lastMessage?.type === "audio" || lastMessage?.type === "voice"
           ? "Sent a voice message"
-          : lastMessage?.type === "file" || lastMessage?.type === "video" || lastMessage?.type === "image"
+          : lastMessage?.type === "file" ||
+              lastMessage?.type === "video" ||
+              lastMessage?.type === "image" ||
+              lastMessage?.type === "pdf" ||
+              lastMessage?.type === "document" ||
+              lastMessage?.type === "archive" ||
+              lastMessage?.type === "other"
             ? "Sent an attachment"
             : "You have a new message";
       setNewMessagePopup({
@@ -264,7 +270,7 @@ function UserHeaderInfo() {
         if (typeof data?.unread_conversation_count === "number") {
           if (scope === "industry" && hasCompany) {
             setIndustryOwnerUnreadCount(data.unread_conversation_count);
-          } else if (scope === "user" || !scope) {
+          } else if (scope === "user") {
             setIndustryUnreadCount(data.unread_conversation_count);
           }
         }

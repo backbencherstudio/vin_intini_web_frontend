@@ -124,6 +124,12 @@ export function subscribeUserChannel(
     if (callbacks.onBlockUpdated) {
       channel.stopListening(".UserBlockUpdated", callbacks.onBlockUpdated);
     }
+    if (callbacks.onNotification) {
+      channel.stopListening(
+        ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated",
+        callbacks.onNotification,
+      );
+    }
 
     const current = userChannels.get(channelName);
     if (!current) return;

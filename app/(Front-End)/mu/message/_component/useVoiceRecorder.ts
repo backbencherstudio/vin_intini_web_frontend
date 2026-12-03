@@ -25,11 +25,18 @@ export function useVoiceRecorder(
   const lastWaveUpdateRef = useRef(0);
   const secondsRef = useRef(0);
   const cancelledRef = useRef(false);
+  const unmountedRef = useRef(false);
+  const disabledRef = useRef(disabled);
+  const recordingSessionRef = useRef(0);
   const onSendRef = useRef(onSend);
 
   useEffect(() => {
     onSendRef.current = onSend;
   }, [onSend]);
+
+  useEffect(() => {
+    disabledRef.current = disabled;
+  }, [disabled]);
 
   const cleanupAudioPipeline = () => {
     if (recorderTimerRef.current) {
@@ -50,21 +57,37 @@ export function useVoiceRecorder(
   useEffect(() => {
     if (!disabled) return;
     cancelledRef.current = true;
+    recordingSessionRef.current += 1;
+    mp3ChunksRef.current = [];
     cleanupAudioPipeline();
   }, [disabled]);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       cancelledRef.current = true;
-      if (recorderTimerRef.current) clearInterval(recorderTimerRef.current);
-      void audioContextRef.current?.close();
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      recordingSessionRef.current += 1;
+      cleanupAudioPipeline();
     };
   }, []);
 
   const startRecording = async () => {
+    const session = ++recordingSessionRef.current;
+    cancelledRef.current = false;
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (
+        unmountedRef.current ||
+        cancelledRef.current ||
+        disabledRef.current ||
+        recordingSessionRef.current !== session
+      ) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       streamRef.current = stream;
 
       const AudioCtx = window.AudioContext;
@@ -77,7 +100,6 @@ export function useVoiceRecorder(
       const silenceGain = audioContext.createGain();
       silenceGain.gain.value = 0;
 
-      cancelledRef.current = false;
       processorRef.current = processor;
       mp3EncoderRef.current = encoder;
       mp3ChunksRef.current = [];
@@ -85,6 +107,7 @@ export function useVoiceRecorder(
       secondsRef.current = 0;
       setAudioLevels(INITIAL_LEVELS);
       setRecordedDuration(0);
+      setRecordingBlob(null);
 
       processor.onaudioprocess = (e) => {
         const pcm = e.inputBuffer.getChannelData(0);
@@ -143,11 +166,18 @@ export function useVoiceRecorder(
     const audioContext = audioContextRef.current;
     const stream = streamRef.current;
     if (!processor || !encoder || !audioContext) return;
+    const session = recordingSessionRef.current;
 
     setTimeout(() => {
-      if (cancelledRef.current) {
-        cleanupAudioPipeline();
-        mp3ChunksRef.current = [];
+      if (
+        cancelledRef.current ||
+        unmountedRef.current ||
+        recordingSessionRef.current !== session
+      ) {
+        if (recordingSessionRef.current === session) {
+          cleanupAudioPipeline();
+          mp3ChunksRef.current = [];
+        }
         return;
       }
       processor.disconnect();
@@ -166,6 +196,7 @@ export function useVoiceRecorder(
 
   const cancelRecording = () => {
     cancelledRef.current = true;
+    recordingSessionRef.current += 1;
     setIsRecording(false);
     setRecordingSeconds(0);
     setRecordedDuration(0);
@@ -176,9 +207,11 @@ export function useVoiceRecorder(
   };
 
   const toggleRecording = () => {
-    if (isRecording) {
+    if (disabled) return;
+    if (isRecording && streamRef.current) {
       stopRecording();
     } else {
+      setIsRecording(false);
       void startRecording();
     }
   };
@@ -208,11 +241,11 @@ export function useVoiceRecorder(
   };
 
   return {
-    isRecording,
-    recordingSeconds,
-    recordedDuration,
-    recordingBlob,
-    audioLevels,
+    isRecording: !disabled && isRecording,
+    recordingSeconds: disabled ? 0 : recordingSeconds,
+    recordedDuration: disabled ? 0 : recordedDuration,
+    recordingBlob: disabled ? null : recordingBlob,
+    audioLevels: disabled ? INITIAL_LEVELS : audioLevels,
     toggleRecording,
     cancelRecording,
     sendRecording,

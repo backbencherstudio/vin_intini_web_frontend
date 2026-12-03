@@ -166,6 +166,7 @@ function MessageRoot() {
       markReadInFlightRef.current = true;
       hasPendingServerUnreadRef.current = false;
       setNewIncomingCount(0);
+      setFirstUnreadMessageId(null);
       try {
         await markConversationRead(conversationId);
       } catch {
@@ -650,8 +651,13 @@ function MessageRoot() {
   );
 
   const handleSendVoice = useCallback(
-    (blob: Blob) => {
+    (blob: Blob, overrideReply?: any) => {
       if (!conversationId) return;
+
+      const targetReply = overrideReply === undefined ? replyTo : overrideReply;
+      if (overrideReply === undefined) {
+        setReplyTo(null);
+      }
 
       const tempId = --optimisticIdRef.current;
       const objectUrl = URL.createObjectURL(blob);
@@ -670,11 +676,23 @@ function MessageRoot() {
         file_extension: "mp3",
         file_category: "audio",
         duration: null,
-        reply_to_id: null,
-        reply_to: null,
+        reply_to_id: targetReply?.id ?? null,
+        reply_to: targetReply
+          ? {
+              id: targetReply.id,
+              sender_id: targetReply.sender_id,
+              message: targetReply.message,
+              type: targetReply.type,
+              file_url: targetReply.file_url,
+              file_name: targetReply.file_name,
+              file_category: targetReply.file_category,
+              is_mine: targetReply.is_mine,
+            }
+          : null,
         reactions: [],
         created_at: new Date().toISOString(),
         _retryVoiceBlob: blob,
+        _retryReply: targetReply ?? null,
       };
       requestScrollToBottom(false);
       setFirstUnreadMessageId(null);
@@ -687,6 +705,9 @@ function MessageRoot() {
       formData.append("type", "voice");
       formData.append("message", "");
       formData.append("file", blob, "voice-message.mp3");
+      if (targetReply?.id != null) {
+        formData.append("reply_to_id", String(targetReply.id));
+      }
 
       void sendMessage({
           conversationId,
@@ -722,6 +743,7 @@ function MessageRoot() {
       flushMarkAsRead,
       removeMessage,
       replaceMessage,
+      replyTo,
       retryLoadConversation,
       requestScrollToBottom,
       sendMessage,
@@ -751,16 +773,19 @@ function MessageRoot() {
     (failedMsg: any) => {
       if (failedMsg?._retryVoiceBlob) {
         removeMessage(failedMsg.id);
-        handleSendVoice(failedMsg._retryVoiceBlob);
+        handleSendVoice(failedMsg._retryVoiceBlob, failedMsg._retryReply ?? null);
         return;
       }
       if (failedMsg?._retryPayload) {
-        const { content, file } = failedMsg._retryPayload;
+        const { content, file, replyToId } = failedMsg._retryPayload;
+        const targetReply = replyToId
+          ? (messagesById.get(Number(replyToId)) ?? failedMsg.reply_to ?? { id: replyToId })
+          : null;
         removeMessage(failedMsg.id);
-        void sendSinglePayload(content || "", file || null, null);
+        void sendSinglePayload(content || "", file || null, targetReply);
       }
     },
-    [handleSendVoice, removeMessage, sendSinglePayload],
+    [handleSendVoice, messagesById, removeMessage, sendSinglePayload],
   );
 
   const handleViewFile = useCallback((url: string) => {
