@@ -18,6 +18,10 @@ import {
 } from "@/app/(Front-End)/mu/message/_component/MessagingModals";
 import SafetyMenuDialog from "@/app/(Front-End)/mu/message/_component/SafetyMenuDialog";
 import TypingIndicator from "@/app/(Front-End)/mu/message/_component/TypingIndicator";
+import {
+  FileDropOverlay,
+  useChatFileDrop,
+} from "@/app/(Front-End)/mu/message/_component/useChatFileDrop";
 import { useMessageScroller } from "@/app/(Front-End)/mu/message/_component/useMessageScroller";
 import { useReplyJump } from "@/app/(Front-End)/mu/message/_component/useReplyJump";
 import ReportDialog from "@/components/reusable/ReportDialog";
@@ -749,6 +753,19 @@ export default function IndustryMessageModal({
     }
   };
 
+  const dropFilesRef = useRef<((files: File[]) => void) | null>(null);
+  const handleFilesDropped = useCallback((files: File[]) => {
+    dropFilesRef.current?.(files);
+  }, []);
+  const { isDraggingFiles, dropHandlers } = useChatFileDrop({
+    disabled:
+      Boolean(isModalBlocked) ||
+      !conversationId ||
+      Boolean(isStarting) ||
+      Boolean(isInitialLoading),
+    onFilesDropped: handleFilesDropped,
+  });
+
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -794,7 +811,8 @@ export default function IndustryMessageModal({
               <span className="text-xs">Connecting to company inbox…</span>
             </div>
           ) : (
-            <div className="flex flex-col h-[480px]">
+            <div {...dropHandlers} className="relative flex flex-col h-[480px]">
+              <FileDropOverlay active={isDraggingFiles} />
               <div className="relative flex-1 flex flex-col min-h-0">
                 <div
                   ref={containerRef}
@@ -917,6 +935,7 @@ export default function IndustryMessageModal({
                 isConversationLoading={false}
                 isConversationError={false}
                 onRetryLoadConversation={() => {}}
+                addFilesRef={dropFilesRef}
               />
             </div>
           )}

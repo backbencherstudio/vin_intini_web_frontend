@@ -48,18 +48,23 @@ export default function SmartEmojiPicker({
     if (typeof window === "undefined") {
       return { offsetX: 0, width, height };
     }
-    const maxW = Math.max(240, window.innerWidth - 24);
+    const viewportW = window.visualViewport?.width ?? window.innerWidth;
+    const viewportH = window.visualViewport?.height ?? window.innerHeight;
+    const maxW = Math.max(240, viewportW - 24);
     const resolvedW = typeof width === "number" ? Math.min(numWidth, maxW) : width;
     const numericResolvedW = typeof resolvedW === "number" ? resolvedW : Math.min(310, maxW);
     const resolvedH =
-      typeof height === "number" && window.innerHeight < 700
-        ? Math.min(numHeight, 225)
+      typeof height === "number"
+        ? Math.min(
+            numHeight,
+            viewportH < 700 ? Math.max(200, Math.floor(viewportH * 0.42)) : numHeight,
+          )
         : height;
 
     let offsetX = 0;
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      const maxRight = window.innerWidth - 12;
+      const maxRight = viewportW - 12;
       const overflowRight = rect.left + numericResolvedW - maxRight;
       if (overflowRight > 0) {
         offsetX = -overflowRight;
@@ -74,9 +79,23 @@ export default function SmartEmojiPicker({
 
   const togglePicker = () => {
     if (!isOpen) {
+      // On mobile/touch devices, dismiss any open virtual keyboard before showing the picker
+      // so the keyboard resize does not cover or push the emoji popover away.
+      if (typeof window !== "undefined") {
+        const isTouchOrMobile =
+          window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+        const active = document.activeElement;
+        if (
+          isTouchOrMobile &&
+          (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)
+        ) {
+          active.blur();
+        }
+      }
       if (buttonRef.current && direction === "auto") {
         const rect = buttonRef.current.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
+        const viewportH = window.visualViewport?.height ?? window.innerHeight;
+        const spaceBelow = viewportH - rect.bottom;
         const numHeight = typeof height === "number" ? height : 290;
         setPickerDirection(spaceBelow < numHeight ? "up" : "down");
       } else if (direction !== "auto") {
@@ -113,11 +132,13 @@ export default function SmartEmojiPicker({
     document.addEventListener("touchstart", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
     window.addEventListener("resize", handleResize);
+    window.visualViewport?.addEventListener("resize", handleResize);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("touchstart", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleResize);
+      window.visualViewport?.removeEventListener("resize", handleResize);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, width, height]);
@@ -134,7 +155,8 @@ export default function SmartEmojiPicker({
       <button
         ref={buttonRef}
         type="button"
-        className={`p-1.5 rounded-full hover:bg-gray-100 cursor-pointer text-descriptionColor transition-colors ${
+        onMouseDown={(e) => e.preventDefault()}
+        className={`p-1.5 rounded-full hover:bg-gray-100 cursor-pointer text-descriptionColor transition-colors touch-manipulation ${
           isOpen ? "bg-gray-100 text-[#1BAABE]" : ""
         }`}
         onClick={togglePicker}
@@ -147,7 +169,7 @@ export default function SmartEmojiPicker({
         <div
           ref={pickerRef}
           style={{ left: `${pickerLayout.offsetX}px` }}
-          className={`absolute z-50 max-w-[calc(100vw-24px)] rounded-2xl border border-gray-100/80 bg-white shadow-[0_12px_36px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden transition-all duration-150 animate-in fade-in-0 zoom-in-95 ${
+          className={`absolute z-50 max-w-[calc(100vw-24px)] rounded-2xl border border-gray-100/80 bg-white shadow-[0_12px_36px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.06)] overflow-hidden transition-all duration-150 animate-in fade-in-0 zoom-in-95 touch-manipulation ${
             pickerDirection === "up" ? "bottom-full mb-2" : "top-full mt-2"
           }`}
         >

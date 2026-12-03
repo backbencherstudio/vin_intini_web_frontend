@@ -28,6 +28,7 @@ import {
   type ClipboardEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type MutableRefObject,
 } from "react";
 import toast from "react-hot-toast";
 import { IoClose } from "react-icons/io5";
@@ -94,6 +95,7 @@ interface MessageInputBarProps {
   onCancelReply: () => void;
   onSendText: (content: string, files: File[]) => Promise<boolean>;
   onSendVoice: (blob: Blob) => void;
+  addFilesRef?: MutableRefObject<((files: File[]) => void) | null>;
 }
 
 export default function MessageInputBar({
@@ -108,11 +110,14 @@ export default function MessageInputBar({
   onCancelReply,
   onSendText,
   onSendVoice,
+  addFilesRef,
 }: MessageInputBarProps) {
   const [inputValue, setInputValue] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputValueRef = useRef("");
+  const selectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
   const previewItems = useMemo(
     () =>
@@ -215,40 +220,67 @@ export default function MessageInputBar({
     setPreviewCurrentTime(nextTime);
   };
 
-  const appendFiles = (incoming: File[]) => {
-    if (incoming.length === 0) return;
+  const appendFiles = useCallback(
+    (incoming: File[]) => {
+      if (isBlocked || incoming.length === 0) return;
 
-    const accepted: File[] = [];
-    for (const file of incoming) {
-      const errorMsg = validateAttachment(file);
-      if (errorMsg) {
-        toast.error(errorMsg);
-        continue;
+      const accepted: File[] = [];
+      for (const file of incoming) {
+        const errorMsg = validateAttachment(file);
+        if (errorMsg) {
+          toast.error(errorMsg);
+          continue;
+        }
+        accepted.push(file);
       }
-      accepted.push(file);
-    }
 
-    if (accepted.length === 0) return;
+      if (accepted.length === 0) return;
 
-    setAttachments((prev) => {
-      const existingKeys = new Set(
-        prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
-      );
-      const unique = accepted.filter(
-        (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`),
-      );
-      const combined = [...prev, ...unique];
-      if (combined.length > MAX_ATTACHMENTS_PER_BATCH) {
-        toast.error(`You can send up to ${MAX_ATTACHMENTS_PER_BATCH} attachments at once.`);
-        return combined.slice(0, MAX_ATTACHMENTS_PER_BATCH);
-      }
-      return combined;
-    });
+      setAttachments((prev) => {
+        const existingKeys = new Set(
+          prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
+        );
+        const unique = accepted.filter(
+          (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`),
+        );
+        const combined = [...prev, ...unique];
+        if (combined.length > MAX_ATTACHMENTS_PER_BATCH) {
+          toast.error(
+            `You can send up to ${MAX_ATTACHMENTS_PER_BATCH} attachments at once.`,
+          );
+          return combined.slice(0, MAX_ATTACHMENTS_PER_BATCH);
+        }
+        return combined;
+      });
+    },
+    [isBlocked],
+  );
+
+  useEffect(() => {
+    if (!addFilesRef) return;
+    addFilesRef.current = appendFiles;
+    return () => {
+      addFilesRef.current = null;
+    };
+  }, [addFilesRef, appendFiles]);
+
+  const syncTextareaSelection = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    selectionRef.current = {
+      start: el.selectionStart ?? inputValueRef.current.length,
+      end: el.selectionEnd ?? inputValueRef.current.length,
+    };
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     if (isBlocked) return;
     const nextValue = e.target.value;
+    inputValueRef.current = nextValue;
+    selectionRef.current = {
+      start: e.target.selectionStart ?? nextValue.length,
+      end: e.target.selectionEnd ?? nextValue.length,
+    };
     setInputValue(nextValue);
 
     const el = textareaRef.current;
@@ -296,6 +328,8 @@ export default function MessageInputBar({
     if (!sent) return;
 
     onTyping(false);
+    inputValueRef.current = "";
+    selectionRef.current = { start: 0, end: 0 };
     setInputValue("");
     setAttachments([]);
     if (textareaRef.current) {
@@ -305,17 +339,38 @@ export default function MessageInputBar({
 
   const handleEmojiSelect = (emoji: string) => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    const currentText = inputValueRef.current;
+    const isFocused = Boolean(textarea && document.activeElement === textarea);
+    const rawStart =
+      isFocused && textarea?.selectionStart != null
+        ? textarea.selectionStart
+        : selectionRef.current.start;
+    const rawEnd =
+      isFocused && textarea?.selectionEnd != null
+        ? textarea.selectionEnd
+        : selectionRef.current.end;
+    const start = Math.max(0, Math.min(rawStart, currentText.length));
+    const end = Math.max(start, Math.min(rawEnd, currentText.length));
 
-    const start = textarea.selectionStart ?? inputValue.length;
-    const end = textarea.selectionEnd ?? inputValue.length;
-    setInputValue(inputValue.slice(0, start) + emoji + inputValue.slice(end));
-
+    const nextValue =
+      currentText.slice(0, start) + emoji + currentText.slice(end);
     const cursorPos = start + emoji.length;
-    requestAnimationFrame(() => {
-      textarea.focus({ preventScroll: true });
-      textarea.setSelectionRange(cursorPos, cursorPos);
-    });
+
+    inputValueRef.current = nextValue;
+    selectionRef.current = { start: cursorPos, end: cursorPos };
+    setInputValue(nextValue);
+    onTyping(nextValue.trim().length > 0);
+
+    // Focusing <textarea> on mobile forces the soft keyboard open and pushes/hides the emoji picker.
+    const isTouchOrMobile =
+      typeof window !== "undefined" &&
+      (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768);
+    if (textarea && !isTouchOrMobile) {
+      requestAnimationFrame(() => {
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(cursorPos, cursorPos);
+      });
+    }
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -677,6 +732,10 @@ export default function MessageInputBar({
               rows={1}
               value={inputValue}
               onChange={handleInputChange}
+              onSelect={syncTextareaSelection}
+              onClick={syncTextareaSelection}
+              onKeyUp={syncTextareaSelection}
+              onBlur={syncTextareaSelection}
               onPaste={handlePaste}
               onKeyDown={handleKeyDown}
               placeholder="Write a message..."

@@ -42,6 +42,7 @@ import {
 import MessageInputBar from "./MessageInputBar";
 import MessageSectionHeader from "./MessageSectionHeader";
 import TypingIndicator from "./TypingIndicator";
+import { FileDropOverlay, useChatFileDrop } from "./useChatFileDrop";
 import { useConversationEcho } from "./useConversationEcho";
 import { useConversationMessages } from "./useConversationMessages";
 import { useMessageScroller } from "./useMessageScroller";
@@ -792,11 +793,27 @@ function MessageRoot() {
     window.open(url, "_blank", "noopener,noreferrer");
   }, []);
 
+  const dropFilesRef = useRef<((files: File[]) => void) | null>(null);
+  const handleFilesDropped = useCallback((files: File[]) => {
+    dropFilesRef.current?.(files);
+  }, []);
+  const { isDraggingFiles, dropHandlers } = useChatFileDrop({
+    disabled:
+      Boolean(conversation?.other_user?.is_blocked) ||
+      !Boolean(conversation?.other_user?.is_connected) ||
+      isInitialLoading ||
+      isConversationError,
+    onFilesDropped: handleFilesDropped,
+  });
 
   return (
     <div className="w-full max-w-full min-w-0 h-full">
       <div className="h-full w-full max-w-full min-w-0 bg-white">
-        <div className="w-full max-w-full min-w-0 flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-148px)] md:min-h-[480px] md:max-h-[720px] overflow-hidden bg-white">
+        <div
+          {...dropHandlers}
+          className="relative w-full max-w-full min-w-0 flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-148px)] md:min-h-[480px] md:max-h-[720px] overflow-hidden bg-white"
+        >
+          <FileDropOverlay active={isDraggingFiles} />
           <div className="shrink-0">
             {isInitialLoading ? (
               <div className="flex items-center p-3 gap-3 rounded-xl">
@@ -941,6 +958,7 @@ function MessageRoot() {
             onCancelReply={() => setReplyTo(null)}
             onSendText={handleSendText}
             onSendVoice={handleSendVoice}
+            addFilesRef={dropFilesRef}
           />
         </div>
       </div>

@@ -18,6 +18,10 @@ import {
 } from "@/app/(Front-End)/mu/message/_component/MessagingModals";
 import MessageInputBar from "@/app/(Front-End)/mu/message/_component/MessageInputBar";
 import TypingIndicator from "@/app/(Front-End)/mu/message/_component/TypingIndicator";
+import {
+  FileDropOverlay,
+  useChatFileDrop,
+} from "@/app/(Front-End)/mu/message/_component/useChatFileDrop";
 import { useMessageScroller } from "@/app/(Front-End)/mu/message/_component/useMessageScroller";
 import { useReplyJump } from "@/app/(Front-End)/mu/message/_component/useReplyJump";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -706,12 +710,26 @@ function IndustryMessageRoot({
     [conversationId, reactMessage, updateMessageReactions],
   );
 
+  const dropFilesRef = useRef<((files: File[]) => void) | null>(null);
+  const handleFilesDropped = useCallback((files: File[]) => {
+    dropFilesRef.current?.(files);
+  }, []);
+  const { isDraggingFiles, dropHandlers } = useChatFileDrop({
+    disabled:
+      Boolean(activeParticipant?.is_blocked) ||
+      Boolean(isInitialLoading) ||
+      Boolean(isConversationError),
+    onFilesDropped: handleFilesDropped,
+  });
+
   return (
     <div
+      {...dropHandlers}
       className={`flex flex-col h-[calc(100dvh-112px)] min-h-[300px] ${
         defaultMode === "user" ? "md:h-[calc(100dvh-148px)]" : "md:h-[calc(100dvh-140px)]"
       } md:min-h-[480px] md:max-h-[720px] relative overflow-hidden bg-white`}
     >
+      <FileDropOverlay active={isDraggingFiles} />
       <div className="shrink-0">
         {isInitialLoading ? (
           <div className="flex items-center p-3 gap-3 rounded-xl">
@@ -919,6 +937,7 @@ function IndustryMessageRoot({
         isConversationLoading={Boolean(isInitialLoading)}
         isConversationError={Boolean(isConversationError)}
         onRetryLoadConversation={() => void retryLoadConversation?.()}
+        addFilesRef={dropFilesRef}
       />
     </div>
   );

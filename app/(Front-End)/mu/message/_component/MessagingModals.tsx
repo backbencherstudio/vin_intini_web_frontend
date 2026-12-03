@@ -141,7 +141,22 @@ function formatLightboxBytes(bytes?: number | null): string {
 export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [zoom, setZoom] = useState<number>(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const zoomRef = useRef<number>(1);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const suppressBackdropClickRef = useRef(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
 
   const resolved = useMemo<PreviewImageTarget | null>(
     () =>
@@ -168,25 +183,82 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
     }
   }, []);
 
+  const clampPan = useCallback(
+    (nextPan: { x: number; y: number }, targetZoom: number) => {
+      if (targetZoom <= 1) return { x: 0, y: 0 };
+      const imgEl = imgRef.current;
+      const stageEl = stageRef.current;
+      if (!imgEl || !stageEl) return nextPan;
+      const scaledW = imgEl.offsetWidth * targetZoom;
+      const scaledH = imgEl.offsetHeight * targetZoom;
+      const maxX = Math.max(0, (scaledW - stageEl.clientWidth) / 2 + 48);
+      const maxY = Math.max(0, (scaledH - stageEl.clientHeight) / 2 + 48);
+      return {
+        x: Math.min(maxX, Math.max(-maxX, nextPan.x)),
+        y: Math.min(maxY, Math.max(-maxY, nextPan.y)),
+      };
+    },
+    [],
+  );
+
+  const applyZoom = useCallback(
+    (updater: number | ((prev: number) => number)) => {
+      const current = zoomRef.current;
+      const rawNext = typeof updater === "function" ? updater(current) : updater;
+      const next = Math.min(3.5, Math.max(1, Number(rawNext.toFixed(2))));
+      zoomRef.current = next;
+      setZoom(next);
+      setPan((prevPan) => clampPan(prevPan, next));
+    },
+    [clampPan],
+  );
+
   const handleClose = useCallback(() => {
+    zoomRef.current = 1;
     setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setIsPanning(false);
+    dragStateRef.current = null;
     onClose();
   }, [onClose]);
 
   useEffect(() => {
     if (!resolved) return;
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+    document.documentElement.style.overscrollBehavior = "none";
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") handleClose();
     };
     document.addEventListener("keydown", handleKey);
+
+    const backdropEl = backdropRef.current;
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isVideo) return;
+      const step = -e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0022);
+      if (Math.abs(step) < 0.01) return;
+      applyZoom((z) => z + step);
+    };
+    backdropEl?.addEventListener("wheel", handleWheel, { passive: false });
+
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
       document.removeEventListener("keydown", handleKey);
+      backdropEl?.removeEventListener("wheel", handleWheel);
       unregisterMediaPlayback(pauseLightboxVideo);
     };
-  }, [resolved, handleClose, pauseLightboxVideo]);
+  }, [resolved, isVideo, handleClose, applyZoom, pauseLightboxVideo]);
 
   if (!resolved || typeof document === "undefined") return null;
 
@@ -207,10 +279,65 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
     }
   };
 
+  const handleImagePointerDown = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (zoomRef.current <= 1) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+      moved: false,
+    };
+    setIsPanning(true);
+  };
+
+  const handleImagePointerMove = (e: React.PointerEvent<HTMLImageElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+      drag.moved = true;
+    }
+    setPan(
+      clampPan(
+        { x: drag.originX + dx, y: drag.originY + dy },
+        zoomRef.current,
+      ),
+    );
+  };
+
+  const handleImagePointerEnd = (e: React.PointerEvent<HTMLImageElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (drag.moved) {
+      suppressBackdropClickRef.current = true;
+    }
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current = null;
+    setIsPanning(false);
+  };
+
+  const handleBackdropClick = () => {
+    if (suppressBackdropClickRef.current) {
+      suppressBackdropClickRef.current = false;
+      return;
+    }
+    handleClose();
+  };
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] bg-black/92 backdrop-blur-md flex flex-col select-none animate-in fade-in duration-150"
-      onClick={handleClose}
+      ref={backdropRef}
+      className="fixed inset-0 z-[9999] bg-black/92 backdrop-blur-md flex flex-col select-none overscroll-none animate-in fade-in duration-150"
+      onClick={handleBackdropClick}
       role="dialog"
       aria-modal="true"
       aria-label={isVideo ? "Video preview" : "Image preview"}
@@ -229,7 +356,7 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white truncate max-w-[180px] sm:max-w-xs md:max-w-md">
+            <p className="text-sm font-medium text-white truncate max-w-[140px] sm:max-w-xs md:max-w-md">
               {displayName}
             </p>
             <p className="text-[11px] text-white/55 flex items-center gap-1.5">
@@ -248,10 +375,10 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
 
         <div className="flex items-center gap-2 shrink-0">
           {!isVideo && (
-            <div className="hidden sm:flex items-center rounded-lg bg-white/10 border border-white/10 p-0.5 mr-1">
+            <div className="flex items-center rounded-lg bg-white/10 border border-white/10 p-0.5 mr-0.5 sm:mr-1">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+                onClick={() => applyZoom((z) => z - 0.5)}
                 disabled={zoom <= 1}
                 aria-label="Zoom out"
                 title="Zoom out"
@@ -261,16 +388,16 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
               </button>
               <button
                 type="button"
-                onClick={() => setZoom(1)}
+                onClick={() => applyZoom(1)}
                 title="Reset zoom"
-                className="px-2 text-[11px] font-medium text-white/80 hover:text-white tabular-nums cursor-pointer"
+                className="px-1.5 sm:px-2 text-[11px] font-medium text-white/80 hover:text-white tabular-nums cursor-pointer"
               >
                 {Math.round(zoom * 100)}%
               </button>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.5).toFixed(2))))}
-                disabled={zoom >= 2.5}
+                onClick={() => applyZoom((z) => z + 0.5)}
+                disabled={zoom >= 3.5}
                 aria-label="Zoom in"
                 title="Zoom in"
                 className="p-1.5 rounded-md text-white/85 hover:text-white hover:bg-white/10 disabled:opacity-35 transition cursor-pointer"
@@ -280,10 +407,10 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
               {zoom > 1 && (
                 <button
                   type="button"
-                  onClick={() => setZoom(1)}
+                  onClick={() => applyZoom(1)}
                   aria-label="Reset zoom"
                   title="Reset"
-                  className="p-1.5 rounded-md text-white/85 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                  className="hidden sm:inline-flex p-1.5 rounded-md text-white/85 hover:text-white hover:bg-white/10 transition cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -295,7 +422,7 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
             type="button"
             disabled={isDownloading}
             onClick={() => void handleDownload()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primaryColor hover:bg-primaryColor/90 disabled:opacity-60 text-white text-xs font-medium shadow-sm transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-primaryColor hover:bg-primaryColor/90 disabled:opacity-60 text-white text-xs font-medium shadow-sm transition cursor-pointer"
           >
             {isDownloading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -323,7 +450,7 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
             onClick={handleClose}
             aria-label="Close preview"
             title="Close (Esc)"
-            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white transition cursor-pointer ml-1"
+            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white transition cursor-pointer ml-0.5 sm:ml-1"
           >
             <X className="w-4 h-4" />
           </button>
@@ -331,7 +458,10 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
       </header>
 
       {/* Centered Media Stage */}
-      <div className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 overflow-auto">
+      <div
+        ref={stageRef}
+        className="flex-1 min-h-0 flex items-center justify-center p-4 sm:p-8 overflow-hidden overscroll-none touch-none"
+      >
         <div
           onClick={(e) => e.stopPropagation()}
           className="relative flex items-center justify-center max-w-full max-h-full"
@@ -350,15 +480,28 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
+              ref={imgRef}
               src={resolved.url}
               alt={displayName}
-              onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 1.75))}
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              onDoubleClick={() => applyZoom((z) => (z > 1 ? 1 : 2))}
+              onPointerDown={handleImagePointerDown}
+              onPointerMove={handleImagePointerMove}
+              onPointerUp={handleImagePointerEnd}
+              onPointerCancel={handleImagePointerEnd}
               style={{
-                transform: `scale(${zoom})`,
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
                 transformOrigin: "center center",
               }}
-              className={`max-w-[92vw] max-h-[calc(100dvh-130px)] rounded-xl object-contain shadow-2xl transition-transform duration-200 ${
-                zoom > 1 ? "cursor-zoom-out" : "cursor-zoom-in"
+              className={`max-w-[92vw] max-h-[calc(100dvh-130px)] rounded-xl object-contain shadow-2xl select-none touch-none ${
+                isPanning ? "transition-none" : "transition-transform duration-150 ease-out"
+              } ${
+                zoom > 1
+                  ? isPanning
+                    ? "cursor-grabbing"
+                    : "cursor-grab"
+                  : "cursor-zoom-in"
               }`}
             />
           )}
