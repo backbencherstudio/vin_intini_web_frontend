@@ -166,11 +166,11 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
       className="group flex w-full flex-col items-start gap-2.5 self-stretch border-b border-borderColor py-4 md:px-3 transition-colors hover:bg-sectionColor/60"
     >
       {/* Journal and Tag Row */}
-      <div className="flex w-full items-start sm:items-center justify-between gap-3">
+      <div className="flex w-full flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
         <Link
           href={`${pathName}/${publication.id}`}
           onClick={handleLinkClick}
-          className="text-base font-semibold leading-snug tracking-[0.08px] text-primaryColor hover:underline"
+          className="min-w-0 text-base font-semibold leading-snug tracking-[0.08px] text-primaryColor hover:underline break-words"
         >
           {publication.title}
         </Link>
@@ -214,7 +214,7 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
       )}
 
       {/* Date, Meta, and Button Row */}
-      <div className="flex w-full items-center justify-between pt-1">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex items-center text-sm text-grayColor1">
           {publication.created_at && (
             <span>{dayjs(publication.created_at).format("DD MMM YYYY")}</span>
@@ -225,14 +225,14 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 ml-auto">
           {!isOwner && (publication?.id || publication?.publication_id) && (
             <button
               type="button"
               onClick={() => setReportOpen(true)}
               aria-label={`Report ${publication.title}`}
-              title="Report publication"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+              title="Report"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-headerColor transition-colors cursor-pointer"
             >
               <Flag className="h-3.5 w-3.5" />
               <span>Report</span>

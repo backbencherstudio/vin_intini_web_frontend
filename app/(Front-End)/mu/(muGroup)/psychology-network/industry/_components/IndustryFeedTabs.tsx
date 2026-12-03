@@ -36,16 +36,16 @@ export const IndustryFeedTabs = ({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-4 mb-6 sm:mb-7">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-3 sm:mt-4 mb-5 sm:mb-7">
       {/* Left Tabs */}
-      <div className="inline-flex items-center p-1 rounded-xl bg-sectionColor border border-borderColor self-start sm:self-auto flex-wrap gap-1">
+      <div className="flex w-full sm:w-auto items-center p-1 rounded-xl bg-sectionColor border border-borderColor gap-1 overflow-x-auto scrollbar-hide">
         {tabs?.map((tab) => {
           const active = isActive(tab.href);
           return (
             <Link
               key={tab.href || String(tab.id)}
               href={tab.href}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
                   ? "bg-primaryColor text-white shadow-xs"
                   : "text-descriptionColor hover:text-headerColor bg-transparent"
@@ -53,7 +53,7 @@ export const IndustryFeedTabs = ({
             >
               {tab.icon && (
                 <span
-                  className={`flex items-center justify-center ${
+                  className={`flex items-center justify-center shrink-0 ${
                     active ? "text-white" : "text-descriptionColor"
                   }`}
                 >
@@ -61,17 +61,6 @@ export const IndustryFeedTabs = ({
                 </span>
               )}
               <span>{tab.label}</span>
-              {tab.count !== undefined && (
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                    active
-                      ? "bg-white/20 text-white"
-                      : "bg-black/5 text-descriptionColor"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
             </Link>
           );
         })}

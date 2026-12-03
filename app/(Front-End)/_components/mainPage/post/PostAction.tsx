@@ -164,21 +164,21 @@ function PostAction({ post, meta }: PostCardProps) {
               currentUserId &&
               Number(currentUserId) !== Number(userId),
           )) && (
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="relative z-20 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border bg-white focus:outline-0"
+                className="relative z-20 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-headerColor transition-colors focus:outline-0"
                 aria-label="Open post actions"
               >
-                <MoreVertical className="h-5 w-5 pointer-events-none" />
+                <MoreVertical className="h-4.5 w-4.5 pointer-events-none" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="p-3 w-full min-w-40">
-              <h4 className="text-base font-semibold leading-[140%] text-headerColor md:text-lg">
-                Action
-              </h4>
-              <DropdownMenuSeparator />
+            <DropdownMenuContent
+              align="end"
+              sideOffset={6}
+              className="w-44 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 space-y-0.5"
+            >
               {Boolean(can_delete || meta?.is_creator || meta?.is_own_profile) && (
                 <DropdownMenuItem
                   onSelect={(event) => {
@@ -186,7 +186,7 @@ function PostAction({ post, meta }: PostCardProps) {
                     setMenuOpen(false);
                     setIsDeleted(true);
                   }}
-                  className={"cursor-pointer px-1 text-nowrap "}
+                  className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
                 >
                   <DeleteIcon />
                   Delete post
@@ -199,7 +199,7 @@ function PostAction({ post, meta }: PostCardProps) {
                     setMenuOpen(false);
                     setIsGroupEdited(true);
                   }}
-                  className={"cursor-pointer px-1"}
+                  className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
                 >
                   <PencileIcon />
                   Edit post
@@ -225,7 +225,7 @@ function PostAction({ post, meta }: PostCardProps) {
                     }
                     setIsEdited(true);
                   }}
-                  className={"cursor-pointer px-1"}
+                  className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
                 >
                   <PencileIcon />
                   Edit post
@@ -240,7 +240,7 @@ function PostAction({ post, meta }: PostCardProps) {
                       setMenuOpen(false);
                       setIsBanUser(true);
                     }}
-                    className="cursor-pointer px-1"
+                    className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
                   >
                     <UserBanIcon /> Ban User
                   </DropdownMenuItem>
@@ -261,9 +261,9 @@ function PostAction({ post, meta }: PostCardProps) {
                       setMenuOpen(false);
                       setReportOpen(true);
                     }}
-                    className="cursor-pointer px-1.5 text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                    className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
                   >
-                    <Flag className="h-4 w-4 text-rose-500" />
+                    <Flag className="h-4 w-4 text-gray-600 shrink-0" />
                     Report post
                   </DropdownMenuItem>
                 </>

@@ -182,13 +182,16 @@ function JobDetailsHeader() {
                       <DotIcon />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48 bg-white border border-gray-200 shadow-lg">
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-40 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5"
+                  >
                     <DropdownMenuItem
                       onClick={() => setReportOpen(true)}
-                      className="cursor-pointer flex items-center gap-2 text-sm text-rose-600 focus:text-rose-700 focus:bg-rose-50"
+                      className="cursor-pointer flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900"
                     >
-                      <Flag className="w-4 h-4" />
-                      <span>Report Job Posting</span>
+                      <Flag className="w-4 h-4 text-gray-600" />
+                      <span>Report</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

@@ -71,7 +71,11 @@ export default function AdvertismentViewModal({
     likesCount: number;
   } | null>(null);
   const [isLocalLiking, setIsLocalLiking] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{
+    id: number | string;
+    title: string;
+    subtitle?: string;
+  } | null>(null);
   const [likebyIndustryProduct] = useLikebyIndustryProductMutation();
   const wasOpenRef = useRef(false);
   const onViewsUpdatedRef = useRef(onViewsUpdated);
@@ -206,6 +210,7 @@ export default function AdvertismentViewModal({
         : "border-lightGreenColor2/30 bg-lightGreenColor2/10 text-lightGreenColor2";
 
   return (
+    <>
     <RootDialog
       open={open}
       setOpen={setOpen}
@@ -248,12 +253,21 @@ export default function AdvertismentViewModal({
             {!is_owner && (ad?.id || adId) && (
               <button
                 type="button"
-                onClick={() => setReportOpen(true)}
+                onClick={() => {
+                  const targetId = ad?.id || adId;
+                  if (!targetId) return;
+                  setReportTarget({
+                    id: targetId,
+                    title: ad?.product_name || "Product",
+                    subtitle: ad?.industry?.name || undefined,
+                  });
+                  setOpen(false);
+                }}
                 title="Report Product"
                 aria-label="Report Product"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/70 px-3 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-headerColor cursor-pointer"
               >
-                <Flag className="h-3.5 w-3.5" />
+                <Flag className="h-3.5 w-3.5 text-gray-600" />
                 <span className="hidden sm:inline">Report</span>
               </button>
             )}
@@ -722,16 +736,20 @@ export default function AdvertismentViewModal({
           )}
         </div>
       </div>
-    {(ad?.id || adId) && (
+    </RootDialog>
+
+    {reportTarget && (
       <ReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
+        open={Boolean(reportTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setReportTarget(null);
+        }}
         reportableType="product"
-        reportableId={ad?.id || adId || ""}
-        targetTitle={ad?.product_name || "Product"}
-        targetSubtitle={ad?.industry?.name || undefined}
+        reportableId={reportTarget.id}
+        targetTitle={reportTarget.title}
+        targetSubtitle={reportTarget.subtitle}
       />
     )}
-    </RootDialog>
+    </>
   );
 }

@@ -71,10 +71,10 @@ export default function PublicationsDetails({
   if (!publication) return null;
 
   return (
-    <div className="w-full bg-white rounded-xl sm:rounded-2xl border border-borderColor/60 p-3 md:p-4 lg:p-6 my-4 shadow-xs">
+    <div className="w-full bg-white rounded-xl sm:rounded-2xl border border-borderColor/60 p-4 sm:p-5 lg:p-6 my-3 sm:my-4 shadow-xs">
       {/* 1. Header Section */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-headerColor">
+        <h1 className="text-lg sm:text-2xl font-bold text-headerColor">
           Publications for{" "}
           {pathname.includes("psychology") ? "Psychology" : "Neuroscience"}{" "}
           Networks
@@ -85,15 +85,15 @@ export default function PublicationsDetails({
         </p>
       </div>
 
-      <hr className="border-borderColor/60 my-5 sm:my-6" />
+      <hr className="border-borderColor/60 my-4 sm:my-6" />
 
       {/* 2. Publication Title & Authors */}
-      <h2 className="text-2xl sm:text-3xl font-bold text-headerColor leading-tight mb-3">
+      <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-headerColor leading-snug mb-3 break-words">
         {publication.title}
       </h2>
 
       {publication?.authors?.length > 0 && (
-        <p className="text-xs sm:text-sm text-descriptionColor leading-relaxed mb-4">
+        <p className="text-xs sm:text-sm text-descriptionColor leading-relaxed mb-4 break-words">
           <span className="font-semibold text-headerColor">Authors: </span>
           <span>{publication?.authors.join(", ")}</span>
         </p>
@@ -211,16 +211,22 @@ export default function PublicationsDetails({
       </div>
 
       {/* 5. Attachment / PDF Download Card */}
-      <div className="rounded-xl sm:rounded-2xl bg-[#F8FAFC] border border-gray-100 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 my-6 sm:my-8">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <PdfIcon />
-          <div className="min-w-0">
-            <p className="text-sm sm:text-base font-semibold text-headerColor truncate max-w-xs sm:max-w-md md:max-w-lg">
-              {`${publication?.title}.${publication?.file_extension}` || "New wearable scanner a game-changer.pdf"}
+      <div className="rounded-xl sm:rounded-2xl bg-[#F8FAFC] border border-gray-100 p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 my-6 sm:my-8">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="shrink-0">
+            <PdfIcon />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm sm:text-base font-semibold text-headerColor truncate">
+              {publication?.file_extension
+                ? `${publication?.title || "Document"}.${publication.file_extension}`
+                : publication?.title || "New wearable scanner a game-changer.pdf"}
             </p>
-            <p className="text-xs sm:text-sm text-descriptionColor mt-0.5">
-              {publication?.attachmentSize}
-            </p>
+            {publication?.attachmentSize && (
+              <p className="text-xs sm:text-sm text-descriptionColor mt-0.5">
+                {publication.attachmentSize}
+              </p>
+            )}
           </div>
         </div>
 
@@ -229,7 +235,7 @@ export default function PublicationsDetails({
           target="_blank"
           rel="noopener noreferrer"
           download
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primaryColor px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#03899c] transition-colors shadow-2xs shrink-0 cursor-pointer self-start sm:self-auto"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primaryColor px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#03899c] transition-colors shadow-2xs shrink-0 cursor-pointer"
         >
           <Download className="w-4 h-4" />
           <span>Download Now</span>
@@ -238,46 +244,48 @@ export default function PublicationsDetails({
 
       <hr className="border-borderColor/60 my-5" />
 
-      {/* 6. Footer Section (Like Button & Views Count) */}
-      <div className="flex items-center justify-between pt-1">
-        <button
-          type="button"
-          disabled={isLiking}
-          onClick={handleLike}
-          className="flex items-center gap-2 cursor-pointer transition active:scale-95 disabled:opacity-60"
-          title={publication?.is_liked ? "Unlike" : "Like"}
-        >
-          <LikeIcon
-            className={`w-5 h-5 ${
-              publication?.is_liked
-                ? "text-primaryColor fill-primaryColor"
-                : "text-grayColor1"
-            }`}
-          />
-          <span
-            className={`text-sm sm:text-base font-semibold ${
-              publication?.is_liked ? "text-primaryColor" : "text-grayColor1"
-            }`}
+      {/* 6. Footer Section (Like Button, Views Count, and Report) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex items-center gap-5 sm:gap-6">
+          <button
+            type="button"
+            disabled={isLiking}
+            onClick={handleLike}
+            className="inline-flex items-center gap-2 cursor-pointer transition active:scale-95 disabled:opacity-60"
+            title={publication?.is_liked ? "Unlike" : "Like"}
           >
-            {publication?.likes_count}
-          </span>
-        </button>
+            <LikeIcon
+              className={`w-5 h-5 ${
+                publication?.is_liked
+                  ? "text-primaryColor fill-primaryColor"
+                  : "text-grayColor1"
+              }`}
+            />
+            <span
+              className={`text-sm sm:text-base font-semibold ${
+                publication?.is_liked ? "text-primaryColor" : "text-grayColor1"
+              }`}
+            >
+              {publication?.likes_count ?? 0}
+            </span>
+          </button>
 
-        <div className="flex items-center gap-2 text-descriptionColor text-sm sm:text-base">
-          <OpenEyeIcon className="w-4.5 h-4.5 text-descriptionColor shrink-0" />
-          <span>
-            {(publication?.views_count ?? 5623).toLocaleString()} Views
-          </span>
+          <div className="inline-flex items-center gap-1.5 text-descriptionColor text-sm sm:text-base whitespace-nowrap">
+            <OpenEyeIcon className="w-4.5 h-4.5 text-descriptionColor shrink-0" />
+            <span>
+              {(publication?.views_count ?? 5623).toLocaleString()} Views
+            </span>
+          </div>
         </div>
 
         {!isOwner && (publication?.id || publication?.publication_id) && (
           <button
             type="button"
             onClick={() => setReportOpen(true)}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-headerColor cursor-pointer shrink-0"
           >
-            <Flag className="w-3.5 h-3.5" />
-            <span>Report Publication</span>
+            <Flag className="w-3.5 h-3.5 text-gray-600" />
+            <span>Report</span>
           </button>
         )}
       </div>
