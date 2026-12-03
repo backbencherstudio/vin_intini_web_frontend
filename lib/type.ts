@@ -330,7 +330,13 @@ export interface JobDetails {
   applications_count: number;
   state?: { name: string } | null;
   city?: { name: string } | null;
-  industry?: { id: number; name: string; logo?: string | null; slug?: string | null } | null;
+  industry?: {
+    id: number;
+    name: string;
+    logo?: string | null;
+    slug?: string | null;
+    is_own_industry?: boolean;
+  } | null;
   industry_name?: string;
   announcement_start_date: string;
   announcement_end_date: string;

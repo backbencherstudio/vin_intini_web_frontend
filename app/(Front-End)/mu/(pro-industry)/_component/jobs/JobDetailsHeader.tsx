@@ -10,6 +10,7 @@ import {
 import { formatNumberIntoK, cn } from "@/lib/utils";
 import { useGetJobDetailsQuery } from "@/feature/slice/jobs/jobSlice";
 import { useSaveUserJobMutation } from "@/feature/slice/jobs/userJobSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { JobDetails } from "@/lib/type";
 import {
   DotIcon,
@@ -48,6 +49,7 @@ function JobDetailsHeader() {
 
   const pathName = usePathname();
   const { data, isLoading } = useGetJobDetailsQuery(id, { skip: !id });
+  const { data: myProfile } = useGetUserProfileQuery("profile");
   const [saveUserJob, { isLoading: isSavingJob }] = useSaveUserJobMutation();
 
   const job = (data?.data ?? data) as JobDetails | undefined;
@@ -92,6 +94,16 @@ function JobDetailsHeader() {
 
   const normStatus = job.status?.toLowerCase();
   const companyName = job?.industry?.name || job?.industry_name;
+  const isOwnJob = Boolean(
+    job?.industry?.is_own_industry ||
+      (job as any)?.is_own_industry ||
+      (myProfile?.industry?.company?.id &&
+        job?.industry?.id &&
+        Number(myProfile.industry.company.id) === Number(job.industry.id)) ||
+      (myProfile?.user?.id &&
+        (job as any)?.creator?.id &&
+        Number(myProfile.user.id) === Number((job as any).creator.id)),
+  );
   return (
     <div>
       <section className="rounded-2xl border border-borderColor bg-white p-5 md:p-6 shadow-xs">
@@ -172,29 +184,31 @@ function JobDetailsHeader() {
                   <Bookmark className={cn("w-3.5 h-3.5", isSaved && "fill-primaryColor")} />
                   <span className="hidden sm:inline">{isSaved ? "Saved" : "Save Job"}</span>
                 </button>
-                <DropdownMenu modal={false}>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="More options"
-                      className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition text-gray-500"
+                {!isOwnJob && (
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="More options"
+                        className="cursor-pointer p-1.5 rounded-full hover:bg-gray-100 transition text-gray-500"
+                      >
+                        <DotIcon />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-40 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5"
                     >
-                      <DotIcon />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-40 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5"
-                  >
-                    <DropdownMenuItem
-                      onClick={() => setReportOpen(true)}
-                      className="cursor-pointer flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900"
-                    >
-                      <Flag className="w-4 h-4 text-gray-600" />
-                      <span>Report</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <DropdownMenuItem
+                        onClick={() => setReportOpen(true)}
+                        className="cursor-pointer flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900"
+                      >
+                        <Flag className="w-4 h-4 text-gray-600" />
+                        <span>Report</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -537,6 +551,7 @@ function JobDetailsHeader() {
                   jobId: id,
                   job_apply: job?.is_applied,
                   status: job?.status,
+                  is_own_industry: isOwnJob,
                 }}
               />
             </div>
@@ -562,7 +577,7 @@ function JobDetailsHeader() {
         </div>
       </section>
 
-      {id && (
+      {id && !isOwnJob && (
         <ReportDialog
           open={reportOpen}
           onOpenChange={setReportOpen}
