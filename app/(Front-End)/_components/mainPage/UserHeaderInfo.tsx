@@ -66,18 +66,24 @@ function UserHeaderInfo() {
     userProfileData?.industry?.has_company ||
       userProfileData?.industry?.company?.id
   );
-  const { data: unreadMessagesCountData } = useGetUnreadMessagesCountQuery(
-    "unreadMessagesCount",
-  );
-  const { data: industryUnreadCountData } = useGetIndustryUnreadMessagesCountQuery(
+  const {
+    data: unreadMessagesCountData,
+    fulfilledTimeStamp: unreadCountFulfilledAt,
+  } = useGetUnreadMessagesCountQuery("unreadMessagesCount");
+  const {
+    data: industryUnreadCountData,
+    fulfilledTimeStamp: industryUnreadFulfilledAt,
+  } = useGetIndustryUnreadMessagesCountQuery(
     { mode: "user" },
     { skip: !userProfileData?.user?.id },
   );
-  const { data: industryOwnerUnreadCountData } =
-    useGetIndustryUnreadMessagesCountQuery(
-      { mode: "industry" },
-      { skip: !userProfileData?.user?.id || !hasCompany },
-    );
+  const {
+    data: industryOwnerUnreadCountData,
+    fulfilledTimeStamp: industryOwnerUnreadFulfilledAt,
+  } = useGetIndustryUnreadMessagesCountQuery(
+    { mode: "industry" },
+    { skip: !userProfileData?.user?.id || !hasCompany },
+  );
 
   useEffect(() => {
     if (userProfileData?.success) {
@@ -100,14 +106,14 @@ function UserHeaderInfo() {
     if (typeof convCount === "number") {
       setUnreadCount(convCount);
     }
-  }, [unreadMessagesCountData]);
+  }, [unreadMessagesCountData, unreadCountFulfilledAt]);
 
   useEffect(() => {
     const convCount = industryUnreadCountData?.data?.unread_conversation_count;
     if (typeof convCount === "number") {
       setIndustryUnreadCount(convCount);
     }
-  }, [industryUnreadCountData]);
+  }, [industryUnreadCountData, industryUnreadFulfilledAt]);
 
   useEffect(() => {
     const convCount =
@@ -117,7 +123,7 @@ function UserHeaderInfo() {
     } else if (!hasCompany) {
       setIndustryOwnerUnreadCount(0);
     }
-  }, [hasCompany, industryOwnerUnreadCountData]);
+  }, [hasCompany, industryOwnerUnreadCountData, industryOwnerUnreadFulfilledAt]);
 
   useEffect(() => {
     const userId = userProfileData?.user?.id;
@@ -171,7 +177,10 @@ function UserHeaderInfo() {
       activePathPrefixes: string[],
       data: any,
     ) => {
-      if (Number(data?.reader_id) === Number(userId)) return;
+      if (Number(data?.reader_id) === Number(userId)) {
+        dispatch(baseApiSlice.util.invalidateTags([listTag]));
+        return;
+      }
 
       const convId = Number(data?.conversation_id);
       const lastReadId = Number(data?.last_read_message_id ?? 0);
@@ -217,8 +226,15 @@ function UserHeaderInfo() {
         const viewingThisChat =
           data?.conversation_id != null &&
           pathnameRef.current === `/mu/message/${data.conversation_id}`;
+        const isTabVisible =
+          typeof document === "undefined" || document.visibilityState === "visible";
 
-        if (typeof data?.unread_conversation_count === "number") {
+        // Skip stale server unread count broadcasts when this exact chat is open and visible;
+        // the active view handles marking read and refetches the true server unread total.
+        if (
+          !(viewingThisChat && isTabVisible) &&
+          typeof data?.unread_conversation_count === "number"
+        ) {
           setUnreadCount(data.unread_conversation_count);
         }
 
@@ -252,6 +268,8 @@ function UserHeaderInfo() {
           ["/mu/industry-message", "/mu/message/company"],
           data?.conversation_id,
         );
+        const isTabVisible =
+          typeof document === "undefined" || document.visibilityState === "visible";
 
         const tags: any[] = ["industryConversationList"];
         if (!viewingThisChat && data?.conversation_id && data?.last_message) {
@@ -267,7 +285,10 @@ function UserHeaderInfo() {
               ? "user"
               : null);
 
-        if (typeof data?.unread_conversation_count === "number") {
+        if (
+          !(viewingThisChat && isTabVisible) &&
+          typeof data?.unread_conversation_count === "number"
+        ) {
           if (scope === "industry" && hasCompany) {
             setIndustryOwnerUnreadCount(data.unread_conversation_count);
           } else if (scope === "user") {

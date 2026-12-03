@@ -811,7 +811,7 @@ function MessageRoot() {
       <div className="h-full w-full max-w-full min-w-0 bg-white">
         <div
           {...dropHandlers}
-          className="relative w-full max-w-full min-w-0 flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-148px)] md:min-h-[480px] md:max-h-[720px] overflow-hidden bg-white"
+          className="relative w-full max-w-full min-w-0 flex flex-col h-[calc(100dvh-92px)] min-h-[220px] md:h-[calc(100dvh-148px)] md:min-h-[480px] md:max-h-[720px] overflow-hidden bg-white"
         >
           <FileDropOverlay active={isDraggingFiles} />
           <div className="shrink-0">

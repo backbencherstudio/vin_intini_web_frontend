@@ -726,7 +726,7 @@ function IndustryMessageRoot({
   return (
     <div
       {...dropHandlers}
-      className={`flex flex-col h-[calc(100dvh-112px)] min-h-[300px] ${
+      className={`flex flex-col h-[calc(100dvh-92px)] min-h-[220px] ${
         defaultMode === "user" ? "md:h-[calc(100dvh-148px)]" : "md:h-[calc(100dvh-140px)]"
       } md:min-h-[480px] md:max-h-[720px] relative overflow-hidden bg-white`}
     >

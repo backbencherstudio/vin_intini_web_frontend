@@ -659,7 +659,7 @@ export function ConversationRowActions({
       >
         <DropdownMenuItem
           onClick={onToggleArchive}
-          className="cursor-pointer flex items-center gap-2 text-sm"
+          className="cursor-pointer flex items-center gap-2 text-sm text-gray-700"
         >
           {isArchived ? (
             <>
@@ -675,7 +675,7 @@ export function ConversationRowActions({
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={onToggleRead}
-          className="cursor-pointer flex items-center gap-2 text-sm"
+          className="cursor-pointer flex items-center gap-2 text-sm text-gray-700"
         >
           {hasUnread ? (
             <>
@@ -691,9 +691,9 @@ export function ConversationRowActions({
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={onRequestDelete}
-          className="cursor-pointer flex items-center gap-2 text-sm text-red-600 focus:text-red-600"
+          className="cursor-pointer flex items-center gap-2 text-sm text-gray-700"
         >
-          <Trash2 className="w-4 h-4 text-red-500" />
+          <Trash2 className="w-4 h-4 text-gray-600" />
           <span>Delete Chat</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

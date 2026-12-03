@@ -7,7 +7,7 @@ function Layout({ children }: { children: React.ReactNode }) {
   const params = useParams();
 
   return (
-    <div className="pt-3 pb-3 md:pt-4 md:pb-6">
+    <div className="py-2 md:pt-2 md:pb-6">
       <div className="h-full w-full max-w-full bg-white rounded-xl md:rounded-2xl border border-gray-200/85 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col md:flex-row">
         {/* Conversations Sidebar */}
         <div

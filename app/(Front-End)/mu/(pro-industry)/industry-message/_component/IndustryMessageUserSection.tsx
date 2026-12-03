@@ -220,7 +220,7 @@ function IndustryMessageUserSection() {
   const searchedUsersList = searchResults?.data || [];
 
   return (
-    <div className="w-full flex flex-col h-[calc(100dvh-112px)] min-h-[300px] md:h-[calc(100dvh-140px)] md:min-h-[480px] md:max-h-[720px] bg-white">
+    <div className="w-full flex flex-col h-[calc(100dvh-92px)] min-h-[220px] md:h-[calc(100dvh-140px)] md:min-h-[480px] md:max-h-[720px] bg-white">
       {/* Sidebar Header: Search + Segmented Filter Tabs */}
       <div className="px-3 pt-3 pb-2.5 border-b border-gray-100 space-y-2.5 bg-white">
         <div ref={searchContainerRef} className="relative">
@@ -424,7 +424,7 @@ function IndustryMessageUserSection() {
                 <ContextMenuContent className="w-48">
                   <ContextMenuItem
                     onSelect={() => void handleToggleArchive(msg)}
-                    className="cursor-pointer flex items-center gap-2"
+                    className="cursor-pointer flex items-center gap-2 text-gray-700"
                   >
                     {msg?.is_archived ? (
                       <>
@@ -440,7 +440,7 @@ function IndustryMessageUserSection() {
                   </ContextMenuItem>
                   <ContextMenuItem
                     onSelect={() => void handleToggleRead(msg)}
-                    className="cursor-pointer flex items-center gap-2"
+                    className="cursor-pointer flex items-center gap-2 text-gray-700"
                   >
                     {hasUnread ? (
                       <>
@@ -456,9 +456,9 @@ function IndustryMessageUserSection() {
                   </ContextMenuItem>
                   <ContextMenuItem
                     onSelect={() => setPendingDeleteConv(msg)}
-                    className="cursor-pointer flex items-center gap-2 text-red-500 focus:text-red-500"
+                    className="cursor-pointer flex items-center gap-2 text-gray-700"
                   >
-                    <Trash2 className="w-4 h-4 text-red-500" />
+                    <Trash2 className="w-4 h-4 text-gray-600" />
                     <span>Delete Chat</span>
                   </ContextMenuItem>
                 </ContextMenuContent>

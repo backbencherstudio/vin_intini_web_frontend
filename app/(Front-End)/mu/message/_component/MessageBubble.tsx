@@ -5,6 +5,7 @@ import {
   Check,
   CheckCheck,
   Image as ImageIcon,
+  MoreVertical,
   RotateCcw,
   Trash2,
 } from "lucide-react";
@@ -279,47 +280,72 @@ export default function MessageBubble({
     onViewFile(url);
   };
 
+  const canOpenMenu = Boolean(onOpenMenuAt) && !isOptimistic && (canInteract || Boolean(msg?.is_mine));
+
+  const handleOpenMenuFromButton = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (!onOpenMenuAt || !canOpenMenu) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = msg?.is_mine ? Math.max(12, rect.right - 208) : rect.left;
+    const y = rect.bottom + 6;
+    onOpenMenuAt(x, y);
+  };
+
+  const actionMenuTrigger = canOpenMenu ? (
+    <button
+      type="button"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={handleOpenMenuFromButton}
+      aria-label="Message actions"
+      title="Message actions"
+      className="p-1.5 rounded-full text-gray-400 hover:text-headerColor hover:bg-gray-200/75 opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 focus:opacity-100 transition-opacity duration-150 cursor-pointer shrink-0"
+    >
+      <MoreVertical className="w-4 h-4" />
+    </button>
+  ) : null;
+
   if (!msg.is_mine) {
     return (
       <div
         id={`message-${msg.id}`}
         data-message-id={msg.id}
-        className={`w-full rounded-t-xl rounded-r-xl transition-colors duration-700 ease-out ${
+        className={`w-full group/message rounded-t-xl rounded-r-xl transition-colors duration-700 ease-out ${
           highlighted ? "bg-primaryColor/15" : "bg-transparent"
         } ${hasReactions ? "mb-3.5" : ""}`}
       >
-        <div
-          className="relative w-fit max-w-[85%] sm:max-w-sm group/message rounded-t-xl rounded-r-xl min-w-0"
-        >
-          <div
-            onContextMenu={onContextMenu}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={clearLongPress}
-            onTouchCancel={clearLongPress}
-            className="relative w-fit max-w-full bg-white border border-gray-200/85 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-headerColor px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-t-xl rounded-r-xl text-[14px] leading-relaxed"
-          >
-            <BubbleContent
-              msg={msg}
-              variant="receiver"
-              isIndustry={isIndustry}
-              currentUserId={currentUserId}
-              otherUserName={otherUserName}
-              onOpenMedia={handleOpenMedia}
-              onJumpToReply={onJumpToReply}
-              getReplyText={getReplyText}
-              getReplyTarget={getReplyTarget}
-            />
-            <span className="block text-[10.5px] text-right text-gray-400 mt-1 leading-none">
-              {dayjs(msg?.created_at).format(TIME_FORMAT)}
-            </span>
-            <MessageReactions
-              reactions={msg?.reactions}
-              variant="receiver"
-              canInteract={canInteract && !isOptimistic}
-              onReact={(emoji) => onReact(msg.id, emoji)}
-            />
+        <div className="flex items-center gap-1.5 w-full min-w-0">
+          <div className="relative w-fit max-w-[85%] sm:max-w-sm rounded-t-xl rounded-r-xl min-w-0">
+            <div
+              onContextMenu={onContextMenu}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={clearLongPress}
+              onTouchCancel={clearLongPress}
+              className="relative w-fit max-w-full bg-white border border-gray-200/85 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-headerColor px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-t-xl rounded-r-xl text-[14px] leading-relaxed"
+            >
+              <BubbleContent
+                msg={msg}
+                variant="receiver"
+                isIndustry={isIndustry}
+                currentUserId={currentUserId}
+                otherUserName={otherUserName}
+                onOpenMedia={handleOpenMedia}
+                onJumpToReply={onJumpToReply}
+                getReplyText={getReplyText}
+                getReplyTarget={getReplyTarget}
+              />
+              <span className="block text-[10.5px] text-right text-gray-400 mt-1 leading-none">
+                {dayjs(msg?.created_at).format(TIME_FORMAT)}
+              </span>
+              <MessageReactions
+                reactions={msg?.reactions}
+                variant="receiver"
+                canInteract={canInteract && !isOptimistic}
+                onReact={(emoji) => onReact(msg.id, emoji)}
+              />
+            </div>
           </div>
+          {actionMenuTrigger}
         </div>
       </div>
     );
@@ -329,78 +355,79 @@ export default function MessageBubble({
     <div
       id={`message-${msg.id}`}
       data-message-id={msg.id}
-      className={`w-full rounded-t-xl rounded-l-xl transition-colors duration-700 ease-out ${
+      className={`w-full group/message rounded-t-xl rounded-l-xl transition-colors duration-700 ease-out ${
         highlighted ? "bg-primaryColor/15" : "bg-transparent"
       } ${hasReactions ? "mb-3.5" : ""}`}
     >
-      <div
-        className="relative w-fit max-w-[85%] sm:max-w-sm group/message ml-auto rounded-t-xl rounded-l-xl min-w-0"
-      >
-        <div
-          onContextMenu={onContextMenu}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={clearLongPress}
-          onTouchCancel={clearLongPress}
-          className="relative w-fit max-w-full border border-[#BDE4EB] bg-[#E2F4F7] shadow-[0_1px_2px_rgba(4,161,183,0.08)] text-[#18292F] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-t-xl rounded-l-xl text-[14px] leading-relaxed break-words whitespace-pre-wrap"
-        >
-          <BubbleContent
-            msg={msg}
-            variant="sender"
-            isIndustry={isIndustry}
-            currentUserId={currentUserId}
-            otherUserName={otherUserName}
-            onOpenMedia={handleOpenMedia}
-            onJumpToReply={onJumpToReply}
-            getReplyText={getReplyText}
-            getReplyTarget={getReplyTarget}
-          />
-        <span className="flex items-center justify-end gap-1 text-[10.5px] text-[#52747C] mt-1 leading-none">
-          {msg.send_status === "sending" ? (
-            "Sending…"
-          ) : msg.send_status === "failed" ? (
-            <span className="inline-flex items-center gap-2 text-red-600">
-              <span>Failed to send</span>
-              {onRetryFailed && (
-                <button
-                  type="button"
-                  onClick={() => onRetryFailed(msg)}
-                  className="inline-flex items-center gap-0.5 underline hover:text-red-800 cursor-pointer"
-                  title="Retry sending"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Retry
-                </button>
-              )}
-              {onDiscardFailed && (
-                <button
-                  type="button"
-                  onClick={() => onDiscardFailed(msg.id)}
-                  className="inline-flex items-center gap-0.5 underline hover:text-red-800 cursor-pointer"
-                  title="Remove failed message"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
+      <div className="flex items-center justify-end gap-1.5 w-full min-w-0">
+        {actionMenuTrigger}
+        <div className="relative w-fit max-w-[85%] sm:max-w-sm rounded-t-xl rounded-l-xl min-w-0">
+          <div
+            onContextMenu={onContextMenu}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={clearLongPress}
+            onTouchCancel={clearLongPress}
+            className="relative w-fit max-w-full border border-[#BDE4EB] bg-[#E2F4F7] shadow-[0_1px_2px_rgba(4,161,183,0.08)] text-[#18292F] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-t-xl rounded-l-xl text-[14px] leading-relaxed break-words whitespace-pre-wrap"
+          >
+            <BubbleContent
+              msg={msg}
+              variant="sender"
+              isIndustry={isIndustry}
+              currentUserId={currentUserId}
+              otherUserName={otherUserName}
+              onOpenMedia={handleOpenMedia}
+              onJumpToReply={onJumpToReply}
+              getReplyText={getReplyText}
+              getReplyTarget={getReplyTarget}
+            />
+            <span className="flex items-center justify-end gap-1 text-[10.5px] text-[#52747C] mt-1 leading-none">
+              {msg.send_status === "sending" ? (
+                "Sending…"
+              ) : msg.send_status === "failed" ? (
+                <span className="inline-flex items-center gap-2 text-red-600">
+                  <span>Failed to send</span>
+                  {onRetryFailed && (
+                    <button
+                      type="button"
+                      onClick={() => onRetryFailed(msg)}
+                      className="inline-flex items-center gap-0.5 underline hover:text-red-800 cursor-pointer"
+                      title="Retry sending"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Retry
+                    </button>
+                  )}
+                  {onDiscardFailed && (
+                    <button
+                      type="button"
+                      onClick={() => onDiscardFailed(msg.id)}
+                      className="inline-flex items-center gap-0.5 underline hover:text-red-800 cursor-pointer"
+                      title="Remove failed message"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </span>
+              ) : (
+                <>
+                  <span>{dayjs(msg?.created_at).format(TIME_FORMAT)}</span>
+                  {msg.is_seen ? (
+                    <CheckCheck className="w-3.5 h-3.5 text-primaryColor" aria-label="Seen" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5 text-[#689199]" aria-label="Sent" />
+                  )}
+                </>
               )}
             </span>
-          ) : (
-            <>
-              <span>{dayjs(msg?.created_at).format(TIME_FORMAT)}</span>
-              {msg.is_seen ? (
-                <CheckCheck className="w-3.5 h-3.5 text-primaryColor" aria-label="Seen" />
-              ) : (
-                <Check className="w-3.5 h-3.5 text-[#689199]" aria-label="Sent" />
-              )}
-            </>
-          )}
-        </span>
-        <MessageReactions
-          reactions={msg?.reactions}
-          variant="sender"
-          canInteract={canInteract && !isOptimistic}
-          onReact={(emoji) => onReact(msg.id, emoji)}
-        />
-      </div>
+            <MessageReactions
+              reactions={msg?.reactions}
+              variant="sender"
+              canInteract={canInteract && !isOptimistic}
+              onReact={(emoji) => onReact(msg.id, emoji)}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

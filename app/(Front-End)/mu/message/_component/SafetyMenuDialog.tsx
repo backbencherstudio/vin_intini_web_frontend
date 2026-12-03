@@ -78,25 +78,25 @@ export default function SafetyMenuDialog({
           <DropdownMenuItem
             onClick={handleToggleBlock}
             disabled={isBlocking || isUnblocking}
-            className="cursor-pointer flex items-center gap-2 text-sm"
+            className="cursor-pointer flex items-center gap-2 text-sm text-gray-700"
           >
             {blockedByMe ? (
               <>
-                <ShieldCheck className="w-4 h-4 text-primaryColor" />
+                <ShieldCheck className="w-4 h-4 text-gray-600" />
                 <span>Unblock User</span>
               </>
             ) : (
               <>
-                <Ban className="w-4 h-4 text-red-500" />
-                <span className="text-red-600">Block User</span>
+                <Ban className="w-4 h-4 text-gray-600" />
+                <span>Block User</span>
               </>
             )}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => setReportOpen(true)}
-            className="cursor-pointer flex items-center gap-2 text-sm text-amber-700"
+            className="cursor-pointer flex items-center gap-2 text-sm text-gray-700"
           >
-            <Flag className="w-4 h-4" />
+            <Flag className="w-4 h-4 text-gray-600" />
             <span>Report User</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

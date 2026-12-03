@@ -6,7 +6,7 @@ import MessageUserSection from "./_component/MessageUserSection";
 function Layout({ children }: { children: React.ReactNode }) {
   const params = useParams();
   return (
-    <div className="pt-3 pb-3 md:pt-0 md:pb-6">
+    <div className="py-2 md:pt-0 md:pb-6">
       <div className="hidden md:block">
         <Breadcrumb className="my-2! md:my-2.5!" />
       </div>
