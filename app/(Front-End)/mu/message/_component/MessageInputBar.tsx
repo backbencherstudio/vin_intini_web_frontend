@@ -539,11 +539,7 @@ export default function MessageInputBar({
         </div>
       )}
 
-      {isConversationLoading ? (
-        <div className="text-center text-sm text-gray-500 py-3" role="status">
-          Loading conversation…
-        </div>
-      ) : isConversationError ? (
+      {isConversationError ? (
         <div className="text-center text-sm text-gray-500 py-3" role="alert">
           Couldn’t load this conversation.{" "}
           <button
@@ -554,13 +550,13 @@ export default function MessageInputBar({
             Try again
           </button>
         </div>
-      ) : isBlocked ? (
+      ) : isBlocked && !isConversationLoading ? (
         <div className="text-center text-sm text-gray-500 py-3" role="status">
           {blockedByMe
             ? "You have blocked this user. Unblock them from the menu above to send messages."
             : "Messaging is unavailable with this user."}
         </div>
-      ) : isConnectedUser ? (
+      ) : isConnectedUser || isConversationLoading ? (
         isRecording ? (
           <div className="flex items-center gap-2 sm:gap-3">
             <button
@@ -700,23 +696,25 @@ export default function MessageInputBar({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-0.5 sm:gap-2 rounded-xl border border-gray-200/90 bg-[#F8FAFB] focus-within:bg-white focus-within:border-primaryColor/50 focus-within:ring-2 focus-within:ring-primaryColor/10 px-1.5 sm:px-2 py-1 transition-all">
+          <div className="flex items-center gap-0.5 sm:gap-2 rounded-xl border border-gray-200/90 bg-[#F8FAFB] focus-within:bg-white focus-within:border-primaryColor/50 focus-within:ring-2 focus-within:ring-primaryColor/10 px-1.5 sm:px-2 py-1 transition-colors">
             <button
               type="button"
+              disabled={isConversationLoading}
               onClick={() => fileInputRef.current?.click()}
               aria-label="Attach images or files"
               title="Attach images or files"
-              className="cursor-pointer p-1 sm:p-1.5 rounded-full hover:bg-gray-200/70 transition shrink-0"
+              className="cursor-pointer p-1 sm:p-1.5 rounded-full hover:bg-gray-200/70 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               <AttatchIcon className="w-4.5 h-4.5" />
             </button>
 
             <button
               type="button"
+              disabled={isConversationLoading}
               onClick={toggleRecording}
               aria-label="Record voice message"
               title="Record voice message"
-              className="p-1 sm:p-1.5 flex items-center justify-center rounded-full text-descriptionColor hover:bg-gray-200/70 transition-colors cursor-pointer shrink-0"
+              className="p-1 sm:p-1.5 flex items-center justify-center rounded-full text-descriptionColor hover:bg-gray-200/70 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
             >
               <VoiceIcon className="w-4.5 h-4.5" />
             </button>
@@ -731,6 +729,7 @@ export default function MessageInputBar({
               ref={textareaRef}
               rows={1}
               value={inputValue}
+              disabled={isConversationLoading}
               onChange={handleInputChange}
               onSelect={syncTextareaSelection}
               onClick={syncTextareaSelection}
@@ -739,16 +738,16 @@ export default function MessageInputBar({
               onPaste={handlePaste}
               onKeyDown={handleKeyDown}
               placeholder="Write a message..."
-              className="w-full min-w-0 min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 px-1 text-sm sm:text-[14.5px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none transition-all"
+              className="w-full min-w-0 min-h-[36px] max-h-28 resize-none bg-transparent py-1.5 px-1 text-sm sm:text-[14.5px] leading-6 text-headerColor placeholder:text-grayColor1 focus:outline-none"
             />
 
             <button
               type="button"
-              disabled={!canSend}
+              disabled={!canSend || isConversationLoading}
               onClick={() => void handleSend()}
               aria-label="Send message"
-              className={`p-2 rounded-lg transition-all shrink-0 ${
-                canSend
+              className={`p-2 rounded-lg transition-colors shrink-0 ${
+                canSend && !isConversationLoading
                   ? "bg-primaryColor text-white shadow-xs cursor-pointer hover:opacity-95"
                   : "bg-gray-200 text-gray-400 cursor-not-allowed"
               }`}

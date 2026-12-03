@@ -522,17 +522,22 @@ export function BlockedUsersModal({ open, onClose }: BlockedUsersModalProps) {
     skip: !open,
     refetchOnMountOrArgChange: true,
   });
-  const [unblockUser, { isLoading: isUnblocking }] = useUnblockUserMutation();
+  const [unblockUser] = useUnblockUserMutation();
+  const [unblockingIds, setUnblockingIds] = useState<number[]>([]);
+  const [failedAvatarIds, setFailedAvatarIds] = useState<Record<number, boolean>>({});
 
   const blockedUsers = data?.data || [];
 
   const handleUnblock = async (userId: number, name: string) => {
+    setUnblockingIds((prev) => (prev.includes(userId) ? prev : [...prev, userId]));
     try {
       await unblockUser(userId).unwrap();
       toast.success(`Unblocked ${name}.`);
-      void refetch();
+      await refetch();
     } catch (err: any) {
       toast.error(err?.data?.message || "Could not unblock user.");
+    } finally {
+      setUnblockingIds((prev) => prev.filter((id) => id !== userId));
     }
   };
 
@@ -557,45 +562,61 @@ export function BlockedUsersModal({ open, onClose }: BlockedUsersModalProps) {
               You haven&apos;t blocked anyone.
             </div>
           ) : (
-            blockedUsers.map((user: any) => (
-              <div
-                key={user.id}
-                className="py-2.5 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-sm overflow-hidden shrink-0 border border-gray-100">
-                    <Image
-                      src={user.profile_image_url || emptyImage}
-                      width={36}
-                      height={36}
-                      alt={user.name || "User"}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-headerColor truncate">
-                      {user.name}
-                    </p>
-                    {user.title && (
-                      <p className="text-xs text-gray-400 truncate">
-                        {user.title}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={isUnblocking}
-                  onClick={() => handleUnblock(user.id, user.name || "this user")}
-                  className="shrink-0 text-xs"
+            blockedUsers.map((user: any) => {
+              const isRowUnblocking = unblockingIds.includes(user.id);
+              const avatarSrc =
+                failedAvatarIds[user.id] || !user.profile_image_url
+                  ? emptyImage
+                  : user.profile_image_url;
+              return (
+                <div
+                  key={user.id}
+                  className="py-2.5 flex items-center justify-between gap-3"
                 >
-                  <ShieldOff className="w-3.5 h-3.5 mr-1 text-primaryColor" />
-                  Unblock
-                </Button>
-              </div>
-            ))
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 border border-gray-100 bg-gray-100">
+                      <Image
+                        src={avatarSrc}
+                        width={36}
+                        height={36}
+                        alt={user.name || "User"}
+                        onError={() =>
+                          setFailedAvatarIds((prev) =>
+                            prev[user.id] ? prev : { ...prev, [user.id]: true },
+                          )
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-headerColor truncate">
+                        {user.name}
+                      </p>
+                      {user.title && (
+                        <p className="text-xs text-gray-400 truncate">
+                          {user.title}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={isRowUnblocking}
+                    onClick={() => void handleUnblock(user.id, user.name || "this user")}
+                    className="shrink-0 text-xs cursor-pointer transition-colors disabled:cursor-not-allowed"
+                  >
+                    {isRowUnblocking ? (
+                      <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin text-primaryColor" />
+                    ) : (
+                      <ShieldOff className="w-3.5 h-3.5 mr-1 text-primaryColor" />
+                    )}
+                    {isRowUnblocking ? "Unblocking…" : "Unblock"}
+                  </Button>
+                </div>
+              );
+            })
           )}
         </div>
       </DialogContent>

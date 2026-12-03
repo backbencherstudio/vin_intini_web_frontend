@@ -304,10 +304,10 @@ function IndustryMessageUserSection() {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.name)}
-                className={`flex-1 py-1.5 px-3 rounded-lg capitalize text-xs transition-all cursor-pointer whitespace-nowrap ${
+                className={`flex-1 py-1.5 px-3 rounded-lg capitalize text-xs transition-colors cursor-pointer whitespace-nowrap ${
                   activeTab === item?.name
-                    ? "bg-white text-primaryColor font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
-                    : "text-descriptionColor hover:text-headerColor font-medium"
+                    ? "bg-primaryColor text-white font-semibold shadow-xs"
+                    : "text-descriptionColor hover:text-headerColor hover:bg-white/60 font-medium"
                 }`}
               >
                 {item.name}
