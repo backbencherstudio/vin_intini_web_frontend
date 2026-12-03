@@ -10,12 +10,18 @@ import ProfileSkillsCard from "./ProfileSkillsCard";
 import ProfileExpreance from "./expreance/ProfileExpreance";
 
 function ProfileLockedContent({ userId }: { userId: string }) {
-  const { data, isLoading } = useGetProfileByIdQuery(userId);
+  const { data, isLoading, isError } = useGetProfileByIdQuery(userId, {
+    skip: !userId,
+  });
   const isPrivate = data?.data?.is_private_profile;
   const isOwn = data?.is_own_profile || data?.data?.is_own_profile;
 
-  if (isLoading) {
+  if (isLoading && !isError) {
     return <ProfileUserSkleton />;
+  }
+
+  if (isError || !data?.data) {
+    return null;
   }
 
   if (isPrivate && !isOwn) {

@@ -27,6 +27,7 @@ import { MdWorkOutline } from "react-icons/md";
 import { PiStudent } from "react-icons/pi";
 import ProfileEducationForm from "./Education/ProfileEducationForm";
 import ProfileConnectionAction from "./ProfileConnectionAction";
+import ProfileNotFoundState from "./ProfileNotFoundState";
 import ProfilePhotoViewerDialog, {
   ProfilePhotoMode,
 } from "./ProfilePhotoViewerDialog";
@@ -40,7 +41,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
   const myProfileQuery = useGetMyProfileQuery("profile", {
     skip: Boolean(userId),
   });
-  const { data, isLoading } = userId ? profileQuery : myProfileQuery;
+  const { data, isLoading, isError } = userId ? profileQuery : myProfileQuery;
   const [profileImageUpdate] = useProfileImageUpdateMutation();
   const [profileAboutUpdate, { isLoading: isUpdatingCurrent }] =
     useProfileAboutUpdateMutation();
@@ -141,12 +142,16 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
     void uploadProfileMedia(event, "profile_image");
   };
 
-  if (isLoading) {
+  if (isLoading && !isError) {
     return (
       <div className="space-y-4">
         <ProfileHeroSkeleton />
       </div>
     );
+  }
+
+  if (isError || !data?.data) {
+    return <ProfileNotFoundState />;
   }
 
   const professions: string[] = Array.isArray(profileData?.profession)
