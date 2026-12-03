@@ -52,7 +52,7 @@ const jobSlice = baseApiSlice.injectEndpoints({
         url: `/industry/job-post/${id}`,
         method: "GET",
       }),
-      providesTags: ["Job"],
+      providesTags: ["Job", "UserJob"],
     }),
     getJobApplicants: builder.query({
       query: ({ applicantId, status }) => ({
@@ -80,7 +80,7 @@ const jobSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Job"],
+      invalidatesTags: ["Job", "UserJob"],
     }),
     statusUpdateForJobs: builder.mutation({
       query: ({ data, id }) => ({
@@ -88,7 +88,7 @@ const jobSlice = baseApiSlice.injectEndpoints({
         method: "PATCH",
         body: data,
       }),
-      invalidatesTags: ["Job"],
+      invalidatesTags: ["Job", "UserJob"],
     }),
     statusUpdateForApplicants: builder.mutation({
       query: ({ data, application_id }) => ({
@@ -96,7 +96,7 @@ const jobSlice = baseApiSlice.injectEndpoints({
         method: "PATCH",
         body: data,
       }),
-      invalidatesTags: ["Job"],
+      invalidatesTags: ["Job", "UserJob"],
     }),
     UpdateJobs: builder.mutation({
       query: ({ data, id }) => ({
@@ -104,14 +104,14 @@ const jobSlice = baseApiSlice.injectEndpoints({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Job"],
+      invalidatesTags: ["Job", "UserJob"],
     }),
     DeleteJobs: builder.mutation({
       query: (id) => ({
         url: `/industry/job-post/${id}/delete`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Job"],
+      invalidatesTags: ["Job", "UserJob"],
     }),
   }),
 });

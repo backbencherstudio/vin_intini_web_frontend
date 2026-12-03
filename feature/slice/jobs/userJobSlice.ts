@@ -56,21 +56,21 @@ const userJobSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["UserJob"],
+      invalidatesTags: ["UserJob", "Job"],
     }),
     likeByUserJobPost: builder.mutation<any, any | void>({
       query: (id) => ({
         url: `/industry/job-post/${id}/like`,
         method: "POST",
       }),
-      invalidatesTags: ["UserJob"],
+      invalidatesTags: ["UserJob", "Job"],
     }),
     saveUserJob: builder.mutation<any, any | void>({
       query: (id) => ({
         url: `/industry/job-post/${id}/save`,
         method: "POST",
       }),
-      invalidatesTags: ["UserJob"],
+      invalidatesTags: ["UserJob", "Job"],
     }),
     getRecommendedJobs: builder.query<any, any | void>({
       query: (params) => ({

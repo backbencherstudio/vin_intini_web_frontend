@@ -20,7 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import RootDialog from "@/components/reusable/RootDialog";
-import { getApplicationStatusConfig } from "@/lib/utils";
+import { formatContentForDisplay, getApplicationStatusConfig } from "@/lib/utils";
 import { FaLinkedin } from "react-icons/fa";
 
 interface UserApplicationDetailsModalProps {
@@ -386,9 +386,12 @@ export default function UserApplicationDetailsModal({
                 <FileText className="w-3.5 h-3.5 text-primaryColor" />
                 <span>Cover Letter</span>
               </h4>
-              <div className="rounded-xl border border-borderColor/80 bg-white p-4 text-xs sm:text-sm text-headerColor leading-relaxed whitespace-pre-line shadow-2xs">
-                {application.cover_letter}
-              </div>
+              <div
+                className="rounded-xl border border-borderColor/80 bg-white p-4 text-xs sm:text-sm text-headerColor leading-relaxed shadow-2xs wrap-break-word [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primaryColor [&_a]:underline"
+                dangerouslySetInnerHTML={{
+                  __html: formatContentForDisplay(application.cover_letter),
+                }}
+              />
             </div>
           )}
 
@@ -399,9 +402,12 @@ export default function UserApplicationDetailsModal({
                 <User className="w-3.5 h-3.5 text-primaryColor" />
                 <span>About Yourself</span>
               </h4>
-              <div className="rounded-xl border border-borderColor/80 bg-white p-4 text-xs sm:text-sm text-headerColor leading-relaxed whitespace-pre-line shadow-2xs">
-                {application.about_yourself}
-              </div>
+              <div
+                className="rounded-xl border border-borderColor/80 bg-white p-4 text-xs sm:text-sm text-headerColor leading-relaxed shadow-2xs wrap-break-word [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primaryColor [&_a]:underline"
+                dangerouslySetInnerHTML={{
+                  __html: formatContentForDisplay(application.about_yourself),
+                }}
+              />
             </div>
           )}
         </div>

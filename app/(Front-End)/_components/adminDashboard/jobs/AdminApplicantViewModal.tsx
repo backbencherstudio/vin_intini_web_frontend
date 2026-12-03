@@ -19,6 +19,7 @@ import CustomSelect, {
   type SelectOption,
 } from "@/components/reusable/dashboard/CustomSelect";
 import type { ApplicantItem, ApplicantStage } from "@/feature/slice/admin/jobs";
+import { formatContentForDisplay } from "@/lib/utils";
 
 interface AdminApplicantViewModalProps {
   applicant: ApplicantItem | null;
@@ -229,9 +230,12 @@ export default function AdminApplicantViewModal({
             <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               About Candidate
             </h4>
-            <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-4 text-xs leading-relaxed text-gray-700 whitespace-pre-line">
-              {applicant.about_yourself}
-            </div>
+            <div
+              className="rounded-2xl border border-gray-100 bg-gray-50/50 p-4 text-xs leading-relaxed text-gray-700 wrap-break-word [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primaryColor [&_a]:underline"
+              dangerouslySetInnerHTML={{
+                __html: formatContentForDisplay(applicant.about_yourself),
+              }}
+            />
           </div>
         )}
 
@@ -241,9 +245,12 @@ export default function AdminApplicantViewModal({
             <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Cover Letter
             </h4>
-            <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-4 text-xs leading-relaxed text-gray-700 whitespace-pre-line">
-              {applicant.cover_letter}
-            </div>
+            <div
+              className="rounded-2xl border border-gray-100 bg-gray-50/50 p-4 text-xs leading-relaxed text-gray-700 wrap-break-word [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-primaryColor [&_a]:underline"
+              dangerouslySetInnerHTML={{
+                __html: formatContentForDisplay(applicant.cover_letter),
+              }}
+            />
           </div>
         )}
 
