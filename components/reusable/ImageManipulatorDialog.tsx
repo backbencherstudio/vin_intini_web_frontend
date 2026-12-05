@@ -3,15 +3,13 @@
 import RootDialog from "@/components/reusable/RootDialog";
 import { cn } from "@/lib/utils";
 import {
-  Maximize2,
-  Minimize2,
   RotateCcw,
   RotateCw,
   Upload,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 export type ImageBgOption = "transparent" | "#ffffff" | "#f3f4f6" | "#0f172a";
@@ -21,12 +19,14 @@ interface ImageManipulatorDialogProps {
   onOpenChange: (open: boolean) => void;
   imageSrc: string | null;
   mode: "logo" | "cover";
+  title?: string;
+  apertureShape?: "circle" | "rounded";
   fileName?: string;
   onReplaceFile?: (file: File) => void;
   onApply: (result: {
     file: File;
     previewUrl: string;
-  }) => void;
+  }) => void | Promise<void>;
 }
 
 const STAGE_CONFIG = {
@@ -63,9 +63,15 @@ function traceAperturePath(
   w: number,
   h: number,
   mode: "logo" | "cover",
+  apertureShape: "circle" | "rounded" = "circle",
 ) {
   if (mode === "cover") {
     ctx.rect(x, y, w, h);
+    return;
+  }
+  if (apertureShape === "rounded") {
+    const r = Math.round(Math.min(w, h) * 0.14);
+    ctx.roundRect(x, y, w, h, r);
     return;
   }
   ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
@@ -92,10 +98,60 @@ function drawTransformedLayer(
   ctx.restore();
 }
 
+function getMinCoverScale(
+  img: HTMLImageElement,
+  apW: number,
+  apH: number,
+  totalDeg: number,
+): number {
+  const rad = (totalDeg * Math.PI) / 180;
+  const absCos = Math.abs(Math.cos(rad));
+  const absSin = Math.abs(Math.sin(rad));
+  const needW = (apW * absCos + apH * absSin + 1) / img.naturalWidth;
+  const needH = (apW * absSin + apH * absCos + 1) / img.naturalHeight;
+  return Math.max(needW, needH);
+}
+
+function clampOffsetToAperture(
+  next: { x: number; y: number },
+  img: HTMLImageElement,
+  scaleFactor: number,
+  apW: number,
+  apH: number,
+  totalDeg: number,
+): { x: number; y: number } {
+  const rad = (totalDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const absCos = Math.abs(cos);
+  const absSin = Math.abs(sin);
+
+  const halfImgW = (img.naturalWidth * scaleFactor) / 2;
+  const halfImgH = (img.naturalHeight * scaleFactor) / 2;
+  const halfProjW = (apW * absCos + apH * absSin) / 2;
+  const halfProjH = (apW * absSin + apH * absCos) / 2;
+
+  const maxU = Math.max(0, halfImgW - halfProjW);
+  const maxV = Math.max(0, halfImgH - halfProjH);
+
+  const u = next.x * cos + next.y * sin;
+  const v = -next.x * sin + next.y * cos;
+
+  const clampedU = Math.min(maxU, Math.max(-maxU, u));
+  const clampedV = Math.min(maxV, Math.max(-maxV, v));
+
+  return {
+    x: clampedU * cos - clampedV * sin,
+    y: clampedU * sin + clampedV * cos,
+  };
+}
+
 function ImageManipulatorContent({
   onOpenChange,
   imageSrc,
   mode,
+  title,
+  apertureShape = "circle",
   fileName,
   onReplaceFile,
   onApply,
@@ -124,19 +180,6 @@ function ImageManipulatorContent({
     mode === "logo" ? "#ffffff" : "#0f172a",
   );
   const [isExporting, setIsExporting] = useState(false);
-
-  const computeBaseScales = useCallback(
-    (img: HTMLImageElement, deg: number) => {
-      const normalizedDeg = ((deg % 360) + 360) % 360;
-      const swapped = normalizedDeg === 90 || normalizedDeg === 270;
-      const effW = swapped ? img.naturalHeight : img.naturalWidth;
-      const effH = swapped ? img.naturalWidth : img.naturalHeight;
-      const contain = Math.min(cfg.apW / effW, cfg.apH / effH);
-      const cover = Math.max(cfg.apW / effW, cfg.apH / effH);
-      return { contain, cover };
-    },
-    [cfg.apH, cfg.apW],
-  );
 
   useEffect(() => {
     if (!imageSrc) {
@@ -168,10 +211,10 @@ function ImageManipulatorContent({
     img.onload = () => {
       if (cancelled) return;
       loadedImageRef.current = img;
-      const { contain, cover } = computeBaseScales(img, 0);
-      setMinScale(Math.max(0.05, contain * 0.4));
-      setMaxScale(Math.max(cover * 3.5, contain * 5));
-      setScale(cover);
+      const baseCover = getMinCoverScale(img, cfg.apW, cfg.apH, 0);
+      setMinScale(baseCover);
+      setMaxScale(baseCover * 4);
+      setScale(baseCover);
       setOffset({ x: 0, y: 0 });
       setRotation(0);
       setStraighten(0);
@@ -190,7 +233,7 @@ function ImageManipulatorContent({
     return () => {
       cancelled = true;
     };
-  }, [imageSrc, mode, computeBaseScales]);
+  }, [imageSrc, cfg.apH, cfg.apW]);
 
   // Render full LinkedIn-style dark stage + bright crop cutout + rule-of-thirds guides
   useEffect(() => {
@@ -222,7 +265,7 @@ function ImageManipulatorContent({
     if (bgColor !== "transparent") {
       ctx.save();
       ctx.beginPath();
-      traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode);
+      traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode, apertureShape);
       ctx.clip();
       ctx.fillStyle = bgColor;
       ctx.fillRect(apX, apY, cfg.apW, cfg.apH);
@@ -245,7 +288,7 @@ function ImageManipulatorContent({
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, cfg.stageW, cfg.stageH);
-    traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode);
+    traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode, apertureShape);
     ctx.fillStyle = "rgba(15, 20, 25, 0.62)";
     ctx.fill("evenodd");
     ctx.restore();
@@ -254,7 +297,7 @@ function ImageManipulatorContent({
     if (isDragging || mode === "cover") {
       ctx.save();
       ctx.beginPath();
-      traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode);
+      traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode, apertureShape);
       ctx.clip();
       ctx.strokeStyle = isDragging
         ? "rgba(255, 255, 255, 0.45)"
@@ -278,7 +321,7 @@ function ImageManipulatorContent({
     // 6. Crisp white aperture border + LinkedIn corner L-handles
     ctx.save();
     ctx.beginPath();
-    traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode);
+    traceAperturePath(ctx, apX, apY, cfg.apW, cfg.apH, mode, apertureShape);
     ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -311,6 +354,7 @@ function ImageManipulatorContent({
     cfg.apW,
     cfg.apH,
     mode,
+    apertureShape,
     scale,
     offset,
     rotation,
@@ -319,29 +363,54 @@ function ImageManipulatorContent({
     isDragging,
   ]);
 
-  const handleFit = () => {
+  const applyScaleAndClamp = (nextScale: number) => {
     const img = loadedImageRef.current;
     if (!img) return;
-    const { contain } = computeBaseScales(img, rotation);
-    setScale(contain * 0.92);
-    setOffset({ x: 0, y: 0 });
+    const totalDeg = rotation + straighten;
+    const requiredMin = getMinCoverScale(img, cfg.apW, cfg.apH, totalDeg);
+    const nextMax = Math.max(maxScale, requiredMin * 4);
+    const clampedScale = Math.min(nextMax, Math.max(requiredMin, nextScale));
+    setMinScale(requiredMin);
+    setMaxScale(nextMax);
+    setScale(clampedScale);
+    setOffset((prev) =>
+      clampOffsetToAperture(
+        prev,
+        img,
+        clampedScale,
+        cfg.apW,
+        cfg.apH,
+        totalDeg,
+      ),
+    );
   };
 
-  const handleFill = () => {
+  const applyAngleAndClamp = (nextRotation: number, nextStraighten: number) => {
     const img = loadedImageRef.current;
+    setRotation(nextRotation);
+    setStraighten(nextStraighten);
     if (!img) return;
-    const { cover } = computeBaseScales(img, rotation);
-    setScale(cover);
-    setOffset({ x: 0, y: 0 });
+    const totalDeg = nextRotation + nextStraighten;
+    const requiredMin = getMinCoverScale(img, cfg.apW, cfg.apH, totalDeg);
+    const nextMax = Math.max(requiredMin * 4, getMinCoverScale(img, cfg.apW, cfg.apH, 0) * 4);
+    const nextScale = Math.max(scale, requiredMin);
+    setMinScale(requiredMin);
+    setMaxScale(nextMax);
+    setScale(nextScale);
+    setOffset((prev) =>
+      clampOffsetToAperture(prev, img, nextScale, cfg.apW, cfg.apH, totalDeg),
+    );
   };
 
   const handleReset = () => {
     const img = loadedImageRef.current;
     if (!img) return;
-    const { cover } = computeBaseScales(img, 0);
+    const baseCover = getMinCoverScale(img, cfg.apW, cfg.apH, 0);
     setRotation(0);
     setStraighten(0);
-    setScale(cover);
+    setMinScale(baseCover);
+    setMaxScale(baseCover * 4);
+    setScale(baseCover);
     setOffset({ x: 0, y: 0 });
   };
 
@@ -360,13 +429,24 @@ function ImageManipulatorContent({
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragStartRef.current;
     const canvas = stageCanvasRef.current;
-    if (!drag || !canvas) return;
+    const img = loadedImageRef.current;
+    if (!drag || !canvas || !img) return;
     const rect = canvas.getBoundingClientRect();
     const cssToStage = rect.width > 0 ? cfg.stageW / rect.width : 1;
-    setOffset({
+    const rawNext = {
       x: drag.startOffsetX + (e.clientX - drag.pointerX) * cssToStage,
       y: drag.startOffsetY + (e.clientY - drag.pointerY) * cssToStage,
-    });
+    };
+    setOffset(
+      clampOffsetToAperture(
+        rawNext,
+        img,
+        scale,
+        cfg.apW,
+        cfg.apH,
+        rotation + straighten,
+      ),
+    );
   };
 
   const handlePointerUp = () => {
@@ -378,9 +458,7 @@ function ImageManipulatorContent({
     if (!imgReady) return;
     e.preventDefault();
     const step = (maxScale - minScale) * 0.05;
-    setScale((prev) =>
-      Math.min(maxScale, Math.max(minScale, prev + (e.deltaY < 0 ? step : -step))),
-    );
+    applyScaleAndClamp(scale + (e.deltaY < 0 ? step : -step));
   };
 
   const handleApply = async () => {
@@ -429,11 +507,15 @@ function ImageManipulatorContent({
       });
       const previewUrl = URL.createObjectURL(exportedFile);
 
-      onApply({
-        file: exportedFile,
-        previewUrl,
-      });
-      onOpenChange(false);
+      try {
+        await onApply({
+          file: exportedFile,
+          previewUrl,
+        });
+        onOpenChange(false);
+      } catch {
+        // Caller handles persistence errors (e.g., toast notification)
+      }
     } catch {
       setLoadError(
         "Browser security blocked editing this remote image directly. Please upload a fresh file from your device.",
@@ -453,7 +535,7 @@ function ImageManipulatorContent({
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 pb-3.5 border-b border-borderColor pr-10">
         <h3 className="text-lg font-semibold text-headerColor">
-          {mode === "logo" ? "Edit Company Logo" : "Edit Cover Photo"}
+          {title || (mode === "logo" ? "Edit Company Logo" : "Edit Cover Photo")}
         </h3>
         <p className="text-xs text-descriptionColor mt-0.5">
           Drag to reposition, scroll or use sliders to zoom and straighten.
@@ -503,9 +585,7 @@ function ImageManipulatorContent({
               <button
                 type="button"
                 onClick={() =>
-                  setScale((s) =>
-                    Math.max(minScale, s - (maxScale - minScale) * 0.08),
-                  )
+                  applyScaleAndClamp(scale - (maxScale - minScale) * 0.08)
                 }
                 aria-label="Zoom out"
                 className="p-1 rounded-md text-descriptionColor hover:text-headerColor hover:bg-gray-100 cursor-pointer"
@@ -516,17 +596,15 @@ function ImageManipulatorContent({
                 type="range"
                 min={minScale}
                 max={maxScale}
-                step={0.01}
+                step={0.005}
                 value={scale}
-                onChange={(e) => setScale(Number(e.target.value))}
+                onChange={(e) => applyScaleAndClamp(Number(e.target.value))}
                 className="w-full accent-[#04a1b7] cursor-pointer"
               />
               <button
                 type="button"
                 onClick={() =>
-                  setScale((s) =>
-                    Math.min(maxScale, s + (maxScale - minScale) * 0.08),
-                  )
+                  applyScaleAndClamp(scale + (maxScale - minScale) * 0.08)
                 }
                 aria-label="Zoom in"
                 className="p-1 rounded-md text-descriptionColor hover:text-headerColor hover:bg-gray-100 cursor-pointer"
@@ -544,7 +622,9 @@ function ImageManipulatorContent({
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setRotation((r) => (r - 90) % 360)}
+                onClick={() =>
+                  applyAngleAndClamp((rotation - 90) % 360, straighten)
+                }
                 title="Rotate 90° left"
                 aria-label="Rotate 90° left"
                 className="p-1 rounded-md text-descriptionColor hover:text-headerColor hover:bg-gray-100 cursor-pointer"
@@ -557,12 +637,16 @@ function ImageManipulatorContent({
                 max={45}
                 step={1}
                 value={straighten}
-                onChange={(e) => setStraighten(Number(e.target.value))}
+                onChange={(e) =>
+                  applyAngleAndClamp(rotation, Number(e.target.value))
+                }
                 className="w-full accent-[#04a1b7] cursor-pointer"
               />
               <button
                 type="button"
-                onClick={() => setRotation((r) => (r + 90) % 360)}
+                onClick={() =>
+                  applyAngleAndClamp((rotation + 90) % 360, straighten)
+                }
                 title="Rotate 90° right"
                 aria-label="Rotate 90° right"
                 className="p-1 rounded-md text-descriptionColor hover:text-headerColor hover:bg-gray-100 cursor-pointer"
@@ -573,40 +657,22 @@ function ImageManipulatorContent({
           </div>
         </div>
 
-        {/* Fit / Fill + Background Fill */}
+        {/* Reset & Logo Background Fill */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleFit}
-              className="inline-flex items-center gap-1 rounded-full border border-borderColor px-3 py-1 text-xs font-medium text-headerColor hover:bg-gray-50 cursor-pointer"
-            >
-              <Minimize2 className="w-3.5 h-3.5" />
-              Fit
-            </button>
-            <button
-              type="button"
-              onClick={handleFill}
-              className="inline-flex items-center gap-1 rounded-full border border-borderColor px-3 py-1 text-xs font-medium text-headerColor hover:bg-gray-50 cursor-pointer"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-              Fill
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="rounded-full border border-borderColor px-3 py-1 text-xs font-medium text-descriptionColor hover:text-headerColor hover:bg-gray-50 cursor-pointer"
-            >
-              Reset
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-full border border-borderColor px-3.5 py-1 text-xs font-medium text-descriptionColor hover:text-headerColor hover:bg-gray-50 cursor-pointer"
+          >
+            Reset
+          </button>
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-medium text-gray-500 mr-1">
-              BG:
-            </span>
-            {BG_OPTIONS.filter((opt) => !opt.logoOnly || mode === "logo").map(
-              (opt) => (
+          {mode === "logo" && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-gray-500 mr-1">
+                BG:
+              </span>
+              {BG_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
@@ -628,9 +694,9 @@ function ImageManipulatorContent({
                       : { backgroundColor: opt.value }
                   }
                 />
-              ),
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
@@ -702,15 +768,18 @@ export default function ImageManipulatorDialog(
       setOpen={props.onOpenChange}
       className="max-w-xl! rounded-2xl! overflow-hidden"
       ariaLabel={
-        props.mode === "logo" ? "Edit Company Logo" : "Edit Cover Photo"
+        props.title ||
+        (props.mode === "logo" ? "Edit Company Logo" : "Edit Cover Photo")
       }
     >
       {props.open && (
         <ImageManipulatorContent
-          key={`${props.mode}-${props.imageSrc || "empty"}`}
+          key={`${props.mode}-${props.apertureShape || "circle"}-${props.imageSrc || "empty"}`}
           onOpenChange={props.onOpenChange}
           imageSrc={props.imageSrc}
           mode={props.mode}
+          title={props.title}
+          apertureShape={props.apertureShape}
           fileName={props.fileName}
           onReplaceFile={props.onReplaceFile}
           onApply={props.onApply}

@@ -1,12 +1,15 @@
 "use client";
 import RootDialog from "@/components/reusable/RootDialog";
+import ImageManipulatorDialog from "@/components/reusable/ImageManipulatorDialog";
 import {
   useGetViewByIdGroupQuery,
+  useGroupLogoUpdateMutation,
   useJoinGroupMutation,
 } from "@/feature/slice/group/groupSlice";
 import logoPreview from "@/public/images/company-logo-1.png";
 import coverPreview from "@/public/images/cover imager.png";
 import {
+  EditeSquareIcon,
   GroupUserIcon,
   LogoutIcon,
   NotificationIcon,
@@ -17,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { Expand, Globe, Loader2, Lock, Pencil } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import ProfilePhotoViewerDialog, {
   ProfilePhotoMode,
@@ -39,15 +42,23 @@ function GroupHeroSection({
 }: GroupHeroSectionProps) {
   const [isleaved, setILeaved] = useState(false);
   const [isNotify, setIsNotify] = useState(false);
-  const [positionY, setPositionY] = useState(35);
-  const [positionX, setPositionX] = useState(50);
   const [isEdite, setIsEdite] = useState(false);
+  const [heroCoverPreview, setHeroCoverPreview] = useState<string | null>(null);
+  const [heroLogoPreview, setHeroLogoPreview] = useState<string | null>(null);
+  const [cropTarget, setCropTarget] = useState<"cover_photo" | "logo" | null>(
+    null,
+  );
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [cropFileName, setCropFileName] = useState<string>("group-image");
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const [photoViewerMode, setPhotoViewerMode] =
     useState<ProfilePhotoMode | null>(null);
   const { data, isLoading, isError } = useGetViewByIdGroupQuery({
     id: groupId,
   });
   const [joinGroupMutation, { isLoading: isJoining }] = useJoinGroupMutation();
+  const [groupImageUpdate] = useGroupLogoUpdateMutation();
   const { data: myData } = useGetUserProfileQuery("me");
   const groupData = data?.data?.group;
 
@@ -57,6 +68,74 @@ function GroupHeroSection({
     groupData?.creator?.id === myData?.user?.id;
   const isPrivate = groupData?.type === "private";
   const displayName = groupData?.name || "Group Name";
+  const displayCoverSrc = heroCoverPreview ?? groupData?.cover_photo_url ?? null;
+  const displayLogoSrc = heroLogoPreview ?? groupData?.logo_url ?? null;
+
+  const openCropperWithFile = (
+    file: File | undefined,
+    field: "cover_photo" | "logo",
+  ) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be 5MB or less.");
+      return;
+    }
+    setCropTarget(field);
+    setCropImageSrc(URL.createObjectURL(file));
+    setCropFileName(file.name);
+  };
+
+  const openCropperForField = (field: "cover_photo" | "logo") => {
+    const existingSrc =
+      field === "cover_photo" ? displayCoverSrc : displayLogoSrc;
+
+    if (existingSrc) {
+      setCropTarget(field);
+      setCropImageSrc(existingSrc);
+      setCropFileName(
+        field === "cover_photo" ? "group-cover" : "group-photo",
+      );
+      return;
+    }
+
+    if (field === "cover_photo") {
+      coverInputRef.current?.click();
+    } else {
+      logoInputRef.current?.click();
+    }
+  };
+
+  const handleApplyCroppedGroupMedia = async (
+    file: File,
+    previewUrl: string,
+    field: "cover_photo" | "logo",
+  ) => {
+    const setPreview =
+      field === "cover_photo" ? setHeroCoverPreview : setHeroLogoPreview;
+
+    setPreview(previewUrl);
+    const payload = new FormData();
+    payload.append(field, file);
+
+    try {
+      await groupImageUpdate({ groupId, payload }).unwrap();
+      toast.success(
+        field === "cover_photo"
+          ? "Group cover photo updated successfully."
+          : "Group photo updated successfully.",
+      );
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to update group image.");
+      throw error;
+    } finally {
+      setPreview(null);
+      URL.revokeObjectURL(previewUrl);
+    }
+  };
 
   const handleJoinGroup = async () => {
     if (!groupId || isJoining || isPrivate) return;
@@ -91,21 +170,42 @@ function GroupHeroSection({
             className="group relative block w-full h-full rounded-md overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor"
           >
             <Image
-              src={groupData?.cover_photo_url || coverPreview}
-              unoptimized={Boolean(groupData?.cover_photo_url)}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+              src={displayCoverSrc || coverPreview}
+              unoptimized={Boolean(displayCoverSrc)}
+              className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.01]"
               alt={`${displayName} cover photo`}
               width={1200}
               height={400}
-              style={{
-                objectPosition: `${positionX}% ${positionY}%`,
-              }}
             />
             <span className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-200 group-hover:bg-black/15" />
             <span className="pointer-events-none absolute bottom-2.5 right-2.5 hidden sm:inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
               <Expand className="h-3.5 w-3.5" />
               View cover
             </span>
+          </button>
+        )}
+        <input
+          type="file"
+          ref={coverInputRef}
+          accept=".jpg,.jpeg,.png,.webp,image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            openCropperWithFile(file, "cover_photo");
+          }}
+        />
+        {!isLoading && IsAdmin && (
+          <button
+            type="button"
+            aria-label="Edit group cover photo"
+            onClick={(e) => {
+              e.stopPropagation();
+              openCropperForField("cover_photo");
+            }}
+            className="absolute top-3 right-3 z-10 cursor-pointer p-1.5 rounded-full bg-primaryColor shadow-sm hover:opacity-90 transition-opacity"
+          >
+            <EditeSquareIcon className="text-whiteColor" />
           </button>
         )}
 
@@ -122,13 +222,37 @@ function GroupHeroSection({
                 className="group relative w-full h-full rounded-md overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor"
               >
                 <Image
-                  src={groupData?.logo_url || logoPreview}
-                  unoptimized={Boolean(groupData?.logo_url)}
+                  src={displayLogoSrc || logoPreview}
+                  unoptimized={Boolean(displayLogoSrc)}
                   className="w-full h-full object-cover transition-all duration-200 group-hover:brightness-90"
                   alt={`${displayName} logo`}
                   width={96}
                   height={96}
                 />
+              </button>
+            )}
+            <input
+              type="file"
+              ref={logoInputRef}
+              accept=".jpg,.jpeg,.png,.webp,image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                openCropperWithFile(file, "logo");
+              }}
+            />
+            {!isLoading && IsAdmin && (
+              <button
+                type="button"
+                aria-label="Edit group photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openCropperForField("logo");
+                }}
+                className="absolute -bottom-1 -right-1 z-10 bg-primaryColor p-1 rounded-full cursor-pointer shadow-sm hover:opacity-90 transition-opacity"
+              >
+                <EditeSquareIcon className="text-whiteColor" />
               </button>
             )}
           </div>
@@ -311,6 +435,28 @@ function GroupHeroSection({
           />
         )}
       </RootDialog>
+      <ImageManipulatorDialog
+        open={cropTarget !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setCropTarget(null);
+        }}
+        imageSrc={cropImageSrc}
+        mode={cropTarget === "cover_photo" ? "cover" : "logo"}
+        title={
+          cropTarget === "cover_photo"
+            ? "Edit Group Cover Photo"
+            : "Edit Group Photo"
+        }
+        apertureShape="rounded"
+        fileName={cropFileName}
+        onReplaceFile={(file) => {
+          if (cropTarget) openCropperWithFile(file, cropTarget);
+        }}
+        onApply={async ({ file, previewUrl }) => {
+          if (!cropTarget) return;
+          await handleApplyCroppedGroupMedia(file, previewUrl, cropTarget);
+        }}
+      />
     </section>
   );
 }

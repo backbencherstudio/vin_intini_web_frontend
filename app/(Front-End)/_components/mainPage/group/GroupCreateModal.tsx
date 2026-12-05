@@ -1,6 +1,7 @@
 "use client";
 
 import CreatableSelectField from "@/components/reusable/InputFiled/CreatableSelectField";
+import ImageManipulatorDialog from "@/components/reusable/ImageManipulatorDialog";
 import ReusableInput from "@/components/reusable/InputFiled/ReusableInput";
 import ReusableTextarea from "@/components/reusable/InputFiled/TextAreaField";
 import RootDialog from "@/components/reusable/RootDialog";
@@ -10,7 +11,7 @@ import {
 } from "@/feature/slice/group/groupSlice";
 import { GroupDetailType } from "@/lib/type";
 import { ImageUploadIcon, UploadUPIcon } from "@/public/svgIcons/Icons";
-import { Loader, X } from "lucide-react";
+import { Crop, Loader, X } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -89,6 +90,18 @@ export default function CreateGroupForm({
   const [coverPreview, setCoverPreview] = useState<string | null>(
     groupData?.cover_photo_url || null,
   );
+  const [rawLogoSrc, setRawLogoSrc] = useState<string | null>(
+    groupData?.logo_url || null,
+  );
+  const [rawLogoName, setRawLogoName] = useState<string>("group-logo");
+  const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(
+    groupData?.cover_photo_url || null,
+  );
+  const [rawCoverName, setRawCoverName] = useState<string>("group-cover");
+  const [croppedLogoFile, setCroppedLogoFile] = useState<File | null>(null);
+  const [croppedCoverFile, setCroppedCoverFile] = useState<File | null>(null);
+  const [logoEditorOpen, setLogoEditorOpen] = useState(false);
+  const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const logoRef = useRef<HTMLInputElement | null>(null);
   const coverRef = useRef<HTMLInputElement | null>(null);
   const [createGroup, { isError, isLoading }] = useCreateGroupMutation();
@@ -120,6 +133,30 @@ export default function CreateGroupForm({
   const logoRegistration = register("logo");
   const coverRegistration = register("cover_photo");
 
+  const handleGroupLogoFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file.");
+      return;
+    }
+    const objUrl = URL.createObjectURL(file);
+    setRawLogoSrc(objUrl);
+    setRawLogoName(file.name);
+    setLogoEditorOpen(true);
+  };
+
+  const handleGroupCoverFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file.");
+      return;
+    }
+    const objUrl = URL.createObjectURL(file);
+    setRawCoverSrc(objUrl);
+    setRawCoverName(file.name);
+    setCoverEditorOpen(true);
+  };
+
   const onSubmit = async (data: GroupFormValues) => {
     const formData = new FormData();
 
@@ -147,17 +184,21 @@ export default function CreateGroupForm({
       data.require_post_approval ? "1" : "0",
     );
 
-    // Ensure files are appended using React refs (safe for Next.js)
+    // Ensure files are appended using cropped output first, falling back to file input refs
     const logoEl = logoRef.current;
     const coverEl = coverRef.current;
 
-    if (logoEl?.files && logoEl.files[0]) {
+    if (croppedLogoFile) {
+      formData.append("logo", croppedLogoFile);
+    } else if (logoEl?.files && logoEl.files[0]) {
       formData.append("logo", logoEl.files[0]);
     } else if (data.logo?.[0]) {
       formData.append("logo", data.logo[0]);
     }
 
-    if (coverEl?.files && coverEl.files[0]) {
+    if (croppedCoverFile) {
+      formData.append("cover_photo", croppedCoverFile);
+    } else if (coverEl?.files && coverEl.files[0]) {
       formData.append("cover_photo", coverEl.files[0]);
     } else if (data.cover_photo?.[0]) {
       formData.append("cover_photo", data.cover_photo[0]);
@@ -220,27 +261,38 @@ export default function CreateGroupForm({
                   sizes="(max-width: 768px) 100vw, 672px"
                 />
               )}
-              <label className="absolute right-4 top-4 flex items-center gap-1.5 bg-white/90 hover:bg-white text-headerColor px-3 py-1.5 rounded-full cursor-pointer shadow-sm hover:shadow transition-all text-xs font-semibold backdrop-blur-xs">
-                <UploadUPIcon className="w-3.5 h-3.5" />
-                <span>{coverPreview ? "Change Cover" : "Add Cover"}</span>
-                <input
-                  id="coverInput"
-                  name={coverRegistration.name}
-                  ref={(node) => {
-                    coverRef.current = node;
-                    coverRegistration.ref(node);
-                  }}
-                  type="file"
-                  className="hidden"
-                  accept="image/*"
-                  onBlur={coverRegistration.onBlur}
-                  onChange={(e) => {
-                    coverRegistration.onChange(e);
-                    const file = e.target.files?.[0];
-                    if (file) setCoverPreview(URL.createObjectURL(file));
-                  }}
-                />
-              </label>
+              <div className="absolute right-4 top-4 flex items-center gap-2">
+                {coverPreview && (
+                  <button
+                    type="button"
+                    onClick={() => setCoverEditorOpen(true)}
+                    className="inline-flex items-center gap-1.5 bg-white/90 hover:bg-white text-headerColor px-3 py-1.5 rounded-full cursor-pointer shadow-sm hover:shadow transition-all text-xs font-semibold backdrop-blur-xs"
+                  >
+                    <Crop className="w-3.5 h-3.5" />
+                    <span>Adjust Cover</span>
+                  </button>
+                )}
+                <label className="flex items-center gap-1.5 bg-white/90 hover:bg-white text-headerColor px-3 py-1.5 rounded-full cursor-pointer shadow-sm hover:shadow transition-all text-xs font-semibold backdrop-blur-xs">
+                  <UploadUPIcon className="w-3.5 h-3.5" />
+                  <span>{coverPreview ? "Change Cover" : "Add Cover"}</span>
+                  <input
+                    id="coverInput"
+                    name={coverRegistration.name}
+                    ref={(node) => {
+                      coverRef.current = node;
+                      coverRegistration.ref(node);
+                    }}
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onBlur={coverRegistration.onBlur}
+                    onChange={(e) => {
+                      coverRegistration.onChange(e);
+                      handleGroupCoverFile(e.target.files?.[0]);
+                    }}
+                  />
+                </label>
+              </div>
 
               {/* Floating Logo Box */}
               <div className="absolute -bottom-10 left-6 sm:left-8 h-20 w-20 sm:h-22 sm:w-22 rounded-2xl bg-white border-4 border-white shadow-md flex items-center justify-center overflow-hidden group">
@@ -258,7 +310,21 @@ export default function CreateGroupForm({
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        setLogoEditorOpen(true);
+                      }}
+                      className="p-1 z-10 cursor-pointer rounded-full bg-primaryColor/90 hover:bg-primaryColor text-white absolute left-1.5 top-1.5 transition-all shadow-xs"
+                      title="Adjust / Crop Group Photo"
+                    >
+                      <Crop className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         setLogoPreview(null);
+                        setCroppedLogoFile(null);
+                        setRawLogoSrc(null);
                         if (logoRef.current) logoRef.current.value = "";
                       }}
                       className="p-1 z-10 cursor-pointer rounded-full bg-redColor/80 hover:bg-redColor text-white absolute right-1.5 top-1.5 transition-all shadow-xs"
@@ -289,8 +355,7 @@ export default function CreateGroupForm({
                     onBlur={logoRegistration.onBlur}
                     onChange={(e) => {
                       logoRegistration.onChange(e);
-                      const file = e.target.files?.[0];
-                      if (file) setLogoPreview(URL.createObjectURL(file));
+                      handleGroupLogoFile(e.target.files?.[0]);
                     }}
                   />
                 </label>
@@ -556,6 +621,35 @@ export default function CreateGroupForm({
           </form>
         </div>
       </div>
+
+      <ImageManipulatorDialog
+        open={logoEditorOpen}
+        onOpenChange={setLogoEditorOpen}
+        imageSrc={rawLogoSrc || logoPreview}
+        mode="logo"
+        apertureShape="rounded"
+        title="Edit Group Photo"
+        fileName={rawLogoName}
+        onReplaceFile={handleGroupLogoFile}
+        onApply={({ file, previewUrl }) => {
+          setCroppedLogoFile(file);
+          setLogoPreview(previewUrl);
+        }}
+      />
+
+      <ImageManipulatorDialog
+        open={coverEditorOpen}
+        onOpenChange={setCoverEditorOpen}
+        imageSrc={rawCoverSrc || coverPreview}
+        mode="cover"
+        title="Edit Group Cover Photo"
+        fileName={rawCoverName}
+        onReplaceFile={handleGroupCoverFile}
+        onApply={({ file, previewUrl }) => {
+          setCroppedCoverFile(file);
+          setCoverPreview(previewUrl);
+        }}
+      />
     </RootDialog>
   );
 }

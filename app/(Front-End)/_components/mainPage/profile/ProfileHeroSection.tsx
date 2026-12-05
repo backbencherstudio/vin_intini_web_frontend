@@ -1,5 +1,6 @@
 "use client";
 import ProfileHeroSkeleton from "@/components/reusable/All Skleton/ProfileHeroSkeleton";
+import ImageManipulatorDialog from "@/components/reusable/ImageManipulatorDialog";
 import RootDialog from "@/components/reusable/RootDialog";
 import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
 import {
@@ -74,6 +75,11 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
   const [isNotify, setIsNotify] = useState(false);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [profilePreview, setProfilePreview] = useState<string | null>(null);
+  const [cropTarget, setCropTarget] = useState<
+    "cover_image" | "profile_image" | null
+  >(null);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [cropFileName, setCropFileName] = useState<string>("photo");
   const [photoViewerMode, setPhotoViewerMode] =
     useState<ProfilePhotoMode | null>(null);
   const coverImgRef = useRef<HTMLInputElement>(null);
@@ -88,26 +94,52 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
       .filter(Boolean)
       .join(" ") || "MindUnite Member";
 
-  const uploadProfileMedia = async (
-    event: React.ChangeEvent<HTMLInputElement>,
+  const openCropperWithFile = (
+    file: File | undefined,
     field: "cover_image" | "profile_image",
   ) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
     if (!file) return;
-
     if (!file.type.startsWith("image/")) {
       toast.error("Please select a valid image file.");
       return;
     }
-
     const maxBytes = 20 * 1024 * 1024;
     if (file.size > maxBytes) {
       toast.error("Image size must be 20MB or less.");
       return;
     }
+    setCropTarget(field);
+    setCropImageSrc(URL.createObjectURL(file));
+    setCropFileName(file.name);
+  };
 
-    const previewUrl = URL.createObjectURL(file);
+  const openCropperForField = (field: "cover_image" | "profile_image") => {
+    const existingSrc =
+      field === "cover_image"
+        ? (coverPreview ?? profileData?.cover_image_url ?? null)
+        : (profilePreview ?? profileData?.profile_image_url ?? null);
+
+    if (existingSrc) {
+      setCropTarget(field);
+      setCropImageSrc(existingSrc);
+      setCropFileName(
+        field === "cover_image" ? "cover-photo" : "profile-photo",
+      );
+      return;
+    }
+
+    if (field === "cover_image") {
+      coverImgRef.current?.click();
+    } else {
+      profileImgRef.current?.click();
+    }
+  };
+
+  const handleApplyCroppedMedia = async (
+    file: File,
+    previewUrl: string,
+    field: "cover_image" | "profile_image",
+  ) => {
     const setPreview =
       field === "cover_image" ? setCoverPreview : setProfilePreview;
 
@@ -124,6 +156,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
       );
     } catch (error: any) {
       toast.error(error?.data?.message || "Failed to update profile image.");
+      throw error;
     } finally {
       setPreview(null);
       URL.revokeObjectURL(previewUrl);
@@ -133,13 +166,17 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
   const handleCoverImageChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    void uploadProfileMedia(event, "cover_image");
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    openCropperWithFile(file, "cover_image");
   };
 
   const handleProfileImageChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    void uploadProfileMedia(event, "profile_image");
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    openCropperWithFile(file, "profile_image");
   };
 
   if (isLoading && !isError) {
@@ -208,7 +245,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
         <input
           type="file"
           ref={coverImgRef}
-          accept="image/*,video/*"
+          accept=".jpg,.jpeg,.png,.webp,image/*"
           className="hidden"
           onChange={handleCoverImageChange}
         />
@@ -218,7 +255,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
             aria-label="Edit cover photo"
             onClick={(e) => {
               e.stopPropagation();
-              coverImgRef.current?.click();
+              openCropperForField("cover_image");
             }}
             className="absolute top-3 right-3 z-10 cursor-pointer p-1.5 rounded-full bg-primaryColor shadow-sm hover:opacity-90 transition-opacity"
           >
@@ -247,7 +284,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
           </button>
           <input
             type="file"
-            accept="image/*,video/*"
+            accept=".jpg,.jpeg,.png,.webp,image/*"
             ref={profileImgRef}
             className="hidden"
             onChange={handleProfileImageChange}
@@ -258,7 +295,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
               aria-label="Edit profile photo"
               onClick={(e) => {
                 e.stopPropagation();
-                profileImgRef.current?.click();
+                openCropperForField("profile_image");
               }}
               className="absolute bottom-0 right-0 z-10 bg-primaryColor p-1 rounded-full cursor-pointer shadow-sm hover:opacity-90 transition-opacity"
             >
@@ -627,6 +664,28 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
           setOpen={setIsNotify}
         />
       )}
+      <ImageManipulatorDialog
+        open={cropTarget !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setCropTarget(null);
+        }}
+        imageSrc={cropImageSrc}
+        mode={cropTarget === "cover_image" ? "cover" : "logo"}
+        title={
+          cropTarget === "cover_image"
+            ? "Edit Cover Photo"
+            : "Edit Profile Photo"
+        }
+        apertureShape="circle"
+        fileName={cropFileName}
+        onReplaceFile={(file) => {
+          if (cropTarget) openCropperWithFile(file, cropTarget);
+        }}
+        onApply={async ({ file, previewUrl }) => {
+          if (!cropTarget) return;
+          await handleApplyCroppedMedia(file, previewUrl, cropTarget);
+        }}
+      />
       </section>
   );
 }
