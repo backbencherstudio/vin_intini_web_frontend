@@ -74,7 +74,13 @@ function SubscriptionCard() {
                 </div>
               )}
               <Link
-                href={canCreateCompany ? "/mu/create-company-page/" : "/mu/recruiter-dashboard"}
+                href={
+                  canCreateCompany
+                    ? "/mu/create-company-page/"
+                    : company?.id
+                      ? `/mu/industry-profile/${company.id}`
+                      : "/mu/industry-profile"
+                }
                 className={`rounded-md px-3 py-1.5 text-center text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] focus-visible:ring-offset-2 ${canCreateCompany ? "w-full bg-[#FACC15] text-[#713F12] shadow-sm hover:bg-[#FACC15]/90" : "bg-[#FACC15]/20 text-[#854D0E] hover:bg-[#FACC15]/30"}`}
               >
                 {canCreateCompany ? "Create Company" : "Dashboard"}

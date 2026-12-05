@@ -406,7 +406,7 @@ function AddCampaignContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-borderColor pb-5">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-headerColor">
-            Advertise Management Dashboard
+            Advertisement Management Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-descriptionColor mt-1">
             Welcome back, {userName}! Here&apos;s what&apos;s happening on Mind
@@ -429,7 +429,7 @@ function AddCampaignContent() {
       {/* 3. Section Title & Search + Status Filters */}
       <div className="space-y-4 pt-2">
         <h2 className="text-lg sm:text-xl font-bold text-headerColor">
-          Your Advertise Listings
+          Your Advertisement Listings
         </h2>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

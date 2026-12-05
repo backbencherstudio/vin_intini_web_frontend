@@ -18,16 +18,12 @@ input::-ms-clear {
   display: none !important;
 }
 
-/* Keep layout stable and background fixed when Radix/RemoveScroll locks scroll on modals/dialogs. */
+/* Keep layout stable and position:sticky intact when Radix/RemoveScroll locks scroll on selects/dialogs. */
 html body[data-scroll-locked] {
-  overflow: hidden !important;
+  overflow: clip !important;
   margin-right: 0 !important;
   padding-right: 0 !important;
   --removed-body-scroll-bar-size: 0px !important;
-}
-
-html:has(body[data-scroll-locked]) {
-  overflow: hidden !important;
 }
 
 html body[data-scroll-locked] .right-scroll-bar-position {

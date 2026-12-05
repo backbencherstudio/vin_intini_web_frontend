@@ -11,6 +11,7 @@ import {
   PublicationsIcon,
 } from "@/public/svgIcons/Icons";
 import { IndustryHeader } from "./IndustryHeader";
+import SubscriptionCard from "@/app/(Front-End)/mu/(subscription)/_component/SubscriptionCard";
 
 export const IndustrySidebar = () => {
   const params = useParams();
@@ -68,6 +69,10 @@ export const IndustrySidebar = () => {
               />
             ))}
           </div>
+        </div>
+
+        <div className="pt-6 mt-auto">
+          <SubscriptionCard />
         </div>
       </div>
 

@@ -14,8 +14,9 @@ import {
   useUpdateCompanyMutation,
 } from "@/feature/slice/companySlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import ImageManipulatorDialog from "@/components/reusable/ImageManipulatorDialog";
 import emptyUser from "@/public/empty_user.jpg";
-import { CloudUpload, X } from "lucide-react";
+import { CloudUpload, Crop, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -57,8 +58,9 @@ const companySizeOptions = [
   { value: "5000+", label: "5000+" },
 ];
 const industryOptions = [
-  { value: "biotechnology", label: "Biotechnology" },
-  { value: "psychotropics", label: "Psychotropics" },
+  { value: "biotechnology", label: "Biotechnology Company" },
+  { value: "psychotropics", label: "Psychotropic Company" },
+  { value: "publications", label: "Publication Company" },
 ];
 
 const ACCEPTED_IMAGE_TYPES = [
@@ -71,6 +73,12 @@ const ACCEPTED_IMAGE_TYPES = [
 export default function CreateCompanyPage({ UId }: { UId?: string }) {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [rawLogoSrc, setRawLogoSrc] = useState<string | null>(null);
+  const [rawLogoName, setRawLogoName] = useState<string>("company-logo");
+  const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(null);
+  const [rawCoverName, setRawCoverName] = useState<string>("company-cover");
+  const [logoEditorOpen, setLogoEditorOpen] = useState(false);
+  const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const [isLogoDragging, setIsLogoDragging] = useState(false);
   const [isCoverDragging, setIsCoverDragging] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -156,8 +164,12 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
       toast.error("Logo must be JPG, PNG, or WEBP");
       return;
     }
+    const objUrl = URL.createObjectURL(file);
     setValue("logo", file, { shouldValidate: true });
-    setLogoPreview(URL.createObjectURL(file));
+    setLogoPreview(objUrl);
+    setRawLogoSrc(objUrl);
+    setRawLogoName(file.name);
+    setLogoEditorOpen(true);
   };
 
   // Handle Cover Upload
@@ -167,14 +179,19 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
       toast.error("Cover image must be JPG, PNG, or WEBP");
       return;
     }
+    const objUrl = URL.createObjectURL(file);
     setValue("cover_image", file, { shouldValidate: true });
-    setCoverPreview(URL.createObjectURL(file));
+    setCoverPreview(objUrl);
+    setRawCoverSrc(objUrl);
+    setRawCoverName(file.name);
+    setCoverEditorOpen(true);
   };
 
   const removeLogo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setValue("logo", null, { shouldValidate: true });
     setLogoPreview(null);
+    setRawLogoSrc(null);
     if (logoInputRef.current) logoInputRef.current.value = "";
   };
 
@@ -182,6 +199,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
     e.stopPropagation();
     setValue("cover_image", null, { shouldValidate: true });
     setCoverPreview(null);
+    setRawCoverSrc(null);
     if (coverInputRef.current) coverInputRef.current.value = "";
   };
 
@@ -194,10 +212,15 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
       toast.error("Please upload a cover image");
       return;
     }
+    const rawWebsite = data.website?.trim() || "";
+    const normalizedWebsite =
+      rawWebsite && !/^https?:\/\//i.test(rawWebsite)
+        ? `https://${rawWebsite}`
+        : rawWebsite;
     const payload = new FormData();
     payload.append("name", data.name);
     payload.append("address", data.address);
-    payload.append("website", data.website);
+    payload.append("website", normalizedWebsite);
     payload.append("industry", data.industry);
     if (data.company_size) {
       payload.append("company_size", data.company_size);
@@ -282,7 +305,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                   id="tagline"
                   label="Tagline"
                   required
-                  placeholder="ex: An information services firm helping small businesses succeed."
+                  placeholder="e.g., A biotech company creating products to support brain health"
                   className="rounded-lg border-borderColor text-sm text-headerColor"
                   error={errors.tagline?.message}
                   {...register("tagline", {
@@ -308,7 +331,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                   id="website"
                   label="Website"
                   required
-                  placeholder="www.yourcompany.com"
+                  placeholder="e.g., https://yourcompany.com"
                   className="rounded-lg border-borderColor text-sm text-headerColor"
                   error={errors.website?.message}
                   {...register("website", {
@@ -330,7 +353,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                     rules={{ required: "industry  is required" }}
                     render={({ field }) => (
                       <SelecteInputField
-                        key={`industry-${field.value || "empty"}`}
+                        key={`industry-edit-${Boolean(data)}`}
                         id="industry"
                         value={field.value || undefined}
                         onChange={field.onChange}
@@ -359,7 +382,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                     name="company_size"
                     render={({ field }) => (
                       <SelecteInputField
-                        key={`company-size-${field.value || "empty"}`}
+                        key={`company-size-edit-${Boolean(data)}`}
                         id="company_size"
                         value={field.value || undefined}
                         onChange={field.onChange}
@@ -409,6 +432,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                     className="hidden"
                     onChange={(e) => {
                       handleLogoFile(e.target.files?.[0]);
+                      e.target.value = "";
                     }}
                   />
                   <div
@@ -434,10 +458,23 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                         <img
                           src={logoPreview}
                           alt="Logo preview"
-                          className="w-16 h-16 rounded-full object-cover border border-gray-200 shadow-xs mb-2"
+                          className="w-16 h-16 rounded-full object-cover border border-gray-200 shadow-xs mb-2 bg-white"
                         />
-                        <p className="text-xs text-descriptionColor font-medium mb-1">
-                          Click to change image
+                        <div className="flex items-center gap-2 mb-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLogoEditorOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-primaryColor/40 bg-primaryColor/10 px-2.5 py-1 text-xs font-medium text-primaryColor hover:bg-primaryColor/15 transition cursor-pointer"
+                          >
+                            <Crop className="w-3 h-3" />
+                            Adjust / Crop Logo
+                          </button>
+                        </div>
+                        <p className="text-xs text-descriptionColor font-medium">
+                          Click area to replace image
                         </p>
                         <button
                           type="button"
@@ -477,6 +514,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                     className="hidden"
                     onChange={(e) => {
                       handleCoverFile(e.target.files?.[0]);
+                      e.target.value = "";
                     }}
                   />
                   <div
@@ -504,8 +542,21 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
                           alt="Cover preview"
                           className="w-full h-24 rounded-lg object-cover border border-gray-200 shadow-xs mb-2"
                         />
-                        <p className="text-xs text-descriptionColor font-medium mb-1">
-                          Click to change image
+                        <div className="flex items-center gap-2 mb-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCoverEditorOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-primaryColor/40 bg-primaryColor/10 px-2.5 py-1 text-xs font-medium text-primaryColor hover:bg-primaryColor/15 transition cursor-pointer"
+                          >
+                            <Crop className="w-3 h-3" />
+                            Adjust / Crop Cover
+                          </button>
+                        </div>
+                        <p className="text-xs text-descriptionColor font-medium">
+                          Click area to replace image
                         </p>
                         <button
                           type="button"
@@ -611,7 +662,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
 
                 {/* Avatar / Logo */}
                 <div className="px-6 relative">
-                  <div className="relative -mt-11 md:-mt-12 w-20 h-20 md:w-22 md:h-22 rounded-full border-2 border-white shadow-sm overflow-hidden bg-primaryColor flex items-center justify-center">
+                  <div className="relative -mt-11 md:-mt-12 w-20 h-20 md:w-22 md:h-22 rounded-full border-2 border-white shadow-sm overflow-hidden bg-white flex items-center justify-center">
                     <Image
                       src={logoPreview || emptyUser}
                       alt="Company Logo"
@@ -647,6 +698,32 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
           </div>
         </div>
       </div>
+
+      <ImageManipulatorDialog
+        open={logoEditorOpen}
+        onOpenChange={setLogoEditorOpen}
+        imageSrc={rawLogoSrc || logoPreview}
+        mode="logo"
+        fileName={rawLogoName}
+        onReplaceFile={handleLogoFile}
+        onApply={({ file, previewUrl }) => {
+          setValue("logo", file, { shouldValidate: true });
+          setLogoPreview(previewUrl);
+        }}
+      />
+
+      <ImageManipulatorDialog
+        open={coverEditorOpen}
+        onOpenChange={setCoverEditorOpen}
+        imageSrc={rawCoverSrc || coverPreview}
+        mode="cover"
+        fileName={rawCoverName}
+        onReplaceFile={handleCoverFile}
+        onApply={({ file, previewUrl }) => {
+          setValue("cover_image", file, { shouldValidate: true });
+          setCoverPreview(previewUrl);
+        }}
+      />
     </div>
   );
 }

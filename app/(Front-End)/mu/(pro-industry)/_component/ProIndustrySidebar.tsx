@@ -73,7 +73,10 @@ function ProIndustrySidebar({ onItemClick }: { onItemClick?: () => void }) {
 
       {/* Bottom Common Navigation */}
       <div className="pt-6  ">
-        <ProIndustrySetting onItemClick={onItemClick} />
+        <ProIndustrySetting
+          onItemClick={onItemClick}
+          companyId={data?.industry?.company?.id}
+        />
       </div>
       <div className="pt-6">
         <SubscriptionCard />

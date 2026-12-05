@@ -445,7 +445,7 @@ function UserHeaderInfo() {
           {isIndustry && hasCompany && userProfileData?.industry?.company?.id && (
             <>
               <Link
-                href={`/mu/industry-profile/${userProfileData.industry.company.id}`}
+                href={`/mu/industry-profile/${userProfileData?.industry?.company?.id}`}
                 title="Industry Dashboard"
                 aria-label="Industry Dashboard"
                 className={`hidden min-[1132px]:flex w-fit flex-col items-center gap-1 whitespace-nowrap text-sm transition hover:text-headerColor ${
