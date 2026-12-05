@@ -30,7 +30,15 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: confirmationData,
       }),
-      invalidatesTags: ["User", "subscription"],
+      invalidatesTags: [
+        "User",
+        "subscription",
+        "Company",
+        "Job",
+        "UserJob",
+        "Post",
+        "publications",
+      ],
     }),
     getSubscriptionStatus: builder.query({
       query: () => ({

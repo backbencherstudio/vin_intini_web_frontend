@@ -6,7 +6,7 @@ import {
   useSendSubscriptionConfirmationMutation,
 } from "@/feature/slice/subscriptionSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -21,6 +21,7 @@ export default function SubscriptionOtpPayment({
 }) {
   const { data: planData } = useGetSubscriptionSinglePlansQuery(paymentId);
   const planDetails = planData?.data?.plan;
+  const router = useRouter();
   const params = useSearchParams();
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [isVerified, setIsVerified] = useState(false);
@@ -29,6 +30,7 @@ export default function SubscriptionOtpPayment({
     "loading",
   );
   const paymentMethodId = params?.get("paymentMethodId") as string;
+  const otpEmailFromQuery = params?.get("email") || "";
   const {
     handleSubmit,
     setValue,
@@ -43,8 +45,21 @@ export default function SubscriptionOtpPayment({
     sendSubscriptionConfirmation,
     { isLoading: isVerifying, isError, isSuccess },
   ] = useSendSubscriptionConfirmationMutation();
-  const { data: userProfile, isLoading: isUserLoading } =
-    useGetUserProfileQuery("");
+  const {
+    data: userProfile,
+    isLoading: isUserLoading,
+    refetch: refetchUserProfile,
+  } = useGetUserProfileQuery("");
+
+  const otpEmail = otpEmailFromQuery || userProfile?.user?.email || "";
+  const hasCompany = Boolean(
+    userProfile?.industry?.has_company || userProfile?.industry?.company?.id,
+  );
+  const planType = planDetails?.plan_type as string | undefined;
+  const postPaymentHref =
+    planType === "industry" && !hasCompany
+      ? "/mu/create-company-page/"
+      : "/mu/home";
 
   const handleOtpChange = (val: string, index: number) => {
     if (!/^\d?$/.test(val)) return;
@@ -107,6 +122,20 @@ export default function SubscriptionOtpPayment({
         payment_method: paymentMethodId,
         checkout_type: "stripe",
       }).unwrap();
+
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(
+            "mu_user_tier",
+            planType === "industry" ? "industry" : "premium",
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      await refetchUserProfile().catch(() => {});
+      router.refresh();
       setIsVerified(true);
     } catch (err: any) {
       toast.error("Payment process failed. Please try again.");
@@ -149,9 +178,19 @@ export default function SubscriptionOtpPayment({
           <div className="w-full h-px bg-borderColor mb-8" />
 
           <div className="space-y-6 text-center">
-            <p className="text-sm md:text-base lg:text-lg font-medium text-headerColor">
-              Enter your 4-digit OTP to confirm this payment
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-sm md:text-base lg:text-lg font-medium text-headerColor">
+                Enter your 4-digit OTP to confirm this payment
+              </p>
+              {otpEmail && (
+                <p className="text-xs sm:text-sm text-grayColor1">
+                  We&apos;ve sent a 4-digit verification code to{" "}
+                  <span className="font-semibold text-headerColor">
+                    {otpEmail}
+                  </span>
+                </p>
+              )}
+            </div>
 
             {/* OTP Input Fields */}
             <div className="w-full flex justify-center items-center flex-col mb-10">
@@ -331,13 +370,23 @@ export default function SubscriptionOtpPayment({
       {/* RootDialog Modal */}
       <RootDialog
         open={isProcessingOpen}
-        setOpen={setIsProcessingOpen}
+        setOpen={(nextOpen) => {
+          if (!nextOpen && (isSuccess || isVerified)) {
+            if (typeof window !== "undefined") {
+              window.location.assign(postPaymentHref);
+            }
+            return;
+          }
+          setIsProcessingOpen(nextOpen);
+        }}
         ariaLabel="Payment Process"
         ariaDescription="Payment status notification"
       >
         <PaymentProcessModal
           status={modalStatus}
-          isSuccess={isSuccess}
+          isSuccess={isSuccess || isVerified}
+          planType={planType}
+          hasCompany={hasCompany}
           onClose={() => setIsProcessingOpen(false)}
         />
       </RootDialog>

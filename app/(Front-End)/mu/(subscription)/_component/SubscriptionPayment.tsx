@@ -70,10 +70,14 @@ const CheckoutForm = ({ planDetails }) => {
         plan_id: planDetails?.id,
         checkout_type: "stripe",
       }).unwrap();
-      console.log("OTP Sent Successfully:", response);
-      route.push(
-        `${pathName}/pymant-confirmation?paymentMethodId=${paymentMethod.id}`,
-      );
+      const otpEmail = response?.data?.email;
+      const confirmQuery = new URLSearchParams({
+        paymentMethodId: paymentMethod.id,
+      });
+      if (otpEmail) {
+        confirmQuery.set("email", otpEmail);
+      }
+      route.push(`${pathName}/pymant-confirmation?${confirmQuery.toString()}`);
     } catch (err) {
       setErrorMessage(
         err?.data?.message ||

@@ -1,15 +1,26 @@
-import Link from "next/link";
 import { HiBadgeCheck } from "react-icons/hi";
 
 export const PaymentProcessModal = ({
   status,
   onClose,
   isSuccess,
+  planType,
+  hasCompany = false,
 }: {
   status: "loading" | "error";
   onClose: () => void;
   isSuccess: boolean;
+  planType?: string;
+  hasCompany?: boolean;
 }) => {
+  const isIndustryWithoutCompany = planType === "industry" && !hasCompany;
+
+  const handleHardNavigate = (href: string) => {
+    if (typeof window !== "undefined") {
+      window.location.assign(href);
+    }
+  };
+
   return (
     <div className="p-6 relative text-center">
       {/* Header */}
@@ -19,16 +30,48 @@ export const PaymentProcessModal = ({
         </h3>
       </div>
 
-      {/* Body: Loading */}
+      {/* Body: Success */}
       {isSuccess ? (
-        <div className="py-12 flex flex-col items-center justify-center">
-          <div className="relative  mb-4">
+        <div className="py-10 flex flex-col items-center justify-center">
+          <div className="relative mb-4">
             <HiBadgeCheck className="w-16 h-16 text-lightGreenColor2" />
           </div>
-          <p className="text-base text-lightGreenColor2 font-medium mb-6">
-            Congratulation! Your Payment Process is Successful.
+          <p className="text-base text-lightGreenColor2 font-semibold mb-2">
+            Congratulations! Your Payment Process is Successful.
           </p>
-          <Link className="px-4 py-2 bg-buttonColor rounded-md text-whiteColor" href="/">Go to home</Link>
+          <p className="text-xs text-grayColor1 mb-6">
+            {planType === "industry"
+              ? "Your Industry Pro plan is now active."
+              : "Your subscription is now active."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {isIndustryWithoutCompany ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleHardNavigate("/mu/create-company-page/")}
+                  className="px-4 py-2 bg-primaryColor hover:bg-primaryColor/90 rounded-md text-white text-sm font-medium transition cursor-pointer"
+                >
+                  Create Company Page
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleHardNavigate("/mu/home")}
+                  className="px-4 py-2 border border-borderColor hover:bg-gray-50 rounded-md text-headerColor text-sm font-medium transition cursor-pointer"
+                >
+                  Go to Home
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleHardNavigate("/mu/home")}
+                className="px-4 py-2 bg-buttonColor hover:opacity-95 rounded-md text-whiteColor text-sm font-medium transition cursor-pointer"
+              >
+                Go to Home
+              </button>
+            )}
+          </div>
         </div>
       ) : status === "loading" ? (
         <div className="py-12 flex flex-col items-center justify-center">
@@ -88,7 +131,22 @@ export const PaymentProcessModal = ({
           <p className="text-base font-normal text-red-500 mb-6">
             Payment process failed try again!
           </p>
-           <Link className="px-4 py-2 bg-redColor rounded-md text-whiteColor" href="/">Back to home</Link>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 bg-redColor rounded-md text-whiteColor text-sm font-medium cursor-pointer"
+            >
+              Try Again
+            </button>
+            <button
+              type="button"
+              onClick={() => handleHardNavigate("/mu/home")}
+              className="px-4 py-2 border border-borderColor rounded-md text-headerColor text-sm font-medium hover:bg-gray-50 cursor-pointer"
+            >
+              Back to Home
+            </button>
+          </div>
         </div>
       )}
     </div>

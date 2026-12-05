@@ -394,7 +394,6 @@ function UserHeaderInfo() {
       (userProfileData?.subscription?.plan_type === "premium" ||
         Boolean(userProfileData?.subscription?.is_subscribed))
     : cachedTier === "premium";
-  const planName = userProfileData?.subscription?.plan_name || "basic_user";
 
   useEffect(() => {
     if (isLoaded) {
@@ -714,7 +713,7 @@ function UserHeaderInfo() {
                     <DropdownMenuItem asChild>
                       <Link
                         href={
-                          planName == "basic_user"
+                          !isIndustry
                             ? `/mu/subscription?billing=monthly&plan_type=industry`
                             : `/mu/create-company-page/`
                         }
