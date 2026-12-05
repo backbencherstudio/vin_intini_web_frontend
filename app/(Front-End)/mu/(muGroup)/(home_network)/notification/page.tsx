@@ -216,11 +216,17 @@ function resolveNotificationHref(item: NotificationItem): string {
   // 7. Group Invitations & Group Activities
   if (
     rawType === "GroupInvitationNotification" ||
+    msg.includes("invited you to join")
+  ) {
+    return "/mu/my-network/groups/group-invitation";
+  }
+
+  if (
     rawType === "GroupInvitationAcceptedNotification" ||
     Boolean(data?.group_id) ||
     Boolean(data?.group_slug)
   ) {
-    const groupTarget = data?.group_slug || data?.group_id;
+    const groupTarget = data?.group_id || data?.group_slug;
     if (groupTarget) {
       return `/mu/my-network/group/${groupTarget}`;
     }
