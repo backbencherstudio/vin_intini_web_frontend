@@ -13,6 +13,7 @@ import {
   useGetCompanyQuery,
   useUpdateCompanyMutation,
 } from "@/feature/slice/companySlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import emptyUser from "@/public/empty_user.jpg";
 import { CloudUpload, X } from "lucide-react";
 import Image from "next/image";
@@ -99,6 +100,7 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
   });
   const [createCompany, { isLoading: isCreating }] = useCreateCompanyMutation();
   const [updateCompany, { isLoading: isUpdating }] = useUpdateCompanyMutation();
+  const { refetch: refetchUserProfile } = useGetUserProfileQuery("userProfile");
   const { data } = useGetCompanyQuery(UId, {
     skip: !UId,
   });
@@ -224,9 +226,19 @@ export default function CreateCompanyPage({ UId }: { UId?: string }) {
         response = await createCompany(payload).unwrap();
         toast.success("Company page created successfully!");
       }
-      console.log(response, " response");
 
-      router.push(`/mu/industry-profile/${UId || response?.data?.id}`);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("mu_user_tier", "industry");
+        } catch {
+          // ignore
+        }
+      }
+
+      await refetchUserProfile().catch(() => {});
+      router.refresh();
+      const targetId = UId || response?.data?.id || response?.id;
+      router.push(`/mu/industry-profile/${targetId}`);
     } catch (error) {
       console.error("Error creating company:", error);
       setErrorMessage(

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -11,13 +11,18 @@ export default function CreateCompanyLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const router = useRouter();
   const { data, isLoading, isError } = useGetUserProfileQuery("Profile");
 
+  const existingCompanyId = data?.industry?.company?.id;
   const hasCompany = Boolean(
-    data?.industry?.has_company ||
-      data?.industry?.company?.id ||
-      data?.industry?.company
+    data?.industry?.has_company || existingCompanyId || data?.industry?.company
+  );
+  const isCreatePageRoot =
+    pathname?.replace(/\/+$/, "") === "/mu/create-company-page";
+  const shouldRedirectExistingCompany = Boolean(
+    isCreatePageRoot && hasCompany && existingCompanyId
   );
   const isIndustryPlan =
     data?.subscription?.plan_type === "industry" ||
@@ -37,6 +42,11 @@ export default function CreateCompanyLayout({
       return;
     }
 
+    if (shouldRedirectExistingCompany) {
+      router.replace(`/mu/industry-profile/${existingCompanyId}`);
+      return;
+    }
+
     // Rule: Premium users cannot access company creation route
     if (isPremium) {
       toast.error(
@@ -44,7 +54,15 @@ export default function CreateCompanyLayout({
       );
       router.replace("/mu/premium/publications");
     }
-  }, [isLoading, isError, data, isPremium, router]);
+  }, [
+    isLoading,
+    isError,
+    data,
+    isPremium,
+    shouldRedirectExistingCompany,
+    existingCompanyId,
+    router,
+  ]);
 
   // Loading skeleton while verifying permissions
   if (isLoading) {
@@ -58,8 +76,8 @@ export default function CreateCompanyLayout({
     );
   }
 
-  // Prevent flash of page for premium users
-  if (isPremium) {
+  // Prevent flash of page for premium users or users who already created a company
+  if (isPremium || shouldRedirectExistingCompany) {
     return null;
   }
 

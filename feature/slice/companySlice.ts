@@ -8,7 +8,7 @@ const companySlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Company"],
+      invalidatesTags: ["Company", "User", "subscription", "Post"],
     }),
     updateCompany: builder.mutation({
       query: (data) => ({
@@ -16,7 +16,7 @@ const companySlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Company"],
+      invalidatesTags: ["Company", "User", "subscription", "Post"],
     }),
     followCompany: builder.mutation({
       query: ({ data, companyId }) => ({
@@ -24,7 +24,7 @@ const companySlice = baseApiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Company"],
+      invalidatesTags: ["Company", "User", "Post"],
     }),
     getCompany: builder.query({
       query: (companyId) => ({
