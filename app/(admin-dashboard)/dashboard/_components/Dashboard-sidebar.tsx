@@ -118,7 +118,7 @@ export const SidebarData: SidebarItem[] = [
 
   {
     id: "advertise",
-    name: "Advertise Management",
+    name: "Advertisement Management",
     icon: AdvertizementIcon,
     children: [
       {

@@ -67,7 +67,9 @@ function AddCampaignContent() {
     data: campaignResponse,
     isLoading,
     isFetching,
-  } = useGetBoostingAdvertisementCampaignQuery(queryParams);
+  } = useGetBoostingAdvertisementCampaignQuery(queryParams, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const [pauseCampaign] = usePauseBoostingCampaignMutation();
   const [resumeCampaign] = useResumeBoostingCampaignMutation();
@@ -111,35 +113,38 @@ function AddCampaignContent() {
     {
       title: "Active Ads",
       total: metrics?.active_campaigns ?? 0,
-      badgeText: "Stable",
+      badgeText: (metrics?.active_campaigns ?? 0) > 0 ? "Running" : "None",
       isPositive: true,
-      growthText: "",
+      growthText:
+        (metrics?.paused_campaigns ?? 0) > 0
+          ? `${metrics?.paused_campaigns} paused`
+          : "",
       icon: CircleDot,
     },
     {
       title: "Expired Ads",
       total: metrics?.completed_campaigns ?? 0,
-      growthPercentage: 78.8,
-      badgeText: "+78.8%",
-      isPositive: true,
+      growthPercentage: metrics?.completed_growth?.percentage ?? 0,
+      badgeText: metrics?.completed_growth?.badge ?? "+0%",
+      isPositive: metrics?.completed_growth?.is_positive ?? true,
       growthText: "From last month",
       icon: Clock,
     },
     {
-      title: "Total Impression",
+      title: "Total Impressions",
       total: metrics?.total_impressions ?? 0,
-      growthPercentage: 78.8,
-      badgeText: "+78.8%",
-      isPositive: true,
+      growthPercentage: metrics?.impressions_growth?.percentage ?? 0,
+      badgeText: metrics?.impressions_growth?.badge ?? "+0%",
+      isPositive: metrics?.impressions_growth?.is_positive ?? true,
       growthText: "From last month",
       icon: OpenEyeIcon,
     },
     {
-      title: "Total Click",
+      title: "Total Clicks",
       total: metrics?.total_clicks ?? 0,
-      growthPercentage: 78.8,
-      badgeText: "+78.8%",
-      isPositive: true,
+      growthPercentage: metrics?.clicks_growth?.percentage ?? 0,
+      badgeText: metrics?.clicks_growth?.badge ?? "+0%",
+      isPositive: metrics?.clicks_growth?.is_positive ?? true,
       growthText: "From last month",
       icon: LikeIcon,
     },
@@ -246,7 +251,7 @@ function AddCampaignContent() {
       ),
     },
     {
-      label: "Start date",
+      label: "Start Date",
       accessor: "starts_at",
       position: "justify-start",
       formatter: (_: any, item: BoostCampaignItem) => (
@@ -270,21 +275,21 @@ function AddCampaignContent() {
       ),
     },
     {
-      label: "Impression",
+      label: "Impressions",
       accessor: "total_impressions",
-      position: "justify-start",
+      position: "justify-center",
       formatter: (_: any, item: BoostCampaignItem) => (
-        <div className="text-xs text-center sm:text-sm text-headerColor font-medium whitespace-nowrap px-2 py-3.5 block">
+        <div className="text-xs text-center sm:text-sm text-headerColor font-medium whitespace-nowrap px-2 py-3.5 block tabular-nums">
           {Number(item.total_impressions || 0).toLocaleString()}
         </div>
       ),
     },
     {
-      label: "Click",
+      label: "Clicks",
       accessor: "total_clicks",
-      position: "justify-start",
+      position: "justify-center",
       formatter: (_: any, item: BoostCampaignItem) => (
-        <div className="text-xs text-center sm:text-sm text-headerColor font-medium whitespace-nowrap px-2 py-3.5 block">
+        <div className="text-xs text-center sm:text-sm text-headerColor font-medium whitespace-nowrap px-2 py-3.5 block tabular-nums">
           {Number(item.total_clicks || 0).toLocaleString()}
         </div>
       ),
@@ -292,9 +297,9 @@ function AddCampaignContent() {
     {
       label: "CTR",
       accessor: "ctr",
-      position: "justify-start",
+      position: "justify-center",
       formatter: (_: any, item: BoostCampaignItem) => (
-        <div className="text-xs text-center sm:text-sm text-headerColor font-medium whitespace-nowrap px-2 py-3.5 block">
+        <div className="text-xs text-center sm:text-sm text-headerColor font-medium whitespace-nowrap px-2 py-3.5 block tabular-nums">
           {item.ctr_formatted || `${item.ctr || 0}%`}
         </div>
       ),
@@ -332,16 +337,12 @@ function AddCampaignContent() {
 
         return (
           <div className="inline-flex items-center justify-end gap-2 py-3.5 px-2 pr-2 whitespace-nowrap w-full">
-            {/* 1. Boost Now Button */}
+            {/* 1. Boosted Status Pill or Boost Again Link */}
             {isItemActive ? (
-              <button
-                type="button"
-                disabled
-                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-xs font-semibold flex items-center gap-1 cursor-not-allowed select-none"
-              >
-                <Zap className="w-3.5 h-3.5 fill-slate-300" />
-                <span>Boost Now</span>
-              </button>
+              <span className="px-2.5 py-1.5 rounded-lg border border-purple-200 bg-purple-50 text-purple-700 text-xs font-semibold inline-flex items-center gap-1 select-none whitespace-nowrap">
+                <Zap className="w-3.5 h-3.5 fill-purple-600 text-purple-600" />
+                <span>Boosted</span>
+              </span>
             ) : (
               <Link
                 href={
@@ -349,7 +350,7 @@ function AddCampaignContent() {
                     ? `/mu/publications/${item.boostable_id}/boosting-plan`
                     : `/mu/products/${item.boostable_id}/boosting-plan`
                 }
-                className="px-2.5 py-1.5 rounded-lg border border-LiteBlueColor/80 bg-white text-LiteBlueColor hover:bg-[#F5F3FF] text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg border border-LiteBlueColor/80 bg-white text-LiteBlueColor hover:bg-[#F5F3FF] text-xs font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
               >
                 <Zap className="w-3.5 h-3.5 fill-LiteBlueColor" />
                 <span>Boost Now</span>
@@ -479,7 +480,7 @@ function AddCampaignContent() {
             noDataMessage={
               searchQuery
                 ? `No campaigns match "${searchQuery}".`
-                : "No advertise campaigns found."
+                : "No advertisement campaigns found."
             }
           />
         )}
@@ -513,7 +514,7 @@ export default function AddCampainPage() {
       fallback={
         <div className="py-20 text-center text-sm text-descriptionColor flex items-center justify-center gap-2">
           <Loader2 className="w-5 h-5 animate-spin text-primaryColor" />
-          <span>Loading advertise management dashboard...</span>
+          <span>Loading advertisement management dashboard...</span>
         </div>
       }
     >

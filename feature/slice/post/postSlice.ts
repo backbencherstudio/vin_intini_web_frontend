@@ -71,6 +71,7 @@ export const postApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body: { placement },
       }),
+      invalidatesTags: ["boosting", "Advertisement"],
     }),
     advertisementsImpression: builder.mutation({
       query: ({ campaign_ids, placement = "newsfeed" }) => ({
@@ -78,6 +79,7 @@ export const postApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body: { campaign_ids, placement },
       }),
+      invalidatesTags: ["boosting", "Advertisement"],
     }),
 
     updateGroupPost: builder.mutation({

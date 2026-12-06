@@ -136,6 +136,12 @@ export interface PlanConfig {
 }
 
 // Campaign Dashboard Metrics
+export interface CampaignGrowthStat {
+  percentage: number;
+  badge: string;
+  is_positive: boolean;
+}
+
 export interface CampaignMetrics {
   total_campaigns: number;
   active_campaigns: number;
@@ -146,6 +152,9 @@ export interface CampaignMetrics {
   average_ctr: number;
   total_spend: number;
   total_spend_formatted: string;
+  completed_growth?: CampaignGrowthStat;
+  impressions_growth?: CampaignGrowthStat;
+  clicks_growth?: CampaignGrowthStat;
 }
 
 // Single Boost Campaign Item
