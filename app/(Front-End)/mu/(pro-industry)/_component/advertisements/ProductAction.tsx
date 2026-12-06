@@ -27,20 +27,20 @@ export default function ProductAction({
 
   return (
     <>
-      <div className={className || "flex items-center justify-end gap-2 pr-3"}>
-        {/* Boost Status / Boost Now Button */}
+      <div className={className || "flex items-center justify-end gap-1.5 px-1 whitespace-nowrap"}>
+        {/* Boost Status / Boost CTA Button */}
         {isBoosted ? (
           <button
             type="button"
             onClick={() => setViewModalOpen(true)}
             title={
               row.boost_remaining_text
-                ? `Boosted (${row.boost_remaining_text}) — Click to view stats`
+                ? `Boosted (${row.boost_remaining_text}) — View details & stats`
                 : "Boosted — Click to view details"
             }
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="h-8 px-2.5 rounded-lg border border-[#6b4dff] bg-[#6b4dff] text-white hover:bg-[#5a3de6] text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 shadow-2xs active:scale-95 whitespace-nowrap"
           >
-            <Zap className="w-3.5 h-3.5 fill-purple-600 text-purple-600" />
+            <Zap className="w-3.5 h-3.5 fill-white text-white shrink-0" />
             <span>Boosted</span>
           </button>
         ) : isRejected ? (
@@ -48,18 +48,19 @@ export default function ProductAction({
             type="button"
             disabled
             title="Rejected products cannot be boosted"
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed shrink-0 whitespace-nowrap"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-xs font-semibold flex items-center justify-center gap-1 cursor-not-allowed shrink-0 whitespace-nowrap"
           >
-            <Zap className="w-3.5 h-3.5 fill-slate-300" />
-            <span>Boost Now</span>
+            <Zap className="w-3.5 h-3.5 fill-slate-300 shrink-0" />
+            <span>Boost</span>
           </button>
         ) : (
           <Link
             href={`/mu/products/${row.id}/boosting-plan`}
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition border-[#7C3AED] bg-white text-[#7C3AED] hover:bg-[#F5F3FF] cursor-pointer shrink-0 whitespace-nowrap"
+            title="Boost Product"
+            className="h-8 px-2.5 rounded-lg border border-purple-200 bg-white text-purple-700 hover:bg-purple-50 hover:border-purple-300 text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
           >
-            <Zap className="w-3.5 h-3.5 fill-[#7C3AED]" />
-            <span>Boost Now</span>
+            <Zap className="w-3.5 h-3.5 fill-purple-600 text-purple-600 shrink-0" />
+            <span>Boost</span>
           </Link>
         )}
 
@@ -67,8 +68,8 @@ export default function ProductAction({
         <button
           type="button"
           onClick={() => setViewModalOpen(true)}
-          className="p-1.5 rounded-lg border border-borderColor hover:bg-bgColor text-gray-500 hover:text-primaryColor transition-colors cursor-pointer"
-          title="View Ad"
+          className="w-8 h-8 rounded-lg border border-borderColor/80 bg-white hover:border-primaryColor/40 hover:bg-primaryColor/5 text-descriptionColor hover:text-primaryColor transition-colors flex items-center justify-center cursor-pointer shrink-0"
+          title="View Product Details"
         >
           <Eye className="w-4 h-4" />
         </button>
@@ -77,8 +78,8 @@ export default function ProductAction({
         <button
           type="button"
           onClick={() => setDeleteModalOpen(true)}
-          className="p-1.5 rounded-lg border border-borderColor hover:bg-red-50 text-gray-500 hover:text-red-500 transition-colors cursor-pointer"
-          title="Delete Ad"
+          className="w-8 h-8 rounded-lg border border-borderColor/80 bg-white hover:border-red-200 hover:bg-red-50 text-descriptionColor hover:text-red-600 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+          title="Delete Product"
         >
           <Trash2 className="w-4 h-4" />
         </button>
@@ -89,15 +90,15 @@ export default function ProductAction({
             type="button"
             disabled
             title="Rejected by Admin — cannot be edited or reactivated"
-            className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed"
+            className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed flex items-center justify-center shrink-0"
           >
             <Pencil className="w-4 h-4" />
           </button>
         ) : (
           <Link
             href={`/mu/products/${row.id}/edit`}
-            className="p-1.5 rounded-lg border border-borderColor hover:bg-bgColor text-gray-500 hover:text-primaryColor transition-colors cursor-pointer"
-            title="Edit Ad"
+            className="w-8 h-8 rounded-lg border border-borderColor/80 bg-white hover:border-primaryColor/40 hover:bg-primaryColor/5 text-descriptionColor hover:text-primaryColor transition-colors flex items-center justify-center cursor-pointer shrink-0"
+            title="Edit Product"
           >
             <Pencil className="w-4 h-4" />
           </Link>
