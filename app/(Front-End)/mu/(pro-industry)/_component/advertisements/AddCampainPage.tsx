@@ -12,6 +12,12 @@ import SelecteInputField, {
 import Pagination from "@/components/reusable/Pagination";
 import Search from "@/components/reusable/Search";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   useGetBoostingAdvertisementCampaignQuery,
   usePauseBoostingCampaignMutation,
   useResumeBoostingCampaignMutation,
@@ -20,7 +26,7 @@ import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { LikeIcon, OpenEyeIcon } from "@/public/svgIcons/Icons";
 import { BoostCampaignItem } from "@/types/boosting";
 import dayjs from "dayjs";
-import { CircleDot, Clock, FileText, Loader2, Pause, Play, Zap } from "lucide-react";
+import { CircleDot, Clock, FileText, Info, Loader2, Pause, Play, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -295,7 +301,34 @@ function AddCampaignContent() {
       ),
     },
     {
-      label: "CTR",
+      label: (
+        <span className="inline-flex items-center gap-1">
+          <span>CTR</span>
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="What is CTR?"
+                  className="inline-flex items-center justify-center rounded-full text-slate-400 hover:text-primaryColor focus-visible:outline-none focus-visible:text-primaryColor transition-colors cursor-help"
+                >
+                  <Info className="w-3.5 h-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent
+                side="top"
+                sideOffset={6}
+                className="max-w-64 rounded-lg bg-slate-900 px-3 py-2 text-xs leading-relaxed text-white shadow-lg normal-case text-left"
+              >
+                <p className="font-semibold mb-0.5">Click-Through Rate (CTR)</p>
+                <p className="text-slate-200 font-normal">
+                  Percentage of ad impressions that resulted in a click: (Clicks ÷ Impressions) × 100.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </span>
+      ),
       accessor: "ctr",
       position: "justify-center",
       formatter: (_: any, item: BoostCampaignItem) => (
