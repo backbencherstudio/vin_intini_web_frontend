@@ -4,6 +4,10 @@ import ButtonReuseable from "@/components/reusable/CustomButton";
 import { useSaveUserJobMutation } from "@/feature/slice/jobs/userJobSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { formatNumberIntoK, getApplicationStatusConfig } from "@/lib/utils";
+import {
+  getEmptySalaryFallbackLabel,
+  isNonMonetarySalaryType,
+} from "@/public/demoData/RealData";
 import { sanitizeJobHtml } from "@/lib/jobSecurityHelpers";
 import {
   ApplicantIcon,
@@ -75,17 +79,19 @@ function SaveJobcard({
     [jobData?.city?.name, jobData?.state?.name].filter(Boolean).join(", ") ||
     "California, United States";
 
-  const isNegotiable =
-    jobData?.salary_type?.toLowerCase() === "negotiable" ||
+  const isNonMonetary =
+    isNonMonetarySalaryType(jobData?.salary_type) ||
     (!jobData?.salary_min && !jobData?.salary_max);
 
-  const salaryDisplay = isNegotiable
-    ? "Negotiable"
+  const salaryFallbackLabel = getEmptySalaryFallbackLabel(jobData?.salary_type);
+
+  const salaryDisplay = isNonMonetary
+    ? salaryFallbackLabel
     : jobData?.salary_min && jobData?.salary_max
       ? `$${formatNumberIntoK({ value: jobData.salary_min })} - $${formatNumberIntoK({ value: jobData.salary_max })}`
       : jobData?.salary_min
         ? `$${formatNumberIntoK({ value: jobData.salary_min })}`
-        : "Negotiable";
+        : salaryFallbackLabel;
 
   const statusConfig = getApplicationStatusConfig(status);
 
@@ -235,7 +241,7 @@ function SaveJobcard({
             <span className="text-sm sm:text-base font-bold text-headerColor">
               {salaryDisplay}
             </span>
-            {!isNegotiable && jobData?.salary_type && (
+            {!isNonMonetary && jobData?.salary_type && (
               <span className="text-xs sm:text-sm text-grayColor1 font-normal">
                 /{jobData?.salary_type}
               </span>

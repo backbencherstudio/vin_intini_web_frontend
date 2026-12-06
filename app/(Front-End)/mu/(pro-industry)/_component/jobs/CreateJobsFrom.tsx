@@ -27,9 +27,15 @@ import {
   categoryOptions,
   employmentOfferingOptions,
   employmentTypeOptions,
+  flatCategoryOptions,
+  isNonMonetarySalaryType,
+  isOptionalSalaryRangeType,
   levelOptions,
   locationTypeOptions,
   networkOptions,
+  normalizeLevelOptionValue,
+  normalizeSalaryTypeOptionValue,
+  salaryTypeOptions,
 } from "@/public/demoData/RealData";
 import { addDays, format, isBefore, startOfDay } from "date-fns";
 import {
@@ -65,8 +71,6 @@ interface CreateJobsFromProps {
   onSuccess?: () => void;
   id?: string;
 }
-
-const flatCategoryOptions = categoryOptions.flatMap((group) => group.options);
 
 const STEPS = [
   {
@@ -184,19 +188,13 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
   const selectedStartDate = watch("start_date");
   const selectedEndDate = watch("end_date");
   const selectedSalaryType = watch("salary_type");
-  const isSalaryNegotiable = selectedSalaryType?.toLowerCase() === "negotiable";
+  const isSalaryNonMonetary = isNonMonetarySalaryType(selectedSalaryType);
+  const isSalaryRangeOptional = isOptionalSalaryRangeType(selectedSalaryType);
   const showSalaryRange = Boolean(
     selectedSalaryType &&
       selectedSalaryType.trim() !== "" &&
-      !isSalaryNegotiable
+      !isSalaryNonMonetary
   );
-
-  const salaryTypeOptions = [
-    { value: "Hourly", label: "Hourly" },
-    { value: "Monthly", label: "Monthly" },
-    { value: "Yearly", label: "Yearly" },
-    { value: "Negotiable", label: "Negotiable" },
-  ];
 
   useEffect(() => {
     if (!showSalaryRange) {
@@ -298,7 +296,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
         employmentTypeOptions,
         job.employment_type,
       ),
-      level: getOptionValue(levelOptions, job.level),
+      level: normalizeLevelOptionValue(job.level),
       experience: job.experience || "",
       state_id: job.state?.id ? String(job.state.id) : (job.state_id ? String(job.state_id) : ""),
       city_id: job.city?.id ? String(job.city.id) : (job.city_id ? String(job.city_id) : ""),
@@ -306,7 +304,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
       phone_number: job.phone_number || "",
       salary_min: job.salary_min != null ? String(job.salary_min) : "",
       salary_max: job.salary_max != null ? String(job.salary_max) : "",
-      salary_type: getOptionValue(salaryTypeOptions, job.salary_type),
+      salary_type: normalizeSalaryTypeOptionValue(job.salary_type),
       website: job.website || "",
       job_description: job.job_description || "",
       start_date: job.announcement_start_date
@@ -457,7 +455,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
       "salary_type",
     ];
 
-    if (showSalaryRange) {
+    if (showSalaryRange && !isSalaryRangeOptional) {
       fieldsToValidate.push("salary_min", "salary_max");
     }
 
@@ -715,7 +713,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl md:text-2xl font-bold text-headerColor">
-                  {id ? "Update Job Position" : "Create New Job Position"}
+                  {id ? "Update Job Position" : "Post a New Job Position"}
                 </h1>
                 {currentJobStatus === "draft" && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
@@ -903,7 +901,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                     htmlFor="category"
                     className="text-sm text-descriptionColor font-medium"
                   >
-                    Categories <span className="text-redColor">*</span>
+                    Category <span className="text-redColor">*</span>
                   </Label>
                   <Controller
                     control={control}
@@ -927,13 +925,13 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                   )}
                 </div>
 
-                {/* Employment Offerings */}
+                {/* Employment Offering */}
                 <div className="space-y-1.5 md:col-span-2">
                   <Label
                     htmlFor="employment_offering"
                     className="text-sm text-descriptionColor font-medium"
                   >
-                    Employment Offerings <span className="text-redColor">*</span>
+                    Employment Offering <span className="text-redColor">*</span>
                   </Label>
                   <Controller
                     control={control}
@@ -1057,7 +1055,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                         id="level"
                         value={field.value || undefined}
                         onChange={field.onChange}
-                        placeholder="e.g., Mid-Level"
+                        placeholder="Select level"
                         options={levelOptions}
                         className="h-12! md:h-13! rounded-lg bg-white w-full text-sm font-normal text-headerColor"
                         error={errors.level?.message}
@@ -1069,11 +1067,11 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                   )}
                 </div>
 
-                {/* Experience */}
+                {/* Experience Required */}
                 <ReusableInput
                   id="experience"
-                  label="Experience"
-                  placeholder="e.g., 1 year"
+                  label="Experience Required"
+                  placeholder="e.g., 1-Year Required, 5-Years Preferred"
                   className="rounded-lg border-borderColor text-sm text-headerColor"
                   error={errors.experience?.message}
                   {...register("experience")}
@@ -1111,34 +1109,36 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                   )}
                 </div>
 
-                {/* Salary Range Min & Max (Visible only when Hourly/Monthly/Yearly) */}
+                {/* Salary Range Min & Max */}
                 {showSalaryRange && (
                   <>
                     <ReusableInput
                       id="salary_min"
-                      label="Salary Range min"
-                      required
-                      placeholder="e.g. $20,000 USD"
+                      label="Salary Range Min"
+                      required={!isSalaryRangeOptional}
+                      placeholder="e.g., $50,000/year, $20/hour, Non-Paid Volunteer, etc"
                       className="rounded-lg border-borderColor text-sm text-headerColor"
                       error={errors.salary_min?.message}
                       {...register("salary_min", {
-                        required: showSalaryRange
-                          ? "Minimum salary range is required"
-                          : false,
+                        required:
+                          showSalaryRange && !isSalaryRangeOptional
+                            ? "Minimum salary range is required"
+                            : false,
                       })}
                     />
 
                     <ReusableInput
                       id="salary_max"
                       label="Salary Range Max"
-                      required
-                      placeholder="e.g. $90,000 USD"
+                      required={!isSalaryRangeOptional}
+                      placeholder="e.g., $150,000/year, $35/hour, Non-Paid Volunteer, etc"
                       className="rounded-lg border-borderColor text-sm text-headerColor"
                       error={errors.salary_max?.message}
                       {...register("salary_max", {
-                        required: showSalaryRange
-                          ? "Maximum salary range is required"
-                          : false,
+                        required:
+                          showSalaryRange && !isSalaryRangeOptional
+                            ? "Maximum salary range is required"
+                            : false,
                       })}
                     />
                   </>
@@ -1230,17 +1230,17 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                   )}
                 </div>
 
-                {/* Email Address */}
+                {/* Contact Email Address */}
                 <ReusableInput
                   id="email"
                   type="email"
-                  label="Email Address"
+                  label="Contact Email Address"
                   required
-                  placeholder="person@email.com"
+                  placeholder="e.g., person@email.com"
                   className="rounded-lg border-borderColor text-sm text-headerColor"
                   error={errors.email?.message}
                   {...register("email", {
-                    required: "Email address is required",
+                    required: "Contact email address is required",
                     pattern: {
                       value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
                       message: "Please enter a valid email address",
@@ -1248,25 +1248,25 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                   })}
                 />
 
-                {/* Phone Number */}
+                {/* Contact Phone Number */}
                 <ReusableInput
                   id="phone_number"
                   type="tel"
-                  label="Phone Number"
+                  label="Contact Phone Number"
                   required
-                  placeholder="Enter your phone number."
+                  placeholder="e.g., 555-978-1212"
                   className="rounded-lg border-borderColor text-sm text-headerColor"
                   error={errors.phone_number?.message}
                   {...register("phone_number", {
-                    required: "Phone number is required",
+                    required: "Contact phone number is required",
                   })}
                 />
 
-                {/* Website */}
+                {/* Organization Website */}
                 <div className="md:col-span-2">
                   <ReusableInput
                     id="website"
-                    label="Website"
+                    label="Organization Website"
                     placeholder="e.g., https://companywebsite.com"
                     className="rounded-lg border-borderColor text-sm text-headerColor"
                     error={errors.website?.message}
@@ -1314,7 +1314,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                     render={({ field }) => (
                       <JoditEditor
                         value={field.value || ""}
-                        placeholder="Describe the role, responsibilities, requirements, qualifications, and benefits..."
+                        placeholder="Your position description here."
                         onChange={(content) => field.onChange(content)}
                         onBlur={() => field.onBlur()}
                         height={320}
@@ -1333,7 +1333,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                     </p>
                   )}
                   <p className="text-[11px] text-gray-400">
-                    💡 Minimum 20 characters required. Use rich formatting, bullet points, and headers to make your posting appealing.
+                    💡 Minimum 20 characters required. Use any format you wish for your posting.
                   </p>
                 </div>
 

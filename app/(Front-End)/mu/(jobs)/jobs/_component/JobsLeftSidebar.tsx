@@ -57,7 +57,7 @@ function JobsLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
             }`}
           >
             <PlusIcon className="w-4.5 h-4.5" />
-            Post A New Job
+            Post a New Job Position
           </Link>
         ) : (
           <Link

@@ -141,7 +141,7 @@ export function getProIndustryMenuItems(
     { label: "Analytics", slug: "/mu/analytics", icon: BarChartIcon },
     { label: "Messages", slug: "/mu/industry-message", icon: MessageIcon },
     {
-      label: "Post a job position",
+      label: "Post a New Job Position",
       slug: "/mu/post-job-position",
       icon: PencileIcon,
     },

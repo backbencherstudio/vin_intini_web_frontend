@@ -28,6 +28,7 @@ function RootDialog({
   className,
   ariaLabel,
   ariaDescription,
+  hideCloseButton = false,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
@@ -35,6 +36,7 @@ function RootDialog({
   children: React.ReactNode;
   ariaLabel?: string;
   ariaDescription?: string;
+  hideCloseButton?: boolean;
 }) {
   React.useEffect(() => {
     if (!open) return;
@@ -60,6 +62,7 @@ function RootDialog({
     <div>
       <Dialog open={open} onOpenChange={setOpen} aria-label={ariaLabel}>
         <DialogContent
+          hideCloseButton={hideCloseButton}
           className={cn(
             "p-0 sm:max-w-2xl w-full max-h-[90vh] overflow-hidden overscroll-contain [overscroll-behavior:contain] scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
             className,

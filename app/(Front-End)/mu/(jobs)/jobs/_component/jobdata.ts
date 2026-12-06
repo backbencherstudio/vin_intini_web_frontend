@@ -1,3 +1,13 @@
+import {
+  employmentOfferingOptions,
+  employmentTypeOptions,
+  levelOptions,
+  locationTypeOptions,
+  networkOptions,
+  normalizeLevelOptionValue,
+  salaryTypeOptions,
+} from "@/public/demoData/RealData";
+
 export interface FilterOption {
   label: string;
   value: string;
@@ -18,32 +28,90 @@ export interface JobItem {
   appliedCount: number;
 }
 
-export const JOB_TYPE_OPTIONS = [
+export const FILTER_JOB_TYPE_OPTIONS: FilterOption[] = employmentTypeOptions.map(
+  (opt) => ({ label: opt.label, value: opt.value }),
+);
+
+export const JOB_TYPE_OPTIONS: FilterOption[] = [
   { label: "All", value: "all" },
-  { label: "Full-Time", value: "full_time" },
-  { label: "Part-Time", value: "part_time" },
-  { label: "Internship", value: "internship" },
-  { label: "Short-Term", value: "short_term" },
-  { label: "Contract", value: "contract" },
-];
-export const WORKPLACE_TYPE_OPTIONS = [
-  { label: "On-site", value: "on_site" },
-  { label: "Remote", value: "remote" },
-  { label: "Hybrid", value: "hybrid" },
+  ...FILTER_JOB_TYPE_OPTIONS,
 ];
 
+export const WORKPLACE_TYPE_OPTIONS: FilterOption[] = locationTypeOptions.map(
+  (opt) => ({ label: opt.label, value: opt.value }),
+);
 
-export const INDUSTRY_OPTIONS = [
-  { label: "Psychology", value: "psychology" },
-  { label: "Neuroscience", value: "neuroscience" },
-];
+export const NETWORK_OPTIONS: FilterOption[] = networkOptions.map((opt) => ({
+  label: opt.label,
+  value: opt.value,
+}));
 
-export const EXPERIENCE_LEVEL_OPTIONS = [
-  { label: "Entry-level", value: "entry_level" },
-  { label: "Senior-level", value: "senior_level" },
-  { label: "Mid-level", value: "mid_level" },
-  { label: "Executive-level", value: "executive_level" },
-];
+// Backward-compatible alias
+export const INDUSTRY_OPTIONS: FilterOption[] = NETWORK_OPTIONS;
+
+export const EXPERIENCE_LEVEL_OPTIONS: FilterOption[] = levelOptions.map(
+  (opt) => ({ label: opt.label, value: opt.value }),
+);
+
+export const FILTER_SALARY_TYPE_OPTIONS: FilterOption[] = salaryTypeOptions.map(
+  (opt) => ({ label: opt.label, value: opt.value }),
+);
+
+export const FILTER_EMPLOYMENT_OFFERING_OPTIONS: FilterOption[] =
+  employmentOfferingOptions.map((opt) => ({
+    label: opt.label,
+    value: opt.value,
+  }));
+
+/**
+ * Normalize legacy snake_case or historical level tokens (e.g. from URL bookmarks)
+ * into canonical Experience Level values used by the UI and API.
+ */
+export const normalizeFilterLevelToken = (token: string): string => {
+  const trimmed = String(token || "").trim();
+  const lower = trimmed.toLowerCase();
+  const snakeLegacyMap: Record<string, string> = {
+    entry_level: "Entry-Level (Bachelor's Degree)",
+    "entry-level": "Entry-Level (Bachelor's Degree)",
+    mid_level: "Mid-Level (Master's Degree)",
+    "mid-level": "Mid-Level (Master's Degree)",
+    senior_level: "Senior-Level (Doctorate)",
+    "senior-level": "Senior-Level (Doctorate)",
+    lead_manager: "Lab Director / Manager",
+    "lead / manager": "Lab Director / Manager",
+    director: "Lab Director / Manager",
+    executive_level: "Executive (ie Dean)",
+    "executive-level": "Executive (ie Dean)",
+    executive: "Executive (ie Dean)",
+  };
+  return snakeLegacyMap[lower] || normalizeLevelOptionValue(trimmed);
+};
+
+/**
+ * Build a clean page heading for single or multi-selected employment types.
+ */
+export const getEmploymentTypeHeading = (
+  employmentTypeParam: string | undefined,
+  defaultHeading: string,
+  suffix: string = "Jobs",
+): string => {
+  const tokens = String(employmentTypeParam || "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => t !== "" && t.toLowerCase() !== "all");
+
+  if (tokens.length === 0) return defaultHeading;
+  if (tokens.length > 1) return `Filtered ${suffix}`;
+
+  const matched = FILTER_JOB_TYPE_OPTIONS.find(
+    (opt) => opt.value.toLowerCase() === tokens[0].toLowerCase(),
+  );
+  if (!matched) return `Filtered ${suffix}`;
+  if (matched.value === "internship") {
+    return suffix === "Jobs" ? "Internships" : `Internship ${suffix}`;
+  }
+  return `${matched.label} ${suffix}`;
+};
 
 export const INITIAL_JOB_DATA: JobItem[] = [
   {

@@ -45,9 +45,15 @@ import {
   categoryOptions,
   employmentOfferingOptions,
   employmentTypeOptions,
+  isCategoryGroup,
+  isNonMonetarySalaryType,
+  isOptionalSalaryRangeType,
   levelOptions,
   locationTypeOptions,
   networkOptions,
+  normalizeLevelOptionValue,
+  normalizeSalaryTypeOptionValue,
+  salaryTypeOptions,
 } from "@/public/demoData/RealData";
 
 interface AdminEditJobModalProps {
@@ -57,10 +63,11 @@ interface AdminEditJobModalProps {
   onSuccess?: () => void;
 }
 
-const CATEGORY_OPTIONS: SelectOption[] = categoryOptions.map((c) => ({
-  label: c.group,
-  value: c.group,
-}));
+const CATEGORY_OPTIONS: SelectOption[] = categoryOptions.map((c) =>
+  isCategoryGroup(c)
+    ? { label: c.group, value: c.group }
+    : { label: c.label, value: c.value },
+);
 
 const NETWORK_OPTIONS: SelectOption[] = networkOptions.map((n) => ({
   label: n.label,
@@ -87,12 +94,10 @@ const LEVEL_OPTIONS: SelectOption[] = levelOptions.map((l) => ({
   value: l.value,
 }));
 
-const SALARY_TYPE_OPTIONS: SelectOption[] = [
-  { label: "Yearly", value: "Yearly" },
-  { label: "Monthly", value: "Monthly" },
-  { label: "Hourly", value: "Hourly" },
-  { label: "Negotiable", value: "Negotiable" },
-];
+const SALARY_TYPE_OPTIONS: SelectOption[] = salaryTypeOptions.map((s) => ({
+  label: s.label,
+  value: s.value,
+}));
 
 const STATUS_OPTIONS: SelectOption[] = [
   { label: "Active (Live)", value: "published" },
@@ -181,7 +186,9 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
   const [employmentType, setEmploymentType] = useState<string>(
     job.employment_type || "full_time"
   );
-  const [level, setLevel] = useState<string>(job.level || "Mid-Level");
+  const [level, setLevel] = useState<string>(
+    normalizeLevelOptionValue(job.level) || "Mid-Level (Master's Degree)"
+  );
   const [experience, setExperience] = useState(job.experience || "");
 
   const [selectedStateId, setSelectedStateId] = useState<string>(
@@ -229,7 +236,9 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
   const [salaryMax, setSalaryMax] = useState<string>(
     job.salary_max != null ? String(job.salary_max) : ""
   );
-  const [salaryType, setSalaryType] = useState<string>(job.salary_type || "Yearly");
+  const [salaryType, setSalaryType] = useState<string>(
+    normalizeSalaryTypeOptionValue(job.salary_type) || "Salary"
+  );
   const [locationUrl, setLocationUrl] = useState(job.location_url || "");
   const [jobDescription, setJobDescription] = useState(job.job_description || "");
   const [tags, setTags] = useState(formatInitialTags(job.tags));
@@ -240,26 +249,38 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
   const subCategoryOptions: SelectOption[] = useMemo(() => {
     if (!category) {
       return categoryOptions.flatMap((c) =>
-        c.options.map((opt) => ({
-          label: `${opt.label} (${c.group})`,
-          value: opt.value,
-        }))
+        isCategoryGroup(c)
+          ? c.options.map((opt) => ({
+              label: `${opt.label} (${c.group})`,
+              value: opt.value,
+            }))
+          : [{ label: c.label, value: c.value }],
       );
     }
-    const group = categoryOptions.find((c) => c.group === category);
-    return (
-      group?.options.map((opt) => ({
+    const group = categoryOptions.find(
+      (c) => isCategoryGroup(c) && c.group === category,
+    );
+    if (group && isCategoryGroup(group)) {
+      return group.options.map((opt) => ({
         label: opt.label,
         value: opt.value,
-      })) || []
-    );
+      }));
+    }
+    if (category === "Other") {
+      return [{ label: "Other", value: "Other" }];
+    }
+    return [];
   }, [category]);
 
   const handleCategoryChange = (val: string | number) => {
     const strVal = String(val);
     setCategory(strVal);
-    const group = categoryOptions.find((g) => g.group === strVal);
-    if (group && !group.options.some((o) => o.value === subCategory)) {
+    const group = categoryOptions.find(
+      (g) => isCategoryGroup(g) && g.group === strVal,
+    );
+    if (group && isCategoryGroup(group) && !group.options.some((o) => o.value === subCategory)) {
+      setSubCategory("");
+    } else if (strVal === "Other") {
       setSubCategory("");
     }
     if (formErrors.category) {
@@ -275,18 +296,22 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
     const strVal = String(val);
     setSubCategory(strVal);
     if (!category) {
-      const parent = categoryOptions.find((g) =>
-        g.options.some((o) => o.value === strVal)
-      );
-      if (parent) {
-        setCategory(parent.group);
-        if (formErrors.category) {
-          setFormErrors((prev) => {
-            const copy = { ...prev };
-            delete copy.category;
-            return copy;
-          });
+      if (strVal === "Other") {
+        setCategory("Other");
+      } else {
+        const parent = categoryOptions.find(
+          (g) => isCategoryGroup(g) && g.options.some((o) => o.value === strVal),
+        );
+        if (parent && isCategoryGroup(parent)) {
+          setCategory(parent.group);
         }
+      }
+      if (formErrors.category) {
+        setFormErrors((prev) => {
+          const copy = { ...prev };
+          delete copy.category;
+          return copy;
+        });
       }
     }
   };
@@ -387,7 +412,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
         errors.employment_type = "Employment type is required.";
       }
     }
-    if (salaryType !== "Negotiable") {
+    if (!isNonMonetarySalaryType(salaryType)) {
       if (salaryMin && (isNaN(Number(salaryMin)) || Number(salaryMin) < 0)) {
         errors.salary_min = "Min salary must be a valid positive number.";
       }
@@ -568,8 +593,8 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
         email: email.trim() || undefined,
         phone_number: phoneNumber.trim() || undefined,
         website: website.trim() || undefined,
-        salary_min: (salaryType === "Negotiable" || !salaryMin) ? undefined : Number(salaryMin),
-        salary_max: (salaryType === "Negotiable" || !salaryMax) ? undefined : Number(salaryMax),
+        salary_min: (isNonMonetarySalaryType(salaryType) || !salaryMin) ? undefined : Number(salaryMin),
+        salary_max: (isNonMonetarySalaryType(salaryType) || !salaryMax) ? undefined : Number(salaryMax),
         salary_type: salaryType || undefined,
         location_url: locationUrl.trim() || undefined,
         job_description: jobDescription.trim() || undefined,
@@ -837,7 +862,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
           </div>
 
           <CustomSelect
-            label="Employment Offerings"
+            label="Employment Offering"
             required
             placeholder="Select Employment Offering"
             options={EMPLOYMENT_OFFERING_OPTIONS}
@@ -884,7 +909,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
 
           <CustomInput
             label="Experience Required"
-            placeholder="e.g. 1 year, 3-5 years"
+            placeholder="e.g., 1-Year Required, 5-Years Preferred"
             value={experience}
             onChange={(e) => setExperience(e.target.value)}
           />
@@ -896,7 +921,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
             </h5>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className={!(salaryType && salaryType !== "Negotiable") ? "sm:col-span-3" : ""}>
+              <div className={!(salaryType && !isNonMonetarySalaryType(salaryType)) ? "sm:col-span-3" : ""}>
                 <CustomSelect
                   label="Salary Frequency / Type"
                   placeholder="Select salary type"
@@ -905,7 +930,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
                   onChange={(val) => {
                     const newType = String(val);
                     setSalaryType(newType);
-                    if (newType === "Negotiable" || !newType) {
+                    if (isNonMonetarySalaryType(newType) || !newType) {
                       setSalaryMin("");
                       setSalaryMax("");
                     }
@@ -913,12 +938,12 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
                 />
               </div>
 
-              {salaryType && salaryType !== "Negotiable" && (
+              {salaryType && !isNonMonetarySalaryType(salaryType) && (
                 <>
                   <CustomInput
-                    label="Salary Range Min ($)"
+                    label={isOptionalSalaryRangeType(salaryType) ? "Salary Range Min ($) (Optional)" : "Salary Range Min ($)"}
                     type="number"
-                    placeholder="e.g. 50000"
+                    placeholder="e.g., 50000"
                     value={salaryMin}
                     onChange={(e) => {
                       setSalaryMin(e.target.value);
@@ -935,9 +960,9 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
                   />
 
                   <CustomInput
-                    label="Salary Range Max ($)"
+                    label={isOptionalSalaryRangeType(salaryType) ? "Salary Range Max ($) (Optional)" : "Salary Range Max ($)"}
                     type="number"
-                    placeholder="e.g. 90000"
+                    placeholder="e.g., 150000"
                     value={salaryMax}
                     onChange={(e) => {
                       setSalaryMax(e.target.value);
@@ -1029,10 +1054,10 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <CustomInput
-              label="Contact Email"
+              label="Contact Email Address"
               type="email"
               required
-              placeholder="person@email.com"
+              placeholder="e.g., person@email.com"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -1048,15 +1073,15 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
             />
 
             <CustomInput
-              label="Contact Phone"
-              placeholder="Enter contact phone number"
+              label="Contact Phone Number"
+              placeholder="e.g., 555-978-1212"
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
             />
 
             <CustomInput
-              label="Company Website / Career URL"
-              placeholder="https://example.com"
+              label="Organization Website"
+              placeholder="e.g., https://companywebsite.com"
               value={website}
               onChange={(e) => {
                 setWebsite(e.target.value);
@@ -1090,7 +1115,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
             <div className={formErrors.job_description ? "[&_.jodit-container]:border-red-500! rounded-lg" : ""}>
               <JoditEditor
                 value={jobDescription}
-                placeholder="Describe the role, responsibilities, requirements, qualifications, and benefits..."
+                placeholder="Your position description here."
                 onChange={(content) => {
                   setJobDescription(content);
                   if (formErrors.job_description) {
@@ -1110,7 +1135,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
               <p className="text-xs text-red-500">{formErrors.job_description}</p>
             )}
             <p className="text-[11px] text-gray-400">
-              Minimum 20 characters required. Use headers and bullet points for readability.
+              Minimum 20 characters required. Use any format you wish for your posting.
             </p>
           </div>
 

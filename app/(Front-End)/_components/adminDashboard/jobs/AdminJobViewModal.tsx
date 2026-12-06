@@ -23,6 +23,10 @@ import {
 import CustomButton from "@/components/reusable/dashboard/CustomButton";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import { getEffectiveJobStatus } from "@/lib/jobStatusHelper";
+import {
+  getEmptySalaryFallbackLabel,
+  isNonMonetarySalaryType,
+} from "@/public/demoData/RealData";
 import CommonStatusDropdown, {
   type StatusOption,
 } from "@/components/reusable/CommonStatusDropdown";
@@ -377,8 +381,8 @@ export default function AdminJobViewModal({
             <div>
               <p className="text-[11px] font-medium text-gray-400 uppercase">Salary Range</p>
               <p className="text-xs font-semibold text-gray-800">
-                {activeJob.salary_type?.toLowerCase() === "negotiable" || (!activeJob.salary_min && !activeJob.salary_max) ? (
-                  "Negotiable"
+                {isNonMonetarySalaryType(activeJob.salary_type) || (!activeJob.salary_min && !activeJob.salary_max) ? (
+                  getEmptySalaryFallbackLabel(activeJob.salary_type)
                 ) : (
                   <>
                     ${Number(activeJob.salary_min || 0).toLocaleString()} - ${Number(activeJob.salary_max || 0).toLocaleString()}

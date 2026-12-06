@@ -15,7 +15,7 @@ const LABEL_MAP: Record<string, string> = {
   "industry-message": "Messages",
   jobs: "Jobs",
   "job-listing": "Job Listing",
-  "post-job-position": "Post a Job Position",
+  "post-job-position": "Post a New Job Position",
   about: "About Us",
   "about-us": "About Us",
   "contact-us": "Contact Us",

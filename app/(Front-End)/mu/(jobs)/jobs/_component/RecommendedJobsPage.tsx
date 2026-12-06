@@ -17,6 +17,7 @@ import { JobCard } from "./JobCard";
 import { JobCardSkeleton } from "./JobCardSkeleton";
 import JobPreferenceModal from "./JobPreferenceModal";
 import { JobSearchBar } from "./JobSearchBar";
+import { getEmploymentTypeHeading } from "./jobdata";
 
 export default function RecommendedJobsPage() {
   const limit = 10;
@@ -142,18 +143,11 @@ export default function RecommendedJobsPage() {
     }
   }
 
-  const jobsType =
-    activeFilter === "all"
-      ? "Recommended Jobs"
-      : activeFilter === "full_time"
-        ? "Full-Time Recommendations"
-        : activeFilter === "part_time"
-          ? "Part-Time Recommendations"
-          : activeFilter === "short_term"
-            ? "Short-Term Recommendations"
-            : activeFilter === "internship"
-              ? "Internship Recommendations"
-              : "Contract Recommendations";
+  const jobsType = getEmploymentTypeHeading(
+    activeFilter,
+    "Recommended Jobs",
+    "Recommendations",
+  );
 
   return (
     <main className="w-full">

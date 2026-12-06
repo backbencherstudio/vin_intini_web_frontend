@@ -44,7 +44,7 @@ export default function RecruiterPage() {
             className="h-10 flex items-center gap-2 bg-primaryColor hover:bg-primaryColor/90 text-white px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer shadow-xs active:scale-98"
           >
             <PlusIcon className="w-4 h-4" />
-            <span>Post a job position</span>
+            <span>Post a New Job Position</span>
           </Link>
         </div>
       </div>

@@ -1,5 +1,9 @@
 import { useSaveUserJobMutation } from "@/feature/slice/jobs/userJobSlice";
 import { formatNumberIntoK } from "@/lib/utils";
+import {
+  getEmptySalaryFallbackLabel,
+  isNonMonetarySalaryType,
+} from "@/public/demoData/RealData";
 import { formatDistanceToNow } from "date-fns";
 import { Bookmark } from "lucide-react";
 import Link from "next/link";
@@ -91,11 +95,11 @@ export default function EmploymentCard({ data }: PropType) {
             {data?.work_mode?.replace(/_/g, " ") || "Hybrid"}
           </p>
           <p className="px-2 py-1 rounded-lg bg-sectionColor text-grayColor1 text-xs  font-semibold">
-            {data?.salary_type?.toLowerCase() === "negotiable"
-              ? "Negotiable"
+            {isNonMonetarySalaryType(data?.salary_type)
+              ? getEmptySalaryFallbackLabel(data?.salary_type)
               : data?.salary_min && data?.salary_max
                 ? `$${formatNumberIntoK({ value: data.salary_min })} - $${formatNumberIntoK({ value: data.salary_max })}`
-                : "Negotiable"}
+                : getEmptySalaryFallbackLabel(data?.salary_type)}
           </p>
         </div>
 

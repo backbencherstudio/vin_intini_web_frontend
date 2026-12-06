@@ -6,6 +6,7 @@ import { useUrlQueryParams } from "@/hooks/useUrlQueryParams";
 import { JobCard } from "./JobCard";
 import { JobCardSkeleton } from "./JobCardSkeleton";
 import { JobSearchBar } from "./JobSearchBar";
+import { getEmploymentTypeHeading } from "./jobdata";
 
 export default function JobsPage() {
   const limit = 10;
@@ -26,18 +27,9 @@ export default function JobsPage() {
     limit: queryLimit,
   });
 
-  const jobsType =
-    activeFilter === "all"
-      ? "All Jobs"
-      : activeFilter === "full_time"
-        ? "Full-Time Jobs"
-        : activeFilter === "part_time"
-          ? "Part-Time Jobs"
-          : activeFilter === "short_term"
-            ? "Short-Term Jobs"
-            : activeFilter === "internship"
-              ? "Internships"
-              : "Contract Jobs";
+  const jobsType = getEmploymentTypeHeading(activeFilter, "All Jobs", "Jobs");
+
+  const isFilteredList = jobsType !== "All Jobs";
 
   return (
     <main className="w-full">
@@ -50,8 +42,8 @@ export default function JobsPage() {
           </h1>
           <p className="text-sm text-descriptionColor mt-1">
             {jobsResponse?.state?.name
-              ? `Explore open ${activeFilter === "all" ? "positions" : jobsType.toLowerCase()} in ${jobsResponse.state.name} across the Mind Unite network.`
-              : activeFilter === "all"
+              ? `Explore open ${!isFilteredList ? "positions" : jobsType.toLowerCase()} in ${jobsResponse.state.name} across the Mind Unite network.`
+              : !isFilteredList
                 ? "Explore open positions and career opportunities across the Mind Unite network."
                 : `Browse available ${jobsType.toLowerCase()} across the Mind Unite network.`}
           </p>

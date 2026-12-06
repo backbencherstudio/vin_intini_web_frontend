@@ -2,6 +2,10 @@
 
 import { formatNumberIntoK } from "@/lib/utils";
 import { sanitizeJobHtml } from "@/lib/jobSecurityHelpers";
+import {
+  getEmptySalaryFallbackLabel,
+  isNonMonetarySalaryType,
+} from "@/public/demoData/RealData";
 import { MessageSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -41,17 +45,19 @@ function CustomJobApplyDetails({ job }: CustomJobApplyDetailsProps) {
     "Full-Time",
   );
   const workModeLabel = formatJobEnumLabel(job?.work_mode, "On-Site");
-  const isNegotiable =
-    job?.salary_type?.toLowerCase() === "negotiable" ||
+  const isNonMonetary =
+    isNonMonetarySalaryType(job?.salary_type) ||
     (!job?.salary_min && !job?.salary_max);
 
-  const salaryText = isNegotiable
-    ? "Negotiable"
+  const salaryFallbackLabel = getEmptySalaryFallbackLabel(job?.salary_type);
+
+  const salaryText = isNonMonetary
+    ? salaryFallbackLabel
     : job?.salary_min && job?.salary_max
       ? `$${formatNumberIntoK({ value: job.salary_min })} - $${formatNumberIntoK({ value: job.salary_max })}`
       : job?.salary_min
         ? `$${formatNumberIntoK({ value: job.salary_min })}`
-        : "Negotiable";
+        : salaryFallbackLabel;
 
   return (
     <div className="space-y-4">

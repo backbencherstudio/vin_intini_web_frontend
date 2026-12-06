@@ -17,6 +17,7 @@ import {
   levelOptions,
   locationTypeOptions,
   networkOptions,
+  normalizeLevelOptionValue,
 } from "@/public/demoData/RealData";
 import { Loader2, Trash2, X } from "lucide-react";
 import React, { useEffect, useMemo } from "react";
@@ -125,7 +126,7 @@ export default function JobPreferenceModal({
         category: p.category || "",
         work_mode: p.work_mode || "",
         employment_type: p.employment_type || "",
-        level: p.level || "",
+        level: normalizeLevelOptionValue(p.level),
         salary_min: p.salary_min ? String(Number(p.salary_min)) : "",
         salary_max: p.salary_max ? String(Number(p.salary_max)) : "",
         state_id: p.state_id ? String(p.state_id) : "",
@@ -367,7 +368,7 @@ export default function JobPreferenceModal({
                         id="level"
                         value={field.value || undefined}
                         onChange={field.onChange}
-                        placeholder="e.g., Mid-Level"
+                        placeholder="Select level"
                         options={levelOptions}
                         className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
                       />

@@ -8,6 +8,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatNumberIntoK, cn } from "@/lib/utils";
+import {
+  getEmptySalaryFallbackLabel,
+  isNonMonetarySalaryType,
+} from "@/public/demoData/RealData";
 import { useGetJobDetailsQuery } from "@/feature/slice/jobs/jobSlice";
 import { useSaveUserJobMutation } from "@/feature/slice/jobs/userJobSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
@@ -80,17 +84,19 @@ function JobDetailsHeader() {
   if (!job) return null;
 
   const location = [job.city?.name, job.state?.name].filter(Boolean).join(", ");
-  const isNegotiable =
-    job.salary_type?.toLowerCase() === "negotiable" ||
+  const isNonMonetary =
+    isNonMonetarySalaryType(job.salary_type) ||
     (!job.salary_min && !job.salary_max);
 
-  const salary = isNegotiable
-    ? "Negotiable"
+  const salaryFallbackLabel = getEmptySalaryFallbackLabel(job.salary_type);
+
+  const salary = isNonMonetary
+    ? salaryFallbackLabel
     : job.salary_min && job.salary_max
       ? `$${formatNumberIntoK({ value: job.salary_min })} - $${formatNumberIntoK({ value: job.salary_max })}`
       : job.salary_min
         ? `$${formatNumberIntoK({ value: job.salary_min })}`
-        : "Negotiable";
+        : salaryFallbackLabel;
 
   const normStatus = job.status?.toLowerCase();
   const companyName = job?.industry?.name || job?.industry_name;
@@ -533,8 +539,8 @@ function JobDetailsHeader() {
           <span className="flex items-center gap-1.5 font-medium text-headerColor">
             <Banknote className="h-3.5 w-3.5 text-grayColor1" />
             <span>
-              {isNegotiable
-                ? "Negotiable"
+              {isNonMonetary
+                ? salaryFallbackLabel
                 : `${salary}${job?.salary_type ? `/${job.salary_type}` : ""}`}
             </span>
           </span>

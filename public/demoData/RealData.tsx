@@ -389,7 +389,20 @@ export const networkOptions = [
   { value: "neuroscience", label: "Neuroscience" },
 ];
 
-export const categoryOptions = [
+export type FlatSelectOption = { value: string; label: string };
+export type GroupedCategoryOption = {
+  group: string;
+  options: FlatSelectOption[];
+};
+export type CategoryOptionItem = FlatSelectOption | GroupedCategoryOption;
+
+export const isCategoryGroup = (
+  item: CategoryOptionItem,
+): item is GroupedCategoryOption =>
+  "group" in item && Array.isArray((item as GroupedCategoryOption).options);
+
+export const categoryOptions: CategoryOptionItem[] = [
+  { value: "Other", label: "Other" },
   {
     group: "Research / Lab",
     options: [
@@ -442,6 +455,10 @@ export const categoryOptions = [
   },
 ];
 
+export const flatCategoryOptions: FlatSelectOption[] = categoryOptions.flatMap(
+  (item) => (isCategoryGroup(item) ? item.options : [item]),
+);
+
 export const employmentOfferingOptions = [
   { value: "state_institutions", label: "State Institutions" },
   { value: "academic_institutions", label: "Academic Institutions" },
@@ -451,11 +468,83 @@ export const employmentOfferingOptions = [
   { value: "publications_industry", label: "Publications Industry" },
 ];
 
-export const levelOptions = [
-  { value: "Entry-Level", label: "Entry-Level" },
-  { value: "Mid-Level", label: "Mid-Level" },
-  { value: "Senior-Level", label: "Senior-Level" },
-  { value: "Lead / Manager", label: "Lead / Manager" },
-  { value: "Director", label: "Director" },
-  { value: "Executive", label: "Executive" },
+export const levelOptions: FlatSelectOption[] = [
+  {
+    value: "Entry-Level (Bachelor's Degree)",
+    label: "Entry-Level (Bachelor's Degree)",
+  },
+  {
+    value: "Mid-Level (Master's Degree)",
+    label: "Mid-Level (Master's Degree)",
+  },
+  {
+    value: "Senior-Level (Doctorate)",
+    label: "Senior-Level (Doctorate)",
+  },
+  {
+    value: "Lab Director / Manager",
+    label: "Lab Director / Manager",
+  },
+  {
+    value: "Academic Department Lead",
+    label: "Academic Department Lead",
+  },
+  {
+    value: "Executive (ie Dean)",
+    label: "Executive (ie Dean)",
+  },
 ];
+
+const LEGACY_LEVEL_MAP: Record<string, string> = {
+  "entry-level": "Entry-Level (Bachelor's Degree)",
+  "mid-level": "Mid-Level (Master's Degree)",
+  "senior-level": "Senior-Level (Doctorate)",
+  "lead / manager": "Lab Director / Manager",
+  director: "Lab Director / Manager",
+  executive: "Executive (ie Dean)",
+};
+
+export const normalizeLevelOptionValue = (val?: string | null): string => {
+  if (!val) return "";
+  const trimmed = String(val).trim();
+  const exact = levelOptions.find(
+    (opt) => opt.value.toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (exact) return exact.value;
+  return LEGACY_LEVEL_MAP[trimmed.toLowerCase()] || trimmed;
+};
+
+export const salaryTypeOptions: FlatSelectOption[] = [
+  { value: "Salary", label: "Salary" },
+  { value: "Hourly", label: "Hourly" },
+  { value: "Volunteer", label: "Volunteer" },
+  { value: "Other", label: "Other" },
+];
+
+export const isNonMonetarySalaryType = (salaryType?: string | null): boolean => {
+  const norm = String(salaryType || "").trim().toLowerCase();
+  return norm === "volunteer" || norm === "negotiable";
+};
+
+export const isOptionalSalaryRangeType = (salaryType?: string | null): boolean => {
+  const norm = String(salaryType || "").trim().toLowerCase();
+  return norm === "volunteer" || norm === "negotiable" || norm === "other";
+};
+
+export const normalizeSalaryTypeOptionValue = (val?: string | null): string => {
+  if (!val) return "";
+  const norm = String(val).trim().toLowerCase();
+  if (norm === "yearly" || norm === "monthly" || norm === "salary") return "Salary";
+  if (norm === "hourly") return "Hourly";
+  if (norm === "volunteer") return "Volunteer";
+  if (norm === "other") return "Other";
+  if (norm === "negotiable") return "Other";
+  return String(val).trim();
+};
+
+export const getEmptySalaryFallbackLabel = (salaryType?: string | null): string => {
+  const norm = String(salaryType || "").trim().toLowerCase();
+  if (norm === "volunteer") return "Volunteer";
+  if (norm === "other") return "Other";
+  return "Negotiable";
+};
