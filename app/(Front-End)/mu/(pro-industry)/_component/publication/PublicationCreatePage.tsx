@@ -1,6 +1,5 @@
 "use client";
 
-import CreatableSelectField from "@/components/reusable/InputFiled/CreatableSelectField";
 import JoditEditor from "@/components/reusable/InputFiled/JoditEditor";
 import ReusableInput from "@/components/reusable/InputFiled/ReusableInput";
 import SelecteInputField from "@/components/reusable/InputFiled/SelecteInputField";
@@ -12,7 +11,7 @@ import {
   usePublicationUpdateMutation,
 } from "@/feature/slice/jobs/publicationSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
-import { CloudUpload, FileText, Loader, X } from "lucide-react";
+import { CloudUpload, FileText, Loader, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -49,11 +48,28 @@ const defaultValues: PublicationFormData = {
   network_type: "psychology",
   title: "",
   abstract: "",
-  authors: [],
+  authors: [""],
   website_url: "",
   status: "active",
   information_confirmed: false,
 };
+
+const getOrdinalLabel = (num: number): string => {
+  const mod100 = num % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${num}th`;
+  switch (num % 10) {
+    case 1:
+      return `${num}st`;
+    case 2:
+      return `${num}nd`;
+    case 3:
+      return `${num}rd`;
+    default:
+      return `${num}th`;
+  }
+};
+
+const AUTHOR_PLACEHOLDER = "e.g., Dr. Vincent P. Intini";
 
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
@@ -145,12 +161,18 @@ export default function PublicationCreatePage({
           publication.network_type?.trim().toLowerCase(),
       )?.value || publication.network_type || "";
 
+    const existingAuthors = Array.isArray(publication.authors)
+      ? publication.authors
+          .map((author: unknown) => String(author ?? "").trim())
+          .filter(Boolean)
+      : [];
+
     reset({
       publication_type,
       network_type,
       title: publication.title || "",
       abstract: publication.abstract || publication.short_abstract || "",
-      authors: Array.isArray(publication.authors) ? publication.authors : [],
+      authors: existingAuthors.length > 0 ? existingAuthors : [""],
       website_url: publication.website_url || "",
       status: publication.status || "active",
       information_confirmed: Boolean(publication.information_confirmed),
@@ -246,15 +268,20 @@ export default function PublicationCreatePage({
       return;
     }
 
+    const cleanedAuthors = (data.authors || [])
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
+    if (cleanedAuthors.length === 0) {
+      toast.error("1st Author is required.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("network_type", data.network_type);
     formData.append("publication_type", data.publication_type);
     formData.append("title", data.title.trim());
     formData.append("abstract", data.abstract.trim());
-    formData.append(
-      "authors",
-      JSON.stringify(data.authors.map((a) => a.trim())),
-    );
+    formData.append("authors", JSON.stringify(cleanedAuthors));
     formData.append("website_url", data.website_url.trim());
     formData.append("status", data.status);
     formData.append(
@@ -309,20 +336,21 @@ export default function PublicationCreatePage({
   }
 
   return (
-    <div className="w-full  pb-4 px-2 sm:px-0">
-      {/* Top Header */}
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-headerColor md:text-2xl">
-          {id ? "Edit Publication" : "Create Publication"}
-        </h1>
-        <p className="mt-1 text-sm text-descriptionColor">
-          Complete the information below to publish a professional publication.
-        </p>
-        <div className="mt-4 border-b border-borderColor/60" />
-      </div>
+    <div className="w-full pb-4">
+      <div className="rounded-2xl border border-borderColor bg-white p-5 sm:p-6 md:p-8 shadow-xs">
+        {/* Top Header */}
+        <div className="mb-6">
+          <h1 className="text-xl font-bold text-headerColor md:text-2xl">
+            {id ? "Edit Publication" : "Create Publication"}
+          </h1>
+          <p className="mt-1 text-sm text-descriptionColor">
+            Complete the information below to publish a professional publication.
+          </p>
+          <div className="mt-4 border-b border-borderColor/60" />
+        </div>
 
-      {/* Main Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* Main Form */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Row 1: Publication Category & Network Type */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
           <div className="space-y-1.5">
@@ -432,42 +460,87 @@ export default function PublicationCreatePage({
           )}
         </div>
 
-        {/* Row 4: Authors (Creatable Multi Select) */}
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="authors"
-            className="text-sm text-descriptionColor font-medium"
-          >
-            Authors <span className="text-redColor">*</span>
-          </Label>
+        {/* Row 4: Numbered Authors with Add Author */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-sm text-descriptionColor font-medium">
+              Authors <span className="text-redColor">*</span>
+            </Label>
+            <span className="text-xs text-descriptionColor/70">
+              Listed in publication order (1st, 2nd, 3rd...)
+            </span>
+          </div>
           <Controller
             control={control}
             name="authors"
             rules={{
-              required: "At least one author is required",
-              validate: (val) =>
-                (Array.isArray(val) && val.length > 0) ||
-                "At least one author is required",
+              validate: (val) => {
+                const first = Array.isArray(val) ? (val[0] || "").trim() : "";
+                if (!first) return "1st Author is required";
+                return true;
+              },
             }}
-            render={({ field }) => (
-              <CreatableSelectField
-                placeholder="Type author name and press Enter..."
-                values={field.value || []}
-                onChangeValues={field.onChange}
-                options={(field.value || []).map((name: string) => ({
-                  value: name,
-                  label: name,
-                }))}
-                isMulti
-                allowCustomInput
-                className="w-full text-sm"
-              />
-            )}
+            render={({ field }) => {
+              const authorList =
+                Array.isArray(field.value) && field.value.length > 0
+                  ? field.value
+                  : [""];
+
+              return (
+                <div className="space-y-2.5">
+                  {authorList.map((authorValue, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <div className="flex flex-1 h-12 md:h-13 items-center rounded-lg border border-borderColor bg-white overflow-hidden transition focus-within:border-primaryColor">
+                        <span className="flex h-full w-24 sm:w-28 shrink-0 items-center justify-center border-r border-borderColor bg-gray-50 px-2.5 text-xs font-semibold text-headerColor select-none">
+                          {getOrdinalLabel(idx + 1)} Author
+                          {idx === 0 && (
+                            <span className="text-redColor ml-0.5">*</span>
+                          )}
+                        </span>
+                        <input
+                          type="text"
+                          value={authorValue}
+                          onChange={(e) => {
+                            const next = [...authorList];
+                            next[idx] = e.target.value;
+                            field.onChange(next);
+                          }}
+                          onBlur={field.onBlur}
+                          placeholder={AUTHOR_PLACEHOLDER}
+                          className="h-full w-full bg-transparent px-3.5 text-sm text-headerColor outline-none placeholder:text-gray-400"
+                        />
+                      </div>
+                      {authorList.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = authorList.filter(
+                              (_, i) => i !== idx,
+                            );
+                            field.onChange(next.length > 0 ? next : [""]);
+                          }}
+                          aria-label={`Remove ${getOrdinalLabel(idx + 1)} author`}
+                          title="Remove author"
+                          className="inline-flex h-12 md:h-13 w-12 shrink-0 items-center justify-center rounded-lg border border-borderColor bg-white text-descriptionColor hover:border-red-300 hover:bg-red-50 hover:text-red-500 transition cursor-pointer"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => field.onChange([...authorList, ""])}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-primaryColor/40 bg-primaryColor/10 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primaryColor hover:bg-primaryColor/15 transition cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Author
+                  </button>
+                </div>
+              );
+            }}
           />
-          <p className="text-xs text-descriptionColor/70">
-            Type author name and press Enter or select &ldquo;Create&rdquo; to
-            add. Multiple authors are supported.
-          </p>
           {errors.authors && (
             <p className="text-red-500 text-xs">{errors.authors.message}</p>
           )}
@@ -657,6 +730,7 @@ export default function PublicationCreatePage({
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }
