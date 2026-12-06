@@ -40,11 +40,25 @@ const statusOptions: Option[] = [
   { value: "completed", label: "Expired" },
 ];
 
+const typeOptions: Option[] = [
+  { value: "all", label: "All Types" },
+  { value: "product", label: "Product" },
+  { value: "publication", label: "Publication" },
+];
+
+const networkOptions: Option[] = [
+  { value: "all", label: "All Networks" },
+  { value: "psychology", label: "Psychology" },
+  { value: "neuroscience", label: "Neuroscience" },
+];
+
 function AddCampaignContent() {
   const searchParams = useSearchParams();
   const searchQuery = searchParams?.get("search") || "";
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [networkFilter, setNetworkFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
 
@@ -56,16 +70,18 @@ function AddCampaignContent() {
     profileResponse?.user?.name ||
     "Vin";
 
-  // Reset page when search or status filter changes
+  // Reset page when search or filter changes
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, typeFilter, networkFilter, statusFilter]);
 
   // Query campaigns
   const queryParams = {
     page,
     per_page: pageSize,
     ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
+    ...(typeFilter !== "all" ? { ad_type: typeFilter } : {}),
+    ...(networkFilter !== "all" ? { network_type: networkFilter } : {}),
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
   };
 
@@ -176,7 +192,7 @@ function AddCampaignContent() {
       label: "Item",
       accessor: "product_name",
       position: "justify-start",
-      width: "210px",
+      width: "260px",
       formatter: (_: any, item: BoostCampaignItem) => {
         const isItemActive =
           item.is_active ||
@@ -187,24 +203,31 @@ function AddCampaignContent() {
           item.boostable_type?.includes("Publication");
         const displayName =
           item.boostable?.product_name ||
-          (item.boostable as any)?.title ||
+          item.boostable?.title ||
           "Item";
         const imageUrl = item.boostable?.image_url;
+        const rawNetwork = (
+          item.boostable?.network_type ||
+          item.network_type ||
+          ""
+        ).toLowerCase();
+        const isNeuro = rawNetwork === "neuroscience";
+        const isPsych = rawNetwork === "psychology";
 
         return (
-          <div className="flex items-center gap-3 py-3.5 px-2 ">
+          <div className="flex items-center gap-3 py-3.5 px-2 max-w-[260px]">
             {/* Image / Icon */}
-            <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-borderColor bg-slate-100 shrink-0 flex items-center justify-center">
+            <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-borderColor bg-slate-100 shrink-0 flex items-center justify-center">
               {imageUrl && !imageUrl.toLowerCase().endsWith(".pdf") ? (
                 <Image
                   src={imageUrl}
                   alt={displayName}
-                  width={56}
-                  height={56}
+                  width={48}
+                  height={48}
                   className="w-full h-full object-cover"
                 />
               ) : isPublication ? (
-                <FileText className="w-6 h-6 text-primaryColor" />
+                <FileText className="w-5 h-5 text-primaryColor" />
               ) : (
                 <span className="text-sm font-bold text-primaryColor">
                   {displayName.charAt(0)}
@@ -213,24 +236,41 @@ function AddCampaignContent() {
             </div>
 
             {/* Info */}
-            <div className=" text-start">
+            <div className="text-start min-w-0 flex-1">
               <h4
-                className="text-sm font-bold text-headerColor line-clamp-1"
+                className="text-sm font-semibold text-headerColor truncate max-w-[175px]"
                 title={displayName}
               >
                 {displayName}
               </h4>
 
-              {/* Publication / Product Type indicator */}
-              <div className="flex items-center gap-1.5 mt-0.5">
-                {isPublication && (
-                  <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
-                    Publication
+              {/* Type / Network / Active Boost indicators */}
+              <div className="flex flex-wrap items-center gap-1 mt-1">
+                <span
+                  className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded border ${
+                    isPublication
+                      ? "text-sky-700 bg-sky-50 border-sky-200/80"
+                      : "text-teal-700 bg-teal-50 border-teal-200/80"
+                  }`}
+                >
+                  {isPublication ? "Publication" : "Product"}
+                </span>
+
+                {(isNeuro || isPsych) && (
+                  <span
+                    className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded border capitalize ${
+                      isNeuro
+                        ? "text-violet-700 bg-violet-50 border-violet-200/80"
+                        : "text-rose-700 bg-rose-50 border-rose-200/80"
+                    }`}
+                  >
+                    {rawNetwork}
                   </span>
                 )}
+
                 {isItemActive && (
-                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F5F3FF] border border-[#DDD6FE] text-LiteBlueColor">
-                    <Zap className="w-3 h-3 fill-LiteBlueColor" />
+                  <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F5F3FF] border border-[#DDD6FE] text-LiteBlueColor">
+                    <Zap className="w-2.5 h-2.5 fill-LiteBlueColor" />
                     <span>{item.boost_remaining_text}</span>
                   </div>
                 )}
@@ -460,27 +500,49 @@ function AddCampaignContent() {
         </div>
       )}
 
-      {/* 3. Section Title & Search + Status Filters */}
+      {/* 3. Section Title & Search + Type/Network/Status Filters */}
       <div className="space-y-4 pt-2">
         <h2 className="text-lg sm:text-xl font-bold text-headerColor">
           Your Advertisement Listings
         </h2>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Left: Search input */}
-          <div className="w-full sm:w-80 md:w-96">
-            <Search placeHolder="Search by product name, ID" />
+          <div className="w-full lg:w-72 xl:w-80">
+            <Search placeHolder="Search product or publication..." />
           </div>
 
-          {/* Right: Status filter */}
-          <div className="w-full sm:w-44">
-            <SelecteInputField
-              value={statusFilter}
-              onChange={(val) => setStatusFilter(val)}
-              options={statusOptions}
-              placeholder="All Status"
-              className="w-full"
-            />
+          {/* Right: Type, Network & Status filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:items-center gap-2.5">
+            <div className="w-full lg:w-36">
+              <SelecteInputField
+                value={typeFilter}
+                onChange={(val) => setTypeFilter(val)}
+                options={typeOptions}
+                placeholder="All Types"
+                className="w-full"
+              />
+            </div>
+
+            <div className="w-full lg:w-40">
+              <SelecteInputField
+                value={networkFilter}
+                onChange={(val) => setNetworkFilter(val)}
+                options={networkOptions}
+                placeholder="All Networks"
+                className="w-full"
+              />
+            </div>
+
+            <div className="w-full lg:w-36">
+              <SelecteInputField
+                value={statusFilter}
+                onChange={(val) => setStatusFilter(val)}
+                options={statusOptions}
+                placeholder="All Status"
+                className="w-full"
+              />
+            </div>
           </div>
         </div>
       </div>

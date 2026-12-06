@@ -196,7 +196,10 @@ export interface BoostCampaignItem {
   boost_package?: BoostPackage | null;
   boostable?: {
     id: number;
+    product_id?: string;
+    publication_id?: string;
     product_name: string;
+    title?: string;
     slug: string;
     image_url: string;
     network_type: string;

@@ -277,14 +277,9 @@ export default function AdvertisementsPage() {
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
         {/* Panel Header Toolbar */}
         <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-base sm:text-lg font-bold text-headerColor">
-              Your Product Listings
-            </h2>
-            <span className="inline-flex items-center justify-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-descriptionColor tabular-nums">
-              {pagination?.total ?? advertisements.length}
-            </span>
-          </div>
+          <h2 className="text-base sm:text-lg font-bold text-headerColor">
+            Your Product Listings
+          </h2>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="w-full sm:w-56">

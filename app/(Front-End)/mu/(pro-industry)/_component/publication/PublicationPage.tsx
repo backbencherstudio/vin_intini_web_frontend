@@ -28,12 +28,19 @@ import {
 } from "@/lib/publicationStatus";
 import PublicationViewModal from "./PublicationViewModal";
 
+const NETWORK_FILTER_OPTIONS = [
+  { value: "all", label: "All Networks" },
+  { value: "psychology", label: "Psychology" },
+  { value: "neuroscience", label: "Neuroscience" },
+];
+
 export default function PublicationPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchQuery = searchParams?.get("search") || "";
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [networkFilter, setNetworkFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [previewPublicationId, setPreviewPublicationId] = useState<
     number | string | null
@@ -44,7 +51,7 @@ export default function PublicationPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, networkFilter, statusFilter]);
 
   // API Queries
   const {
@@ -55,6 +62,7 @@ export default function PublicationPage() {
     page: currentPage,
     per_page: perPage,
     ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
+    ...(networkFilter !== "all" ? { network_type: networkFilter } : {}),
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
   });
 
@@ -119,7 +127,7 @@ export default function PublicationPage() {
       label: "#",
       accessor: "no",
       position: "justify-center",
-      width: "52px",
+      width: "48px",
       formatter: (_: any, __: any, index: number) => (
         <span className="text-xs font-medium text-descriptionColor tabular-nums text-center block">
           {(currentPage - 1) * perPage + index + 1}
@@ -130,7 +138,7 @@ export default function PublicationPage() {
       label: "Publications",
       accessor: "title",
       position: "justify-start",
-      width: "380px",
+      width: "275px",
       formatter: (_: any, row: any) => {
         const isBoosted = Boolean(
           row.is_boosted || (row.boost_days_left && row.boost_days_left > 0)
@@ -138,12 +146,15 @@ export default function PublicationPage() {
         const boostText =
           row.boost_remaining_text ||
           (row.boost_days_left ? `${row.boost_days_left} days left` : "Boosted");
+        const network = String(row.network_type || "psychology").toLowerCase();
+        const isPsychology = network === "psychology";
+        const isNeuroscience = network === "neuroscience";
 
         return (
-          <div className="flex items-center gap-3 py-2.5 px-2 min-w-0">
+          <div className="flex items-start gap-3 py-2.5 px-2 min-w-0 max-w-[275px] sm:max-w-[305px]">
             {/* Visual Icon / Document Thumbnail */}
             <div
-              className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+              className={`w-9 h-9 mt-0.5 rounded-lg border flex items-center justify-center shrink-0 ${
                 isBoosted
                   ? "bg-purple-50 border-purple-200 text-purple-600"
                   : "bg-[#E6F8F6] border-[#b2e7e2]/70 text-primaryColor"
@@ -157,12 +168,12 @@ export default function PublicationPage() {
             </div>
 
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setPreviewPublicationId(row.id)}
                   title={row.title}
-                  className="text-left font-semibold text-sm text-headerColor hover:text-primaryColor transition-colors truncate max-w-[240px] sm:max-w-[300px] cursor-pointer"
+                  className="text-left font-semibold text-sm text-headerColor hover:text-primaryColor transition-colors truncate max-w-[170px] sm:max-w-[215px] cursor-pointer"
                 >
                   {row.title || "Untitled Publication"}
                 </button>
@@ -177,9 +188,43 @@ export default function PublicationPage() {
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </a>
                 )}
+              </div>
+
+              {(row.publication_type || row.publication_focus) && (
+                <div className="flex items-center gap-1.5 text-xs text-descriptionColor min-w-0 max-w-[205px] sm:max-w-[235px]">
+                  {row.publication_type && (
+                    <span className="truncate">
+                      {row.publication_type_label ||
+                        getPublicationCategoryLabel(row.publication_type)}
+                    </span>
+                  )}
+                  {row.publication_type && row.publication_focus && (
+                    <span className="text-gray-300 shrink-0">•</span>
+                  )}
+                  {row.publication_focus && (
+                    <span className="font-medium text-headerColor/75 truncate">
+                      {row.publication_focus}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span
+                  className={`inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize whitespace-nowrap ${
+                    isPsychology
+                      ? "bg-orengeColor/10 text-orengeColor border border-orengeColor/25"
+                      : isNeuroscience
+                        ? "bg-blueColor/10 text-blueColor border border-blueColor/25"
+                        : "bg-primaryColor/10 text-primaryColor border border-primaryColor/25"
+                  }`}
+                >
+                  {row.network_type || "Psychology"}
+                </span>
+
                 {isBoosted ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 whitespace-nowrap shrink-0">
-                    <Zap className="w-3 h-3 fill-purple-600 text-purple-600" />
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 whitespace-nowrap shrink-0">
+                    <Zap className="w-2.5 h-2.5 fill-purple-600 text-purple-600" />
                     <span>
                       {boostText && boostText.toLowerCase() !== "boosted"
                         ? `Boosted • ${boostText}`
@@ -192,50 +237,7 @@ export default function PublicationPage() {
                   </span>
                 ) : null}
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-descriptionColor truncate">
-                {row.publication_type && (
-                  <span className="truncate">
-                    {row.publication_type_label ||
-                      getPublicationCategoryLabel(row.publication_type)}
-                  </span>
-                )}
-                {row.publication_type && row.publication_focus && (
-                  <span className="text-gray-300 shrink-0">•</span>
-                )}
-                {row.publication_focus && (
-                  <span className="font-medium text-headerColor/75 truncate">
-                    {row.publication_focus}
-                  </span>
-                )}
-              </div>
             </div>
-          </div>
-        );
-      },
-    },
-    {
-      label: "Network",
-      accessor: "network_type",
-      position: "justify-start",
-      width: "120px",
-      formatter: (val: string) => {
-        const network = String(val || "psychology").toLowerCase();
-        const isPsychology = network === "psychology";
-        const isNeuroscience = network === "neuroscience";
-
-        return (
-          <div className="px-2">
-            <span
-              className={`inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full capitalize whitespace-nowrap ${
-                isPsychology
-                  ? "bg-orengeColor/10 text-orengeColor border border-orengeColor/25"
-                  : isNeuroscience
-                    ? "bg-blueColor/10 text-blueColor border border-blueColor/25"
-                    : "bg-primaryColor/10 text-primaryColor border border-primaryColor/25"
-              }`}
-            >
-              {val || "Psychology"}
-            </span>
           </div>
         );
       },
@@ -244,7 +246,7 @@ export default function PublicationPage() {
       label: "Publish Date",
       accessor: "created_at",
       position: "justify-start",
-      width: "130px",
+      width: "125px",
       formatter: (val: string) => (
         <div className="flex items-center gap-1.5 px-2 text-xs font-medium text-descriptionColor whitespace-nowrap tabular-nums">
           <Calendar1 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -345,21 +347,25 @@ export default function PublicationPage() {
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
         {/* Panel Header Toolbar */}
         <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-base sm:text-lg font-bold text-headerColor">
-              Your Publication Listings
-            </h2>
-            <span className="inline-flex items-center justify-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-descriptionColor tabular-nums">
-              {pagination?.total ?? publicationsList.length}
-            </span>
-          </div>
+          <h2 className="text-base sm:text-lg font-bold text-headerColor">
+            Your Publication Listings
+          </h2>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div className="w-full sm:w-64">
+            <div className="w-full sm:w-56">
               <Search placeHolder="Search publications..." className="w-full h-9.5" />
             </div>
 
-            <div className="w-full sm:w-44">
+            <div className="w-full sm:w-40">
+              <SelecteInputField
+                value={networkFilter}
+                onChange={(val) => setNetworkFilter(val)}
+                options={NETWORK_FILTER_OPTIONS}
+                className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+              />
+            </div>
+
+            <div className="w-full sm:w-40">
               <SelecteInputField
                 value={statusFilter}
                 onChange={(val) => setStatusFilter(val)}
@@ -374,7 +380,7 @@ export default function PublicationPage() {
         <DynamicTable
           columns={columns}
           data={publicationsList}
-          tableMinWidth="1100px"
+          tableMinWidth="820px"
           header={{
             bg: "#F8FAFC",
             padding: "12px 16px",
