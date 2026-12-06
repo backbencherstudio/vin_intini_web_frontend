@@ -341,7 +341,7 @@ export default function PublicationCreatePage({
         {/* Top Header */}
         <div className="mb-6">
           <h1 className="text-xl font-bold text-headerColor md:text-2xl">
-            {id ? "Edit Publication" : "Create Publication"}
+            {id ? "Edit Publication" : "Post a Publication"}
           </h1>
           <p className="mt-1 text-sm text-descriptionColor">
             Complete the information below to publish a professional publication.

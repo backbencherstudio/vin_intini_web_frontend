@@ -272,7 +272,7 @@ export default function PublicationPage() {
             className="h-10 inline-flex items-center gap-1.5 bg-primaryColor hover:bg-primaryColor/90 text-white px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer shadow-xs active:scale-98"
           >
             <Plus className="w-4 h-4" />
-            <span>Add New Publications</span>
+            <span>Add a New Publication</span>
           </Link>
         </div>
       </div>
@@ -338,7 +338,7 @@ export default function PublicationPage() {
             noDataMessage={
               isMyPublicationsLoading || isMyPublicationsFetching
                 ? "Loading publications..."
-                : "No publications found. Click 'Add New Publications' to create your first article."
+                : "No publications found. Click 'Add a New Publication' to create your first article."
             }
           />
         </div>
