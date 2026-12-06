@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 
 const GRAPH_SERIES: GraphSeriesItem[] = [
   { dataKey: "publications_views", name: "Publication Views", color: "#0CAF60" },
-  { dataKey: "publications_likes", name: "Publication Like", color: "#FFC837" },
+  { dataKey: "publications_likes", name: "Publication Likes", color: "#FFC837" },
 ];
 
 
@@ -89,7 +89,7 @@ export default function AnalyticsPublicationPage() {
     },
     {
       id: "total_publications_like",
-      title: "Total Like",
+      title: "Total Likes",
       total: cards?.total_publications_like?.total ?? 0,
       growthPercentage: cards?.total_publications_like?.growth_percentage,
       badgeText: cards?.total_publications_like?.growth

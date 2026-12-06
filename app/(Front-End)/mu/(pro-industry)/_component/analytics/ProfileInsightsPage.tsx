@@ -13,8 +13,8 @@ import { useEffect, useState } from "react";
 
 const GRAPH_SERIES: GraphSeriesItem[] = [
   { dataKey: "new_followers", name: "Net Followers", color: "#10B981" },
-  { dataKey: "post_engagement", name: "Post Impression", color: "#F59E0B" },
-  { dataKey: "profile_visits", name: "Profile Visit", color: "#EF4444" },
+  { dataKey: "post_engagement", name: "Post Impressions", color: "#F59E0B" },
+  { dataKey: "profile_visits", name: "Profile Visits", color: "#EF4444" },
 ];
 
 
@@ -61,7 +61,7 @@ export default function ProfileInsightsPage() {
     },
     {
       id: "post_engagement",
-      title: "Post Impression",
+      title: "Post Impressions",
       total: cards?.post_engagement?.total ?? 0,
       growthPercentage: cards?.post_engagement?.growth_percentage,
       badgeText: cards?.post_engagement?.growth
@@ -73,7 +73,7 @@ export default function ProfileInsightsPage() {
     },
     {
       id: "profile_visits",
-      title: "Profile Visit",
+      title: "Profile Visits",
       total: cards?.profile_visits?.total ?? 0,
       growthPercentage: cards?.profile_visits?.growth_percentage,
       badgeText: cards?.profile_visits?.growth

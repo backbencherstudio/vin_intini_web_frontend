@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 const GRAPH_SERIES: GraphSeriesItem[] = [
   { dataKey: "impressions", name: "Impressions", color: "#04A1B7" },
   { dataKey: "clicks", name: "Clicks", color: "#07C3BB" },
-  { dataKey: "ctr", name: "CTR", color: "#F59E0B" },
+  { dataKey: "ctr", name: "Click-Through Rate (CTR)", color: "#F59E0B" },
 ];
 
 export default function AnalyticsAdvertisementPage() {
@@ -60,7 +60,7 @@ export default function AnalyticsAdvertisementPage() {
 
   const stateCards = [
     {
-      title: "Total Spend",
+      title: "Total Spent",
       data: cards?.total_spend,
       icon: ApplicantIcon,
     },
@@ -75,7 +75,7 @@ export default function AnalyticsAdvertisementPage() {
       icon: MousePointerClick,
     },
     {
-      title: "Avg CTR",
+      title: "Avg. Click-Through Rate",
       data: cards?.avg_ctr,
       icon: TrendingUp,
     },

@@ -5,7 +5,7 @@ function AnalyticsLayout({ children }: { children: React.ReactNode }) {
   const menuData = [
     {
       id: 1,
-      title: "Job Overview",
+      title: "Jobs Overview",
       href: "/mu/analytics",
     },
     {
