@@ -53,7 +53,7 @@ export const IndustrySidebar = () => {
   return (
     <>
       {/* Desktop View - Shows from lg (1024px) and above */}
-      <div className="hidden h-full min-h-[calc(100vh-170px)] w-full flex-col justify-between lg:flex">
+      <div className="hidden h-full min-h-[calc(100vh-205px)] pb-1 w-full flex-col justify-between lg:flex">
         <div>
           <h3 className="text-lg border-b border-borderColor h-[66px] pb-3 flex items-center font-semibold text-headerColor">
             Industries

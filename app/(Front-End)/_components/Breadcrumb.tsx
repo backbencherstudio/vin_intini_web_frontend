@@ -149,8 +149,11 @@ export function buildBreadcrumbs(
       continue;
     }
 
-    // Skip redundant /mu/home
-    if (seg === "home" && segments[i - 1] === "mu") {
+    // Skip redundant /mu/home or route-prefix /mu/premium
+    if (
+      (seg === "home" || seg === "premium") &&
+      segments[i - 1] === "mu"
+    ) {
       continue;
     }
 

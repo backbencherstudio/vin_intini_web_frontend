@@ -59,11 +59,19 @@ export function getStatusStyle(status: string): {
     case "interviewed":
     case "pending":
     case "shortlisted":
+    case "seeking_peer_review":
       return {
         bg: "bg-[#FEF6E6]",
         text: "text-[#d97706]",
         border: "border-[#fde68a]",
         dot: "bg-[#d97706]",
+      };
+    case "complete":
+      return {
+        bg: "bg-[#ECFDF5]",
+        text: "text-[#059669]",
+        border: "border-[#A7F3D0]",
+        dot: "bg-[#059669]",
       };
     case "expired":
     case "inactive":
@@ -117,7 +125,9 @@ export default function CommonStatusDropdown({
       ? "Archived"
       : normalizedValue === "published"
         ? "Active"
-        : value;
+        : normalizedValue === "seeking_peer_review"
+          ? "Seeking Peer Review"
+          : value;
   const displayLabel = currentOption?.label || fallbackLabel;
   const style = getStatusStyle(normalizedValue);
 
@@ -133,7 +143,7 @@ export default function CommonStatusDropdown({
         )}
       >
         <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", style.dot)} />
-        <span className="capitalize">{displayLabel}</span>
+        <span className="capitalize whitespace-nowrap">{displayLabel}</span>
       </span>
     );
   }
@@ -161,7 +171,7 @@ export default function CommonStatusDropdown({
                 className={cn("w-1.5 h-1.5 rounded-full shrink-0", style.dot)}
               />
             )}
-            <span className="capitalize">{displayLabel}</span>
+            <span className="capitalize whitespace-nowrap">{displayLabel}</span>
           </span>
           <ChevronDown className="w-3 h-3 opacity-60 shrink-0 ml-0.5" />
         </button>
@@ -169,7 +179,7 @@ export default function CommonStatusDropdown({
 
       <DropdownMenuContent
         align={align}
-        className="w-36 p-1.5 bg-white rounded-xl shadow-xl border border-borderColor z-[100000]"
+        className="min-w-44 w-auto p-1.5 bg-white rounded-xl shadow-xl border border-borderColor z-[100000]"
       >
         {options.map((option) => {
           const isSelected =

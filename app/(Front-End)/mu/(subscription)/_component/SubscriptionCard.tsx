@@ -142,17 +142,17 @@ function SubscriptionCard() {
           </div>
           <div className="mt-3 border-t border-purple-100 pt-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-grayColor1">
-                <FaCrown className="h-4 w-4 text-purple-600" />
-                <span className="font-semibold text-purple-700">
+              <div className="flex min-w-0 items-center gap-1.5 text-grayColor1">
+                <FaCrown className="h-4 w-4 shrink-0 text-purple-600" />
+                <span className="truncate font-semibold text-purple-700">
                   Premium User
                 </span>
               </div>
               <Link
-                href="/mu/profile"
-                className="rounded-md bg-purple-50 px-3 py-1.5 text-center text-sm font-semibold text-purple-700 transition-colors hover:bg-purple-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
+                href="/mu/premium/publications"
+                className="shrink-0 whitespace-nowrap rounded-md bg-purple-50 px-3 py-1.5 text-center text-sm font-semibold text-purple-700 transition-colors hover:bg-purple-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2"
               >
-                Profile
+                Publications
               </Link>
             </div>
           </div>

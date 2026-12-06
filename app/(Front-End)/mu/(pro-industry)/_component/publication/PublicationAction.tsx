@@ -27,25 +27,31 @@ export default function PublicationAction({
 
   return (
     <>
-      <div className="flex items-center justify-end gap-1.5 pr-3 whitespace-nowrap">
-        {/* Boost Action Button (Icon-Only matching Action Toolbar) */}
+      <div className="flex items-center justify-end gap-1.5 px-1 whitespace-nowrap">
+        {/* Boost Status / Boost CTA Button */}
         {isBoosted ? (
           <button
             type="button"
             onClick={() => setResponseModalOpen(true)}
-            title="View Boost Performance & Response"
-            className="w-8 h-8 rounded-lg border border-[#7C3AED] bg-[#F5F3FF] text-[#7C3AED] hover:bg-[#EDE9FE] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
+            title={
+              row.boost_remaining_text
+                ? `Boosted (${row.boost_remaining_text}) — View Performance`
+                : "View Boost Performance & Response"
+            }
+            className="h-8 px-2.5 rounded-lg border border-[#6b4dff] bg-[#6b4dff] text-white hover:bg-[#5a3de6] flex items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer shrink-0 shadow-2xs active:scale-95 whitespace-nowrap"
           >
-            <Zap className="w-4 h-4 fill-[#7C3AED]" />
+            <Zap className="w-3.5 h-3.5 fill-white text-white shrink-0" />
+            <span>Boosted</span>
           </button>
         ) : isRejected ? (
           <button
             type="button"
             disabled
             title="Rejected publications cannot be boosted"
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center cursor-not-allowed shrink-0"
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center gap-1 text-xs font-semibold cursor-not-allowed shrink-0 whitespace-nowrap"
           >
-            <Zap className="w-4 h-4 fill-slate-300" />
+            <Zap className="w-3.5 h-3.5 fill-slate-300 shrink-0" />
+            <span>Boost</span>
           </button>
         ) : (
           <Link
@@ -55,9 +61,10 @@ export default function PublicationAction({
                 : `/mu/publications/${row.id}/boosting-plan`
             }
             title="Boost Publication"
-            className="w-8 h-8 rounded-lg border border-[#7C3AED] bg-white text-[#7C3AED] hover:bg-[#F5F3FF] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
+            className="h-8 px-2.5 rounded-lg border border-purple-200 bg-white text-purple-700 hover:bg-purple-50 hover:border-purple-300 flex items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
           >
-            <Zap className="w-4 h-4 fill-[#7C3AED]" />
+            <Zap className="w-3.5 h-3.5 fill-purple-600 text-purple-600 shrink-0" />
+            <span>Boost</span>
           </Link>
         )}
 
@@ -65,7 +72,7 @@ export default function PublicationAction({
         <button
           type="button"
           onClick={() => setViewModalOpen(true)}
-          className="w-8 h-8 rounded-lg border border-borderColor hover:bg-bgColor text-gray-500 hover:text-primaryColor transition-colors flex items-center justify-center cursor-pointer shrink-0"
+          className="w-8 h-8 rounded-lg border border-borderColor/80 bg-white hover:border-primaryColor/40 hover:bg-primaryColor/5 text-descriptionColor hover:text-primaryColor transition-colors flex items-center justify-center cursor-pointer shrink-0"
           title="View Publication Details"
         >
           <Eye className="w-4 h-4" />
@@ -75,7 +82,7 @@ export default function PublicationAction({
         <button
           type="button"
           onClick={() => setDeleteModalOpen(true)}
-          className="w-8 h-8 rounded-lg border border-borderColor hover:bg-red-50 text-gray-500 hover:text-red-500 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+          className="w-8 h-8 rounded-lg border border-borderColor/80 bg-white hover:border-red-200 hover:bg-red-50 text-descriptionColor hover:text-red-600 transition-colors flex items-center justify-center cursor-pointer shrink-0"
           title="Delete Publication"
         >
           <Trash2 className="w-4 h-4" />
@@ -98,7 +105,7 @@ export default function PublicationAction({
                 ? `/mu/premium/publications/${row.id}/edit`
                 : `/mu/publications/${row.id}/edit`
             }
-            className="w-8 h-8 rounded-lg border border-borderColor hover:bg-bgColor text-gray-500 hover:text-primaryColor transition-colors flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-lg border border-borderColor/80 bg-white hover:border-primaryColor/40 hover:bg-primaryColor/5 text-descriptionColor hover:text-primaryColor transition-colors flex items-center justify-center cursor-pointer shrink-0"
             title="Edit Publication"
           >
             <Pencil className="w-4 h-4" />

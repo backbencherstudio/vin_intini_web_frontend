@@ -1,6 +1,23 @@
-export type PublicationStatus = "active" | "inactive" | "draft" | string;
+export type PublicationStatus =
+  | "published"
+  | "complete"
+  | "seeking_peer_review"
+  | "active"
+  | "inactive"
+  | "draft"
+  | string;
 export type NetworkType = "neuroscience" | "psychology" | string;
-export type PublicationType = "professional" | "university" | "freelance" | "other" | string;
+export type PublicationType =
+  | "academic_peer_reviewed_journals"
+  | "case_studies_clinical_publications"
+  | "government_institutional_reports"
+  | "popular_news_magazines_tertiary_overviews"
+  | "student_research_papers"
+  | "professional"
+  | "university"
+  | "freelance"
+  | "other"
+  | string;
 
 export interface PublicationCreator {
   id: number;
@@ -41,6 +58,8 @@ export interface PublicationItem {
   slug: string;
   network_type: NetworkType;
   publication_type: PublicationType;
+  publication_type_label?: string;
+  publication_focus?: string | null;
   status: PublicationStatus;
   authors: string[];
   short_abstract?: string;
@@ -50,6 +69,7 @@ export interface PublicationItem {
   attachment_url?: string;
   information_confirmed: boolean;
   views_count: number;
+  unique_views_count?: number;
   likes_count: number;
   is_boosted?: boolean;
   is_sponsored?: boolean;
@@ -73,9 +93,14 @@ export interface PublicationItem {
 export interface PublicationStatistics {
   total_publications: number;
   active_publications: number;
+  published_publications?: number;
+  complete_publications?: number;
+  seeking_peer_review_publications?: number;
   inactive_publications: number;
   draft_publications: number;
   industry_publications?: number;
+  total_views?: number;
+  total_unique_views?: number;
   premium_user_publications?: number;
   admin_publications?: number;
   boosted_publications?: number;

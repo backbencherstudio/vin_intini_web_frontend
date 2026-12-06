@@ -43,6 +43,8 @@ const neuroscienceSlice = baseApiSlice.injectEndpoints({
       query: (
         params: {
           query?: string;
+          publication_type?: string;
+          publication_focus?: string;
           cursor?: string | null;
           per_page?: number;
         } = {},
@@ -51,6 +53,12 @@ const neuroscienceSlice = baseApiSlice.injectEndpoints({
         method: "GET",
         params: {
           network_type: "neuroscience",
+          ...(params.publication_type
+            ? { publication_type: params.publication_type }
+            : {}),
+          ...(params.publication_focus
+            ? { publication_focus: params.publication_focus }
+            : {}),
           ...(params.cursor ? { cursor: params.cursor } : {}),
           ...(params.per_page ? { per_page: params.per_page } : {}),
         },

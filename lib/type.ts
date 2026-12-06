@@ -224,6 +224,7 @@ export interface IndustryItemType {
   image: string;
   is_liked: boolean;
   views_count: number;
+  unique_views_count?: number;
   likes_count: number;
   extra_tag: string | null;
   pub_date: string;
@@ -238,11 +239,18 @@ export interface PublicationDataType {
   publication_id: string;
   network_type: "psychology" | "neuroscience" | string;
   publication_type:
+    | "academic_peer_reviewed_journals"
+    | "case_studies_clinical_publications"
+    | "government_institutional_reports"
+    | "popular_news_magazines_tertiary_overviews"
+    | "student_research_papers"
     | "professional"
     | "university"
     | "freelance"
     | "other"
     | string;
+  publication_type_label?: string;
+  publication_focus?: string | null;
   title: string;
   slug: string;
   authors: string[];
@@ -250,6 +258,15 @@ export interface PublicationDataType {
   short_abstract: string;
   website_url: string | null;
   attachment_url: string | null;
+  file_extension?: string | null;
+  creator_id?: number | null;
+  industry_id?: number | null;
+  user?: {
+    id?: number;
+    username?: string | null;
+    name: string;
+    image?: string | null;
+  } | null;
   creator?: {
     id: number;
     name: string;
@@ -257,11 +274,14 @@ export interface PublicationDataType {
     profile_image: string | null;
   };
   industry?: {
-    id: number;
+    id?: number;
+    slug?: string | null;
     name: string;
-    logo: string | null;
-  };
+    logo?: string | null;
+    image?: string | null;
+  } | null;
   views_count: number;
+  unique_views_count?: number;
   likes_count: number;
   impressions_count?: number;
   clicks_count?: number;
@@ -285,6 +305,7 @@ export interface PublicationDataType {
     ends_at?: string | null;
   } | null;
   status: string;
+  status_label?: string;
   created_at: string;
   updated_at: string;
 }

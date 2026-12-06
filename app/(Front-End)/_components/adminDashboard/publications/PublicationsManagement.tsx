@@ -54,6 +54,15 @@ import {
   useTogglePublicationStatusMutation,
 } from "@/feature/slice/admin/publication";
 import { PublicationItem } from "@/feature/slice/admin/publication/publicationType";
+import {
+  PUBLICATION_FILTER_CATEGORY_OPTIONS,
+  PUBLICATION_FILTER_STATUS_OPTIONS,
+  PUBLICATION_FOCUS_OPTIONS,
+  getPublicationCategoryLabel,
+  getPublicationStatusBadgeClasses,
+  getPublicationStatusLabel,
+  isPublicationLiveStatus,
+} from "@/lib/publicationStatus";
 import CreatePublicationModal from "./CreatePublicationModal";
 import userIcon from "@/public/images/admin/parterner.png";
 
@@ -104,16 +113,19 @@ export default function PublicationsManagement({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [networkFilter, setNetworkFilter] = useState<string>(initialNetwork);
   const [publicationTypeFilter, setPublicationTypeFilter] = useState("all");
+  const [publicationFocusFilter, setPublicationFocusFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState<string>("default");
   const activeFilterCount =
     Number(statusFilter !== "all") +
     Number(networkFilter !== initialNetwork) +
-    Number(publicationTypeFilter !== "all");
+    Number(publicationTypeFilter !== "all") +
+    Number(publicationFocusFilter !== "all");
 
   const clearFilters = () => {
     setStatusFilter("all");
     setNetworkFilter(initialNetwork);
     setPublicationTypeFilter("all");
+    setPublicationFocusFilter("all");
     setSortOrder("default");
     setPage(1);
   };
@@ -140,6 +152,8 @@ export default function PublicationsManagement({
         network_type: networkFilter !== "all" ? networkFilter : undefined,
         publication_type:
           publicationTypeFilter !== "all" ? publicationTypeFilter : undefined,
+        publication_focus:
+          publicationFocusFilter !== "all" ? publicationFocusFilter : undefined,
       },
     });
   const { currentData: publicationDetails } = useGetPublicationByIdQuery(
@@ -182,11 +196,10 @@ export default function PublicationsManagement({
   // Handle status toggle
   const handleToggleStatus = async (pub: PublicationItem) => {
     try {
+      const wasLive = isPublicationLiveStatus(pub.status);
       await toggleStatus(pub.id).unwrap();
       toast.success(
-        `Publication status updated to ${
-          pub.status === "active" ? "inactive" : "active"
-        }`
+        `Publication status updated to ${wasLive ? "Inactive" : "Published"}`
       );
     } catch (err) {
       console.error("Toggle status error:", err);
@@ -220,13 +233,15 @@ export default function PublicationsManagement({
       "Publication ID",
       "Title",
       "Network Type",
-      "Publication Type",
+      "Publication Category",
+      "Publication Focus",
       "Status",
       "Authors",
       "Creator Name",
       "Creator Email",
       "Industry",
       "Views",
+      "Unique Views",
       "Likes",
       "Created At",
       "Website URL",
@@ -238,13 +253,15 @@ export default function PublicationsManagement({
       `"${item.publication_id || ""}"`,
       `"${(item.title || "").replace(/"/g, '""')}"`,
       `"${item.network_type || ""}"`,
-      `"${item.publication_type || ""}"`,
-      `"${item.status || ""}"`,
+      `"${item.publication_type_label || getPublicationCategoryLabel(item.publication_type)}"`,
+      `"${item.publication_focus || ""}"`,
+      `"${getPublicationStatusLabel(item.status)}"`,
       `"${(item.authors || []).join(", ")}"`,
       `"${item.creator?.name || item.creator?.full_name || ""}"`,
       `"${item.creator?.email || ""}"`,
       `"${item.industry?.name || ""}"`,
       item.views_count ?? 0,
+      item.unique_views_count ?? 0,
       item.likes_count ?? 0,
       `"${item.created_at || ""}"`,
       `"${item.website_url || ""}"`,
@@ -291,6 +308,11 @@ export default function PublicationsManagement({
             >
               {row.network_type}
             </span>
+            {row.publication_focus && (
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                {row.publication_focus}
+              </span>
+            )}
             {(row.is_sponsored || row.is_boosted) ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                 <Zap className="h-3 w-3 text-amber-600" />
@@ -404,9 +426,21 @@ export default function PublicationsManagement({
       header: "Views",
       accessor: "views_count",
       cell: (row) => (
-        <div className="flex items-center gap-1.5 text-sm text-gray-700">
-          <Eye className="h-3.5 w-3.5 text-blue-500" />
-          <span className="font-medium">{row.views_count ?? 0}</span>
+        <div
+          className="flex flex-col text-sm text-gray-700"
+          title={`${(row.views_count ?? 0).toLocaleString()} total views • ${(row.unique_views_count ?? 0).toLocaleString()} unique`}
+        >
+          <div className="flex items-center gap-1.5">
+            <Eye className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+            <span className="font-medium tabular-nums">
+              {(row.views_count ?? 0).toLocaleString()}
+            </span>
+          </div>
+          {row.unique_views_count !== undefined && (
+            <span className="text-[11px] text-gray-500 tabular-nums">
+              {Number(row.unique_views_count ?? 0).toLocaleString()} unique
+            </span>
+          )}
         </div>
       ),
     },
@@ -423,11 +457,12 @@ export default function PublicationsManagement({
     {
       header: "Status",
       cell: (row) => {
-        const isActive = row.status === "active";
+        const isLive = isPublicationLiveStatus(row.status);
+        const statusLabel = getPublicationStatusLabel(row.status);
         return (
           <StatusToggle
-            checked={isActive}
-            activeLabel="Active"
+            checked={isLive}
+            activeLabel={isLive ? statusLabel : "Published"}
             inactiveLabel={row.status === "draft" ? "Draft" : "Inactive"}
             disabled={isToggling && originalArgs === row.id}
             ariaLabel={`Toggle status for ${row.title}`}
@@ -605,10 +640,11 @@ export default function PublicationsManagement({
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent className="z-[100100]">
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
+                    {PUBLICATION_FILTER_STATUS_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -626,17 +662,33 @@ export default function PublicationsManagement({
                 </Select>
               </div>
               <div className="min-w-0 space-y-1.5">
-                <span className="block text-xs font-medium text-gray-600">Publication type</span>
+                <span className="block text-xs font-medium text-gray-600">Publication category</span>
                 <Select value={publicationTypeFilter} onValueChange={(val) => { setPublicationTypeFilter(val); setPage(1); }}>
                   <SelectTrigger className="h-10 w-full cursor-pointer rounded-lg border-gray-200 bg-white">
-                    <SelectValue placeholder="All Types" />
+                    <SelectValue placeholder="All Categories" />
                   </SelectTrigger>
                   <SelectContent className="z-[100100]">
-                    <SelectItem value="all">All Types</SelectItem>
-                    <SelectItem value="professional">Professional</SelectItem>
-                    <SelectItem value="university">University</SelectItem>
-                    <SelectItem value="freelance">Freelance</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
+                    {PUBLICATION_FILTER_CATEGORY_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <span className="block text-xs font-medium text-gray-600">Publication focus</span>
+                <Select value={publicationFocusFilter} onValueChange={(val) => { setPublicationFocusFilter(val); setPage(1); }}>
+                  <SelectTrigger className="h-10 w-full cursor-pointer rounded-lg border-gray-200 bg-white">
+                    <SelectValue placeholder="All Focus Areas" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[100100]">
+                    <SelectItem value="all">All Focus Areas</SelectItem>
+                    {PUBLICATION_FOCUS_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -725,13 +777,11 @@ export default function PublicationsManagement({
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-xs font-semibold px-2.5 py-1 rounded-full uppercase ${
-                    selectedPublication.status === "active"
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-rose-50 text-rose-700 border border-rose-200"
-                  }`}
+                  className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${getPublicationStatusBadgeClasses(
+                    selectedPublication.status,
+                  )}`}
                 >
-                  {selectedPublication.status}
+                  {getPublicationStatusLabel(selectedPublication.status)}
                 </span>
                 <span className="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full capitalize">
                   {selectedPublication.network_type}
@@ -754,12 +804,24 @@ export default function PublicationsManagement({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               <div>
                 <span className="text-xs font-medium text-gray-400">
-                  Publication Type
+                  Publication Category
                 </span>
-                <p className="capitalize font-medium text-gray-800">
-                  {selectedPublication.publication_type || "-"}
+                <p className="font-medium text-gray-800">
+                  {selectedPublication.publication_type_label ||
+                    getPublicationCategoryLabel(selectedPublication.publication_type)}
                 </p>
               </div>
+
+              {selectedPublication.publication_focus && (
+                <div>
+                  <span className="text-xs font-medium text-gray-400">
+                    Publication Focus
+                  </span>
+                  <p className="font-medium text-gray-800">
+                    {selectedPublication.publication_focus}
+                  </p>
+                </div>
+              )}
 
               <div>
                 <span className="text-xs font-medium text-gray-400">
@@ -780,10 +842,18 @@ export default function PublicationsManagement({
               </div>
 
               <div>
-                <span className="text-xs font-medium text-gray-400">Views</span>
-                <p className="font-medium text-gray-800 flex items-center gap-1">
+                <span className="text-xs font-medium text-gray-400">Total Views</span>
+                <p className="font-medium text-gray-800 flex items-center gap-1 tabular-nums">
                   <Eye className="h-3.5 w-3.5 text-blue-500" />
-                  {selectedPublication.views_count ?? 0}
+                  {(selectedPublication.views_count ?? 0).toLocaleString()}
+                </p>
+              </div>
+
+              <div>
+                <span className="text-xs font-medium text-gray-400">Unique Views</span>
+                <p className="font-medium text-gray-800 flex items-center gap-1 tabular-nums">
+                  <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                  {(selectedPublication.unique_views_count ?? 0).toLocaleString()}
                 </p>
               </div>
 

@@ -22,6 +22,8 @@ export default function CommonStateCard({
   isPositive = true,
   growthText = "From last month",
   icon: Icon,
+  iconBg,
+  iconColor,
   className = "",
 }: CommonStateCardProps) {
   const displayTotal =
@@ -29,13 +31,13 @@ export default function CommonStateCard({
 
   return (
     <div
-      className={`bg-white rounded-2xl border border-borderColor/80 p-3 lg:gap-4 hover:shadow-xs transition-shadow ${className}`}
+      className={`bg-white rounded-2xl border border-borderColor/80 p-4 sm:p-5 lg:gap-4 hover:shadow-xs transition-shadow ${className}`}
     >
       {/* Header: Icon + Label */}
       <div className="flex items-center gap-2.5">
         {Icon && (
           <div
-            className={`w-8 h-8 rounded-lg bg-primaryColor/10 text-primaryColor flex items-center justify-center shrink-0`}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${iconBg || "bg-primaryColor/10"} ${iconColor || "text-primaryColor"}`}
           >
             {React.isValidElement(Icon) ? (
               Icon
@@ -45,11 +47,11 @@ export default function CommonStateCard({
             )}
           </div>
         )}
-        <span className="text-base font-semibold text-grayColor1">{title}</span>
+        <span className="text-sm font-medium text-descriptionColor">{title}</span>
       </div>
 
       {/* Total Number */}
-      <h3 className="text-3xl font-bold text-headerColor mt-3">
+      <h3 className="text-2xl sm:text-3xl font-bold text-headerColor tabular-nums mt-2.5">
         {displayTotal}
       </h3>
 

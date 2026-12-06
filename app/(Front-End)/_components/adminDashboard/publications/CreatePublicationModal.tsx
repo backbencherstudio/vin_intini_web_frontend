@@ -24,6 +24,16 @@ import {
 import { PublicationItem } from "@/feature/slice/admin/publication/publicationType";
 import { useGetVerifiedIndustriesQuery } from "@/feature/slice/admin/products";
 import { useGetUsersQuery } from "@/feature/slice/admin/user-management/userApi";
+import {
+  PUBLICATION_CATEGORY_OPTIONS,
+  PUBLICATION_FOCUS_OPTIONS,
+  PUBLICATION_NETWORK_OPTIONS,
+  PUBLICATION_STATUS_OPTIONS,
+  getPublicationCategoryLabel,
+  isValidOptionalHttpUrl,
+  normalizeOptionalReferenceUrl,
+  normalizePublicationStatus,
+} from "@/lib/publicationStatus";
 
 export interface CreatePublicationModalProps {
   open: boolean;
@@ -33,23 +43,14 @@ export interface CreatePublicationModalProps {
   onSuccess?: () => void;
 }
 
-const NETWORK_OPTIONS: SelectOption[] = [
-  { label: "Psychology", value: "psychology" },
-  { label: "Neuroscience", value: "neuroscience" },
+const NETWORK_OPTIONS: SelectOption[] = PUBLICATION_NETWORK_OPTIONS;
+
+const FOCUS_OPTIONS: SelectOption[] = [
+  { label: "None / General", value: "__NONE__" },
+  ...PUBLICATION_FOCUS_OPTIONS,
 ];
 
-const PUBLICATION_TYPE_OPTIONS: SelectOption[] = [
-  { label: "Professional", value: "professional" },
-  { label: "University", value: "university" },
-  { label: "Freelance", value: "freelance" },
-  { label: "Other", value: "other" },
-];
-
-const STATUS_OPTIONS: SelectOption[] = [
-  { label: "Active", value: "active" },
-  { label: "Draft", value: "draft" },
-  { label: "Inactive", value: "inactive" },
-];
+const STATUS_OPTIONS: SelectOption[] = PUBLICATION_STATUS_OPTIONS;
 
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // 25MB
 const ALLOWED_MIME_TYPES = new Set([
@@ -78,11 +79,14 @@ export default function CreatePublicationModal({
   // Form states
   const [title, setTitle] = useState("");
   const [networkType, setNetworkType] = useState<string>("psychology");
-  const [publicationType, setPublicationType] = useState<string>("professional");
+  const [publicationType, setPublicationType] = useState<string>(
+    "academic_peer_reviewed_journals",
+  );
+  const [publicationFocus, setPublicationFocus] = useState<string>("__NONE__");
   const [authors, setAuthors] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [abstract, setAbstract] = useState("");
-  const [status, setStatus] = useState<string>("active");
+  const [status, setStatus] = useState<string>("published");
 
   // Attachment state
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
@@ -114,6 +118,21 @@ export default function CreatePublicationModal({
     }));
   }, [verifiedIndustriesRes]);
 
+  const publicationTypeOptions = useMemo<SelectOption[]>(() => {
+    const base = [...PUBLICATION_CATEGORY_OPTIONS];
+    const current = editingPublication?.publication_type;
+    if (
+      current &&
+      !base.some((opt) => opt.value.toLowerCase() === current.toLowerCase())
+    ) {
+      return [
+        ...base,
+        { label: getPublicationCategoryLabel(current), value: current },
+      ];
+    }
+    return base;
+  }, [editingPublication?.publication_type]);
+
   const userOptions = useMemo<SelectOption[]>(() => {
     const rawList = usersRes?.data || [];
     const list = Array.isArray(rawList)
@@ -144,7 +163,10 @@ export default function CreatePublicationModal({
           ? "neuroscience"
           : "psychology"
       );
-      setPublicationType(editingPublication.publication_type || "professional");
+      setPublicationType(
+        editingPublication.publication_type || "academic_peer_reviewed_journals",
+      );
+      setPublicationFocus(editingPublication.publication_focus || "__NONE__");
       setAuthors(
         Array.isArray(editingPublication.authors)
           ? editingPublication.authors.join(", ")
@@ -152,7 +174,7 @@ export default function CreatePublicationModal({
       );
       setWebsiteUrl(editingPublication.website_url || "");
       setAbstract(editingPublication.abstract || "");
-      setStatus(editingPublication.status || "active");
+      setStatus(normalizePublicationStatus(editingPublication.status));
       setExistingAttachmentUrl(editingPublication.attachment_url || "");
       setAttachmentFile(null);
 
@@ -199,11 +221,12 @@ export default function CreatePublicationModal({
       setNetworkType(
         defaultNetwork === "neuroscience" ? "neuroscience" : "psychology"
       );
-      setPublicationType("professional");
+      setPublicationType("academic_peer_reviewed_journals");
+      setPublicationFocus("__NONE__");
       setAuthors("");
       setWebsiteUrl("");
       setAbstract("");
-      setStatus("active");
+      setStatus("published");
       setOwnerType("industry");
       setIndustryId("");
       setCreatorId("");
@@ -274,14 +297,8 @@ export default function CreatePublicationModal({
       errs.publication_type = "Publication type is required.";
     }
 
-    if (!websiteUrl.trim()) {
-      errs.website_url = "Reference URL is required.";
-    } else {
-      try {
-        new URL(websiteUrl.trim());
-      } catch {
-        errs.website_url = "Please enter a valid website URL (e.g. https://...).";
-      }
+    if (websiteUrl.trim() && !isValidOptionalHttpUrl(websiteUrl)) {
+      errs.website_url = "Please enter a valid website URL (e.g. https://...).";
     }
 
     if (!abstract.trim()) {
@@ -308,9 +325,19 @@ export default function CreatePublicationModal({
       formData.append("title", title.trim());
       formData.append("network_type", networkType);
       formData.append("publication_type", publicationType);
-      formData.append("website_url", websiteUrl.trim());
+      if (publicationFocus && publicationFocus !== "__NONE__") {
+        formData.append("publication_focus", publicationFocus);
+      } else if (isEditing) {
+        formData.append("publication_focus", "");
+      }
+      const normalizedUrl = normalizeOptionalReferenceUrl(websiteUrl);
+      if (normalizedUrl) {
+        formData.append("website_url", normalizedUrl);
+      } else if (isEditing) {
+        formData.append("website_url", "");
+      }
       formData.append("abstract", abstract.trim());
-      formData.append("status", status);
+      formData.append("status", status || "published");
 
       if (authors.trim()) {
         const authorsList = authors
@@ -501,8 +528,23 @@ export default function CreatePublicationModal({
           )}
         </div>
 
-        {/* 3. Network & Publication Type row */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* 3. Category, Network & Publication Focus row */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <CustomSelect
+              label="Publication Category *"
+              options={publicationTypeOptions}
+              value={publicationType}
+              onChange={(val) => setPublicationType(String(val))}
+              placeholder="Select Category"
+            />
+            {errors.publication_type && (
+              <p className="mt-1 text-xs text-red-500">
+                {errors.publication_type}
+              </p>
+            )}
+          </div>
+
           <div>
             <CustomSelect
               label="Network Category *"
@@ -518,17 +560,12 @@ export default function CreatePublicationModal({
 
           <div>
             <CustomSelect
-              label="Publication Type *"
-              options={PUBLICATION_TYPE_OPTIONS}
-              value={publicationType}
-              onChange={(val) => setPublicationType(String(val))}
-              placeholder="Select Type"
+              label="Publication Focus"
+              options={FOCUS_OPTIONS}
+              value={publicationFocus}
+              onChange={(val) => setPublicationFocus(String(val))}
+              placeholder="Select Focus Area"
             />
-            {errors.publication_type && (
-              <p className="mt-1 text-xs text-red-500">
-                {errors.publication_type}
-              </p>
-            )}
           </div>
         </div>
 
@@ -546,7 +583,7 @@ export default function CreatePublicationModal({
 
           <div>
             <CustomInput
-              label="Reference / DOI URL *"
+              label="Reference / DOI URL"
               type="url"
               placeholder="https://doi.org/... or https://..."
               value={websiteUrl}

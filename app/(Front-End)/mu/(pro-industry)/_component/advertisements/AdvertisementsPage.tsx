@@ -112,9 +112,9 @@ export default function AdvertisementsPage() {
         );
         const boostText =
           row.boost_remaining_text ||
-          (row.boost_days_left ? `${row.boost_days_left} days Left` : null);
+          (row.boost_days_left ? `${row.boost_days_left} days left` : null);
         return (
-          <div className="flex items-center gap-3 py-2 px-3 w-50">
+          <div className="flex items-center gap-3 py-2 px-3 min-w-[260px] max-w-[340px]">
             <div className="w-14 h-12 rounded-lg bg-bgColor border border-borderColor/60 overflow-hidden shrink-0 flex items-center justify-center">
               {row.image_url || row.image ? (
                 <Image
@@ -130,13 +130,21 @@ export default function AdvertisementsPage() {
                 </span>
               )}
             </div>
-            <div className="min-w-0">
-              <h4
-                title={row.product_name}
-                className="text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors block truncate max-w-xs"
-              >
-                {row.product_name}
-              </h4>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h4
+                  title={row.product_name}
+                  className="text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors truncate max-w-[200px]"
+                >
+                  {row.product_name}
+                </h4>
+                {isBoosted && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap shrink-0">
+                    <Zap className="w-3 h-3 fill-purple-600 text-purple-600" />
+                    <span>{boostText ? `Boosted • ${boostText}` : "Boosted"}</span>
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-descriptionColor truncate mt-0.5">
                 {row.industry?.name ||
                   row.creator?.name ||
@@ -150,14 +158,6 @@ export default function AdvertisementsPage() {
                 >
                   Reason: {row.rejection_reason}
                 </p>
-              )}
-              {isBoosted && (
-                <div className="mt-1">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F5F3FF] text-LiteBlueColor border border-[#DDD6FE]">
-                    <Zap className="w-3 h-3 fill-LiteBlueColor" />
-                    {boostText || "Boosted"}
-                  </span>
-                </div>
               )}
             </div>
           </div>

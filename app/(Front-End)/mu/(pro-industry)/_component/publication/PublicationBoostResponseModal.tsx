@@ -36,6 +36,7 @@ interface PublicationBoostResponseModalProps {
     impressions_count?: number;
     clicks_count?: number;
     views_count?: number;
+    unique_views_count?: number;
     campaign?: {
       id?: number;
       status?: string;
@@ -63,6 +64,7 @@ export default function PublicationBoostResponseModal({
   const clicks =
     publication.clicks_count ?? publication.campaign?.total_clicks ?? 0;
   const views = publication.views_count ?? 0;
+  const uniqueViews = publication.unique_views_count ?? 0;
   const ctr =
     impressions > 0 ? ((clicks / impressions) * 100).toFixed(1) : "0.0";
 
@@ -211,7 +213,7 @@ export default function PublicationBoostResponseModal({
                     {Number(views).toLocaleString()}
                   </div>
                   <p className="text-[11px] text-gray-400 mt-0.5">
-                    Readers viewed article
+                    {Number(uniqueViews).toLocaleString()} unique readers
                   </p>
                 </div>
               </div>

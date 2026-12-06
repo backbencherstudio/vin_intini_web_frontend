@@ -254,7 +254,7 @@ export default function SelecteInputField({
       <SelectTrigger
         id={id}
         className={cn(
-          "cursor-pointer w-full border-borderColor",
+          "cursor-pointer w-full min-w-0 overflow-hidden border-borderColor",
           className,
           Boolean(error) && "border-red-500! focus-visible:ring-red-500/20!",
         )}

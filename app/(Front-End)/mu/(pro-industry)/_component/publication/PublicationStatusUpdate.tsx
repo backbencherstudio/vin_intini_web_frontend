@@ -1,16 +1,13 @@
 "use client";
 
-import CommonStatusDropdown, {
-  StatusOption,
-} from "@/components/reusable/CommonStatusDropdown";
+import CommonStatusDropdown from "@/components/reusable/CommonStatusDropdown";
 import { usePublicationStatusUpdateMutation } from "@/feature/slice/jobs/publicationSlice";
+import {
+  PUBLICATION_STATUS_OPTIONS,
+  getPublicationStatusLabel,
+  normalizePublicationStatus,
+} from "@/lib/publicationStatus";
 import toast from "react-hot-toast";
-
-const STATUS_OPTIONS: StatusOption[] = [
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-  { value: "draft", label: "Draft" },
-];
 
 export default function PublicationStatusUpdate({
   row,
@@ -24,7 +21,7 @@ export default function PublicationStatusUpdate({
   const [updateStatus, { isLoading: isUpdatingStatus }] =
     usePublicationStatusUpdateMutation();
 
-  const status = row.status?.toLowerCase() || "draft";
+  const status = normalizePublicationStatus(row.status);
 
   const handleStatusChange = async (newStatus: string) => {
     if (disabled || isUpdatingStatus || newStatus === status) return;
@@ -34,7 +31,10 @@ export default function PublicationStatusUpdate({
         id: row.id,
         status: newStatus,
       }).unwrap();
-      toast.success(response?.message || `Status updated to ${newStatus}`);
+      toast.success(
+        response?.message ||
+          `Status updated to ${getPublicationStatusLabel(newStatus)}`,
+      );
     } catch (error: any) {
       console.error("Publication status update error:", error);
       toast.error(
@@ -47,7 +47,7 @@ export default function PublicationStatusUpdate({
     <div className={className || "flex justify-center px-2"}>
       <CommonStatusDropdown
         value={status}
-        options={STATUS_OPTIONS}
+        options={PUBLICATION_STATUS_OPTIONS}
         onChange={handleStatusChange}
         isLoading={isUpdatingStatus}
         disabled={disabled}

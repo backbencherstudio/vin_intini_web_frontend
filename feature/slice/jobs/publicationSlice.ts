@@ -24,6 +24,24 @@ const publicationSlice = baseApiSlice.injectEndpoints({
       }),
       providesTags: ["publications"],
     }),
+    getRecommendedPublications: builder.query<
+      any,
+      {
+        focus?: string;
+        network_type?: string;
+        publication_type?: string;
+        per_page?: number;
+        cursor?: string | null;
+        include_fallback?: boolean | number;
+      } | void
+    >({
+      query: (params) => ({
+        url: "/publications/recommended",
+        method: "GET",
+        params: params || {},
+      }),
+      providesTags: ["publications"],
+    }),
     getSinglePublication: builder.query<any, string | number>({
       query: (id) => ({
         url: `/publications/${id}/details`,
@@ -81,6 +99,7 @@ const publicationSlice = baseApiSlice.injectEndpoints({
 export const {
   useGetMyPublicationsQuery,
   useGetAllPublicationsQuery,
+  useGetRecommendedPublicationsQuery,
   useGetSinglePublicationQuery,
   useLikeSinglePublicationMutation,
   usePublicationUpdateMutation,

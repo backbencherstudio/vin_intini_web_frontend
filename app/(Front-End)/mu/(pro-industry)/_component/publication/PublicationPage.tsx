@@ -22,6 +22,11 @@ import { useEffect, useState } from "react";
 import PublicationAction from "./PublicationAction";
 import PublicationStatusUpdate from "./PublicationStatusUpdate";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import {
+  PUBLICATION_FILTER_STATUS_OPTIONS,
+  getPublicationCategoryLabel,
+} from "@/lib/publicationStatus";
+import PublicationViewModal from "./PublicationViewModal";
 
 export default function PublicationPage() {
   const pathname = usePathname();
@@ -30,6 +35,9 @@ export default function PublicationPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [previewPublicationId, setPreviewPublicationId] = useState<
+    number | string | null
+  >(null);
   const { data: userProfileData } = useGetUserProfileQuery("user");
   const isPremiumPlan = userProfileData?.subscription?.plan_type === "premium";
   const isPremiumView = Boolean(isPremiumPlan || pathname?.includes("/premium"));
@@ -59,8 +67,9 @@ export default function PublicationPage() {
     {
       title: "All Publications",
       total: insightCards?.total_publications?.total ?? 0,
-      badgeText: insightCards?.total_publications?.growth ?? "+2.8%",
-      isPositive: insightCards?.total_publications?.is_positive,
+      badgeText: insightCards?.total_publications?.growth ?? "+0%",
+      isPositive: insightCards?.total_publications?.is_positive ?? true,
+      growthText: "vs last month",
 
       icon: PublicationsMenueIcon,
       iconBg: "bg-[#E6F8F6]",
@@ -69,22 +78,24 @@ export default function PublicationPage() {
     {
       title: "Active Publications",
       total: insightCards?.active_publications?.total ?? 0,
-      badgeText: insightCards?.active_publications?.growth ?? "Stable",
-      isPositive: insightCards?.active_publications?.is_positive,
+      badgeText: insightCards?.active_publications?.growth ?? "+0%",
+      isPositive: insightCards?.active_publications?.is_positive ?? true,
+      growthText: "vs last month",
 
       icon: ApplicantIcon,
-      iconBg: "bg-[#E6F8F6]",
-      iconColor: "text-primaryColor",
+      iconBg: "bg-emerald-50",
+      iconColor: "text-emerald-600",
     },
     {
       title: "Publication Views",
       total: insightCards?.publications_views?.total ?? 0,
-      badgeText: insightCards?.publications_views?.growth ?? "+54%",
-      isPositive: insightCards?.publications_views?.is_positive,
+      badgeText: insightCards?.publications_views?.growth ?? "+0%",
+      isPositive: insightCards?.publications_views?.is_positive ?? true,
+      growthText: "vs last month",
 
       icon: OpenEyeIcon,
-      iconBg: "bg-[#E6F8F6]",
-      iconColor: "text-primaryColor",
+      iconBg: "bg-sky-50",
+      iconColor: "text-sky-600",
     },
     {
       title: "Boost Impressions",
@@ -92,8 +103,9 @@ export default function PublicationPage() {
         insightCards?.boost_impressions?.total ??
         insightCards?.total_impressions?.total ??
         0,
-      badgeText: insightCards?.boost_impressions?.growth ?? "Active",
+      badgeText: insightCards?.boost_impressions?.growth ?? "0 Boosted",
       isPositive: true,
+      growthText: "active campaigns",
 
       icon: Zap,
       iconBg: "bg-purple-50",
@@ -104,12 +116,12 @@ export default function PublicationPage() {
   // Table Columns Definition matching senior UI/UX standard
   const columns = [
     {
-      label: "No.",
+      label: "#",
       accessor: "no",
       position: "justify-center",
-      width: "55px",
+      width: "52px",
       formatter: (_: any, __: any, index: number) => (
-        <span className="text-sm font-semibold text-headerColor text-center block px-2">
+        <span className="text-xs font-medium text-descriptionColor tabular-nums text-center block">
           {(currentPage - 1) * perPage + index + 1}
         </span>
       ),
@@ -118,7 +130,7 @@ export default function PublicationPage() {
       label: "Publications",
       accessor: "title",
       position: "justify-start",
-      width: "320px",
+      width: "380px",
       formatter: (_: any, row: any) => {
         const isBoosted = Boolean(
           row.is_boosted || (row.boost_days_left && row.boost_days_left > 0)
@@ -128,40 +140,74 @@ export default function PublicationPage() {
           (row.boost_days_left ? `${row.boost_days_left} days left` : "Boosted");
 
         return (
-          <div className="flex items-center gap-3 py-2.5 px-3">
+          <div className="flex items-center gap-3 py-2.5 px-2 min-w-0">
             {/* Visual Icon / Document Thumbnail */}
-            <div className="w-10 h-10 rounded-xl bg-primaryColor/10 border border-primaryColor/20 text-primaryColor flex items-center justify-center shrink-0 shadow-xs">
-              <FileText className="w-5 h-5 text-primaryColor" />
+            <div
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                isBoosted
+                  ? "bg-purple-50 border-purple-200 text-purple-600"
+                  : "bg-[#E6F8F6] border-[#b2e7e2]/70 text-primaryColor"
+              }`}
+            >
+              <FileText
+                className={`w-4 h-4 ${
+                  isBoosted ? "text-purple-600" : "text-primaryColor"
+                }`}
+              />
             </div>
 
-            <div className="min-w-0 flex items-center gap-2 flex-wrap">
-              <h4
-                title={row.title}
-                className="font-semibold text-sm text-headerColor hover:text-primaryColor transition-colors truncate max-w-[220px] sm:max-w-[280px] cursor-pointer"
-              >
-                {row.title || "Untitled Publication"}
-              </h4>
-              {row.website_url && (
-                <a
-                  href={row.website_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Open external article source"
-                  className="text-gray-400 hover:text-primaryColor transition-colors shrink-0"
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewPublicationId(row.id)}
+                  title={row.title}
+                  className="text-left font-semibold text-sm text-headerColor hover:text-primaryColor transition-colors truncate max-w-[240px] sm:max-w-[300px] cursor-pointer"
                 >
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
-              )}
-              {isBoosted ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 whitespace-nowrap">
-                  <Zap className="w-3 h-3 fill-purple-600 text-purple-600" />
-                  <span>{boostText}</span>
-                </span>
-              ) : (row.is_new_release || row.badge === "New Release") ? (
-                <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 whitespace-nowrap">
-                  New Release
-                </span>
-              ) : null}
+                  {row.title || "Untitled Publication"}
+                </button>
+                {row.website_url && (
+                  <a
+                    href={row.website_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open external source link"
+                    className="text-gray-400 hover:text-primaryColor transition-colors shrink-0"
+                  >
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                {isBoosted ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 whitespace-nowrap shrink-0">
+                    <Zap className="w-3 h-3 fill-purple-600 text-purple-600" />
+                    <span>
+                      {boostText && boostText.toLowerCase() !== "boosted"
+                        ? `Boosted • ${boostText}`
+                        : "Boosted"}
+                    </span>
+                  </span>
+                ) : (row.is_new_release || row.badge === "New Release") ? (
+                  <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 whitespace-nowrap shrink-0">
+                    New Release
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-descriptionColor truncate">
+                {row.publication_type && (
+                  <span className="truncate">
+                    {row.publication_type_label ||
+                      getPublicationCategoryLabel(row.publication_type)}
+                  </span>
+                )}
+                {row.publication_type && row.publication_focus && (
+                  <span className="text-gray-300 shrink-0">•</span>
+                )}
+                {row.publication_focus && (
+                  <span className="font-medium text-headerColor/75 truncate">
+                    {row.publication_focus}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         );
@@ -171,21 +217,21 @@ export default function PublicationPage() {
       label: "Network",
       accessor: "network_type",
       position: "justify-start",
-      width: "130px",
+      width: "120px",
       formatter: (val: string) => {
         const network = String(val || "psychology").toLowerCase();
         const isPsychology = network === "psychology";
         const isNeuroscience = network === "neuroscience";
 
         return (
-          <div className="px-3">
+          <div className="px-2">
             <span
-              className={`inline-block text-xs leading-[140%] font-semibold px-2.5 py-0.5 rounded-full capitalize whitespace-nowrap ${
+              className={`inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full capitalize whitespace-nowrap ${
                 isPsychology
-                  ? "bg-orengeColor/10 text-orengeColor border border-orengeColor/30"
+                  ? "bg-orengeColor/10 text-orengeColor border border-orengeColor/25"
                   : isNeuroscience
-                    ? "bg-blueColor/10 text-blueColor border border-blueColor/30"
-                    : "bg-primaryColor/10 text-primaryColor border border-primaryColor/30"
+                    ? "bg-blueColor/10 text-blueColor border border-blueColor/25"
+                    : "bg-primaryColor/10 text-primaryColor border border-primaryColor/25"
               }`}
             >
               {val || "Psychology"}
@@ -198,9 +244,9 @@ export default function PublicationPage() {
       label: "Publish Date",
       accessor: "created_at",
       position: "justify-start",
-      width: "140px",
+      width: "130px",
       formatter: (val: string) => (
-        <div className="flex items-center gap-1.5 px-3 text-xs leading-[140%] font-medium text-descriptionColor whitespace-nowrap">
+        <div className="flex items-center gap-1.5 px-2 text-xs font-medium text-descriptionColor whitespace-nowrap tabular-nums">
           <Calendar1 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
           <span>{val ? dayjs(val).format("DD MMM YYYY") : "—"}</span>
         </div>
@@ -210,20 +256,27 @@ export default function PublicationPage() {
       label: "Views",
       accessor: "views_count",
       position: "justify-center",
-      width: "90px",
+      width: "85px",
       formatter: (val: any, row: any) => {
         const isBoosted = Boolean(row.is_boosted || row.is_sponsored);
         return (
           <div
-            className="flex items-center justify-center gap-1.5 px-3 text-sm font-semibold text-headerColor whitespace-nowrap cursor-default"
+            className="flex flex-col items-center justify-center px-2 cursor-default"
             title={
               isBoosted
-                ? `${(row.impressions_count ?? 0).toLocaleString()} impressions • ${(row.clicks_count ?? 0).toLocaleString()} clicks`
-                : `${(val ?? 0).toLocaleString()} total views`
+                ? `${(val ?? 0).toLocaleString()} total views • ${(row.unique_views_count ?? 0).toLocaleString()} unique • ${(row.impressions_count ?? 0).toLocaleString()} impressions • ${(row.clicks_count ?? 0).toLocaleString()} clicks`
+                : `${(val ?? 0).toLocaleString()} total views • ${(row.unique_views_count ?? 0).toLocaleString()} unique`
             }
           >
-            <OpenEyeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
-            <span>{(val ?? 0).toLocaleString()}</span>
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-headerColor tabular-nums whitespace-nowrap">
+              <OpenEyeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
+              <span>{(val ?? 0).toLocaleString()}</span>
+            </div>
+            {row.unique_views_count !== undefined && (
+              <span className="text-[10px] font-medium text-descriptionColor tabular-nums whitespace-nowrap">
+                {Number(row.unique_views_count ?? 0).toLocaleString()} unique
+              </span>
+            )}
           </div>
         );
       },
@@ -232,14 +285,14 @@ export default function PublicationPage() {
       label: "Status",
       accessor: "status",
       position: "justify-center",
-      width: "120px",
+      width: "195px",
       formatter: (_: string, row: any) => <PublicationStatusUpdate row={row} />,
     },
     {
       label: "Action",
       accessor: "actions",
       position: "justify-end",
-      width: "160px",
+      width: "205px",
       formatter: (_: any, row: any) => (
         <PublicationAction ispremium={isPremiumView} row={row} />
       ),
@@ -288,64 +341,63 @@ export default function PublicationPage() {
         </div>
       )}
 
-      {/* Publication Listings Table Section */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-lg sm:text-xl font-bold text-headerColor">
-            Your Publication Listings
-          </h2>
+      {/* Unified Publication Listings Panel */}
+      <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
+        {/* Panel Header Toolbar */}
+        <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-base sm:text-lg font-bold text-headerColor">
+              Your Publication Listings
+            </h2>
+            <span className="inline-flex items-center justify-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-descriptionColor tabular-nums">
+              {pagination?.total ?? publicationsList.length}
+            </span>
+          </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="w-full sm:w-64">
-              <Search placeHolder="Search publications..." className="w-full h-10" />
+              <Search placeHolder="Search publications..." className="w-full h-9.5" />
             </div>
 
-            <div className="w-full sm:w-36">
+            <div className="w-full sm:w-44">
               <SelecteInputField
                 value={statusFilter}
                 onChange={(val) => setStatusFilter(val)}
-                options={[
-                  { value: "all", label: "All Status" },
-                  { value: "active", label: "Active" },
-                  { value: "inactive", label: "Inactive" },
-                  { value: "draft", label: "Draft" },
-                ]}
-                className="h-10! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                options={PUBLICATION_FILTER_STATUS_OPTIONS}
+                className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
               />
             </div>
           </div>
         </div>
 
         {/* Dynamic Table */}
-        <div className="bg-white rounded-2xl border border-borderColor/80 overflow-hidden shadow-xs">
-          <DynamicTable
-            columns={columns}
-            data={publicationsList}
-            tableMinWidth="1000px"
-            header={{
-              bg: "#F9FAFB",
-              padding: "14px 16px",
-              text: "#4B5563",
-              fontWeight: "600",
-              fontSize: "13px",
-            }}
-            rowStyle={{
-              hover: true,
-              hoverbg: "hover:bg-gray-50/70",
-              border:
-                "border-b last:border-b-0 border-x-0 border-borderColor/60",
-            }}
-            noDataMessage={
-              isMyPublicationsLoading || isMyPublicationsFetching
-                ? "Loading publications..."
-                : "No publications found. Click 'Add a New Publication' to create your first article."
-            }
-          />
-        </div>
+        <DynamicTable
+          columns={columns}
+          data={publicationsList}
+          tableMinWidth="1100px"
+          header={{
+            bg: "#F8FAFC",
+            padding: "12px 16px",
+            text: "#64748B",
+            fontWeight: "600",
+            fontSize: "12px",
+          }}
+          rowStyle={{
+            hover: true,
+            hoverbg: "hover:bg-slate-50/70",
+            border:
+              "border-b last:border-b-0 border-x-0 border-borderColor/60",
+          }}
+          noDataMessage={
+            isMyPublicationsLoading || isMyPublicationsFetching
+              ? "Loading publications..."
+              : "No publications found. Click 'Add a New Publication' to create your first article."
+          }
+        />
 
-        {/* Pagination */}
+        {/* Panel Footer Pagination */}
         {pagination && pagination.total > 0 && (
-          <div className="pt-2">
+          <div className="px-5 py-3.5 border-t border-borderColor/60 bg-[#FAFBFD]">
             <Pagination
               page={currentPage}
               pageSize={perPage}
@@ -362,6 +414,16 @@ export default function PublicationPage() {
           </div>
         )}
       </div>
+
+      {previewPublicationId && (
+        <PublicationViewModal
+          open={Boolean(previewPublicationId)}
+          setOpen={(open) => {
+            if (!open) setPreviewPublicationId(null);
+          }}
+          publicationId={previewPublicationId}
+        />
+      )}
     </div>
   );
 }

@@ -1,17 +1,24 @@
 "use client";
 
-import ReportDialog from "@/components/reusable/ReportDialog";
 import {
   useAdvertisementsClickMutation,
   useAdvertisementsImpressionMutation,
 } from "@/feature/slice/post/postSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import {
+  getPublicationCategoryLabel,
+  getPublicationPublisherMeta,
+  getPublicationStatusBadgeClasses,
+  getPublicationStatusLabel,
+} from "@/lib/publicationStatus";
 import { PublicationDataType } from "@/lib/type";
+import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
-import { ChevronRight, Dot, Flag, Sparkles } from "lucide-react";
+import { ChevronRight, FileText } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import PublicationActionMenu from "./PublicationActionMenu";
 
 interface PublicationCardProps {
   publication: PublicationDataType;
@@ -19,13 +26,14 @@ interface PublicationCardProps {
 
 export const PublicationCard = ({ publication }: PublicationCardProps) => {
   const pathName = usePathname();
-  const [reportOpen, setReportOpen] = useState(false);
+  const [publisherImgError, setPublisherImgError] = useState(false);
   const { data: myProfile } = useGetUserProfileQuery("profile");
   const currentUserId = myProfile?.user?.id;
   const isOwner = Boolean(
     currentUserId &&
-      publication?.creator?.id &&
-      Number(currentUserId) === Number(publication.creator.id),
+      (publication?.creator_id || publication?.creator?.id) &&
+      Number(currentUserId) ===
+        Number(publication?.creator_id ?? publication?.creator?.id),
   );
 
   const isBoosted = Boolean(
@@ -160,111 +168,184 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
     }
   };
 
+  const detailHref = pathName?.includes("/publications")
+    ? `${pathName}/${publication.id}`
+    : `/mu/${
+        String(publication.network_type || "").toLowerCase() === "neuroscience"
+          ? "neuroscience-network"
+          : "psychology-network"
+      }/industry/publications/${publication.id}`;
+
+  const categoryLabel =
+    publication.publication_type_label ||
+    getPublicationCategoryLabel(publication.publication_type);
+  const authors = Array.isArray(publication.authors)
+    ? publication.authors.filter(Boolean)
+    : [];
+  const {
+    name: publisherName,
+    image: publisherImage,
+    profileHref: publisherProfileHref,
+  } = getPublicationPublisherMeta(publication);
+
+  const publisherContent = publisherName ? (
+    <>
+      {publisherImage && !publisherImgError ? (
+        <img
+          src={publisherImage}
+          alt={publisherName}
+          onError={() => setPublisherImgError(true)}
+          className="w-5 h-5 rounded-full object-cover border border-borderColor/70 shrink-0"
+        />
+      ) : (
+        <span className="w-5 h-5 rounded-full bg-slate-100 border border-borderColor/70 text-[10px] font-bold text-headerColor inline-flex items-center justify-center shrink-0">
+          {publisherName.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <span
+        className={cn(
+          "font-medium text-headerColor truncate max-w-[180px] sm:max-w-[240px]",
+          publisherProfileHref &&
+            "group-hover/publisher:text-primaryColor group-hover/publisher:underline",
+        )}
+      >
+        {publisherName}
+      </span>
+    </>
+  ) : null;
+
   return (
-    <div
+    <article
       ref={cardRef}
-      className="group flex w-full min-w-0 flex-col items-start gap-2.5 self-stretch border-b border-borderColor py-4 px-1 sm:px-2 md:px-3 transition-colors hover:bg-sectionColor/60"
+      className="group w-full min-w-0 rounded-xl border border-borderColor/70 bg-white p-5 sm:p-6 shadow-2xs transition-all hover:border-primaryColor/40 hover:shadow-sm space-y-3.5"
     >
-      {/* Journal and Tag Row */}
-      <div className="flex w-full min-w-0 flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-        <Link
-          href={`${pathName}/${publication.id}`}
-          onClick={handleLinkClick}
-          className="min-w-0 text-sm sm:text-base font-semibold leading-snug tracking-[0.08px] text-primaryColor hover:underline break-words"
-        >
-          {publication.title}
-        </Link>
-        <div className="flex items-center flex-wrap gap-2 max-w-full">
-          {(publication.is_boosted || publication.is_sponsored) ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
-              <Sparkles className="h-3 w-3 text-amber-600" />
-              Sponsored
-            </span>
+      {/* Editorial Eyebrow + Single Status Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wider min-w-0">
+          <span className="text-primaryColor">{categoryLabel}</span>
+          {publication.publication_focus && (
+            <>
+              <span className="text-borderColor">•</span>
+              <span className="text-descriptionColor">
+                {publication.publication_focus}
+              </span>
+            </>
+          )}
+          {publication.is_boosted || publication.is_sponsored ? (
+            <>
+              <span className="text-borderColor">•</span>
+              <span className="text-amber-600">Sponsored</span>
+            </>
           ) : isNewRelease ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-linear-to-r from-amber-400 to-orange-400 text-white px-2.5 py-0.5 text-xs font-bold shadow-xs">
-              <Sparkles className="h-3 w-3 text-white" />
-              New Release
-            </span>
+            <>
+              <span className="text-borderColor">•</span>
+              <span className="text-amber-600">New Release</span>
+            </>
           ) : null}
-          {publication.publication_type && (
-            <span className="flex items-center capitalize rounded-full border border-borderColor/60 bg-white px-3 py-0.5 text-xs font-medium text-descriptionColor max-w-full truncate">
-              {publication.publication_type}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {publication.status && (
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap shrink-0",
+                getPublicationStatusBadgeClasses(publication.status),
+              )}
+            >
+              {publication.status_label ||
+                getPublicationStatusLabel(publication.status)}
             </span>
+          )}
+          {!isOwner && (publication?.id || publication?.publication_id) && (
+            <PublicationActionMenu
+              reportableId={publication.id || publication.publication_id}
+              targetTitle={publication.title}
+              targetSubtitle={
+                authors.length > 0
+                  ? authors.join(", ")
+                  : publication.industry?.name || undefined
+              }
+            />
           )}
         </div>
       </div>
 
-      {/* Title / Description */}
-      <p className="self-stretch text-xs sm:text-sm font-normal leading-relaxed text-descriptionColor line-clamp-2 break-words">
-        {publication.short_abstract || publication.abstract}
-      </p>
+      {/* Full-Width Title, Scholarly Byline & Abstract */}
+      <div className="space-y-1.5">
+        <Link
+          href={detailHref}
+          onClick={handleLinkClick}
+          className="block text-base sm:text-[18px] font-bold leading-snug tracking-[-0.01em] text-headerColor hover:text-primaryColor transition-colors break-words"
+        >
+          {publication.title}
+        </Link>
 
-      {/* Authors Row */}
-      {publication.authors && publication.authors.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm min-w-0 max-w-full">
-          {publication.authors.map((author, index) => (
-            <span
-              key={index}
-              className="max-w-full truncate px-2.5 sm:px-3 py-0.5 text-xs text-primaryColor font-medium leading-relaxed rounded-full bg-lightGreenColor/50"
-            >
-              {author}
-            </span>
-          ))}
-        </div>
-      )}
+        {authors.length > 0 && (
+          <p className="text-xs sm:text-sm text-headerColor/80 leading-relaxed break-words">
+            <span className="text-descriptionColor font-normal mr-1.5">By</span>
+            <span className="font-medium">{authors.join(", ")}</span>
+          </p>
+        )}
 
-      {/* Date, Meta, and Button Row */}
-      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex items-center flex-wrap gap-y-1 text-xs sm:text-sm text-grayColor1 min-w-0">
+        <p className="text-xs sm:text-sm font-normal leading-relaxed text-descriptionColor line-clamp-2 break-words pt-0.5">
+          {publication.short_abstract || publication.abstract}
+        </p>
+      </div>
+
+      {/* Bottom Metadata & Action Row */}
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-borderColor/50">
+        <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1.5 text-xs text-descriptionColor min-w-0">
+          {publisherContent &&
+            (publisherProfileHref ? (
+              <Link
+                href={publisherProfileHref}
+                className="group/publisher inline-flex items-center gap-1.5 transition-colors min-w-0"
+              >
+                {publisherContent}
+              </Link>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                {publisherContent}
+              </div>
+            ))}
+
+          {publisherContent && publication.created_at && (
+            <span className="text-gray-300">•</span>
+          )}
+
           {publication.created_at && (
             <span>{dayjs(publication.created_at).format("DD MMM YYYY")}</span>
           )}
-          {publication.created_at && publication.network_type && (
-            <Dot className="text-grayColor1 h-4 w-4 shrink-0" />
-          )}
+
           {publication.network_type && (
-            <span className="capitalize">{publication.network_type}</span>
+            <>
+              <span className="text-gray-300">•</span>
+              <span className="capitalize">{publication.network_type}</span>
+            </>
+          )}
+
+          {publication.attachment_url && (
+            <>
+              <span className="text-gray-300">•</span>
+              <span className="inline-flex items-center gap-1 font-medium text-headerColor/75 uppercase">
+                <FileText className="h-3.5 w-3.5 text-descriptionColor" />
+                <span>{publication.file_extension || "PDF"}</span>
+              </span>
+            </>
           )}
         </div>
 
-        <div className="flex items-center gap-3 ml-auto">
-          {!isOwner && (publication?.id || publication?.publication_id) && (
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              aria-label={`Report ${publication.title}`}
-              title="Report"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-headerColor transition-colors cursor-pointer"
-            >
-              <Flag className="h-3.5 w-3.5" />
-              <span>Report</span>
-            </button>
-          )}
+        <div className="flex items-center gap-3 ml-auto shrink-0">
           <Link
-            href={`${pathName}/${publication.id}`}
+            href={detailHref}
             onClick={handleLinkClick}
-            className="flex items-center gap-1 text-sm text-primaryColor hover:underline font-medium transition-transform group-hover:translate-x-0.5"
+            className="inline-flex items-center gap-1 text-xs sm:text-sm text-primaryColor hover:underline font-semibold transition-transform group-hover:translate-x-0.5"
           >
-            <span>Learn more</span>
+            <span>Read Publication</span>
             <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
-
-      {(publication?.id || publication?.publication_id) && (
-        <ReportDialog
-          open={reportOpen}
-          onOpenChange={setReportOpen}
-          reportableType="publication"
-          reportableId={publication.id || publication.publication_id}
-          targetTitle={publication.title}
-          targetSubtitle={
-            Array.isArray(publication.authors) && publication.authors.length > 0
-              ? publication.authors.join(", ")
-              : publication.industry?.name || undefined
-          }
-        />
-      )}
-    </div>
+    </article>
   );
 };

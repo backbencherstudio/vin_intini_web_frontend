@@ -11,6 +11,16 @@ import {
   usePublicationUpdateMutation,
 } from "@/feature/slice/jobs/publicationSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import {
+  PUBLICATION_CATEGORY_OPTIONS,
+  PUBLICATION_FOCUS_OPTIONS,
+  PUBLICATION_NETWORK_OPTIONS,
+  PUBLICATION_STATUS_OPTIONS,
+  getPublicationCategoryLabel,
+  isValidOptionalHttpUrl,
+  normalizeOptionalReferenceUrl,
+  normalizePublicationStatus,
+} from "@/lib/publicationStatus";
 import { CloudUpload, FileText, Loader, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +34,7 @@ type PublicationCreatePageProps = {
 export type PublicationFormData = {
   publication_type: string;
   network_type: string;
+  publication_focus: string;
   title: string;
   abstract: string;
   authors: string[];
@@ -32,25 +43,15 @@ export type PublicationFormData = {
   information_confirmed: boolean;
 };
 
-const networkOptions = [
-  { value: "psychology", label: "Psychology" },
-  { value: "neuroscience", label: "Neuroscience" },
-];
-
-const statusOptions = [
-  { value: "active", label: "Active" },
-  { value: "draft", label: "Draft" },
-  { value: "inactive", label: "Inactive" },
-];
-
 const defaultValues: PublicationFormData = {
-  publication_type: "",
+  publication_type: "academic_peer_reviewed_journals",
   network_type: "psychology",
+  publication_focus: "",
   title: "",
   abstract: "",
   authors: [""],
   website_url: "",
-  status: "active",
+  status: "published",
   information_confirmed: false,
 };
 
@@ -106,14 +107,7 @@ export default function PublicationCreatePage({
   const { data: userProfileData } = useGetUserProfileQuery("user");
   const isPremium = userProfileData?.subscription?.plan_type === "premium";
   const publicationOptions = useMemo(() => {
-    const baseOptions = isPremium
-      ? [
-          { value: "university", label: "University Publications" },
-          { value: "freelance", label: "Freelance Publications" },
-          { value: "other", label: "Other Publications" },
-        ]
-      : [{ value: "professional", label: "Professional Publications" }];
-
+    const baseOptions = [...PUBLICATION_CATEGORY_OPTIONS];
     const existingType = singleResponse?.data?.publication_type;
     if (
       existingType &&
@@ -121,14 +115,16 @@ export default function PublicationCreatePage({
         (opt) => opt.value.toLowerCase() === existingType.trim().toLowerCase(),
       )
     ) {
-      const label =
-        existingType.toLowerCase() === "professional"
-          ? "Professional Publications"
-          : `${existingType.charAt(0).toUpperCase() + existingType.slice(1)} Publications`;
-      return [...baseOptions, { value: existingType, label }];
+      return [
+        ...baseOptions,
+        {
+          value: existingType,
+          label: getPublicationCategoryLabel(existingType),
+        },
+      ];
     }
     return baseOptions;
-  }, [isPremium, singleResponse?.data?.publication_type]);
+  }, [singleResponse?.data?.publication_type]);
 
   const {
     register,
@@ -155,11 +151,18 @@ export default function PublicationCreatePage({
       )?.value || publication.publication_type || "";
 
     const network_type =
-      networkOptions.find(
+      PUBLICATION_NETWORK_OPTIONS.find(
         (option) =>
           option.value.toLowerCase() ===
           publication.network_type?.trim().toLowerCase(),
       )?.value || publication.network_type || "";
+
+    const publication_focus =
+      PUBLICATION_FOCUS_OPTIONS.find(
+        (option) =>
+          option.value.toLowerCase() ===
+          publication.publication_focus?.trim().toLowerCase(),
+      )?.value || publication.publication_focus || "";
 
     const existingAuthors = Array.isArray(publication.authors)
       ? publication.authors
@@ -170,11 +173,12 @@ export default function PublicationCreatePage({
     reset({
       publication_type,
       network_type,
+      publication_focus,
       title: publication.title || "",
       abstract: publication.abstract || publication.short_abstract || "",
       authors: existingAuthors.length > 0 ? existingAuthors : [""],
       website_url: publication.website_url || "",
-      status: publication.status || "active",
+      status: normalizePublicationStatus(publication.status),
       information_confirmed: Boolean(publication.information_confirmed),
     });
     setValue("publication_type", publication_type, {
@@ -183,6 +187,7 @@ export default function PublicationCreatePage({
     setValue("network_type", network_type, {
       shouldValidate: true,
     });
+    setValue("publication_focus", publication_focus);
 
     if (publication.attachment) {
       setExistingAttachmentName(
@@ -195,10 +200,11 @@ export default function PublicationCreatePage({
   // Set default values in create mode
   useEffect(() => {
     if (id) return;
-    const defaultType = isPremium ? "university" : "professional";
-    setValue("publication_type", defaultType, { shouldValidate: true });
+    setValue("publication_type", "academic_peer_reviewed_journals", {
+      shouldValidate: true,
+    });
     setValue("network_type", "psychology", { shouldValidate: true });
-  }, [id, isPremium, setValue]);
+  }, [id, setValue]);
 
   const validateAndSetFile = (file?: File) => {
     if (!file) return;
@@ -279,11 +285,21 @@ export default function PublicationCreatePage({
     const formData = new FormData();
     formData.append("network_type", data.network_type);
     formData.append("publication_type", data.publication_type);
+    if (data.publication_focus?.trim()) {
+      formData.append("publication_focus", data.publication_focus.trim());
+    } else if (id) {
+      formData.append("publication_focus", "");
+    }
     formData.append("title", data.title.trim());
     formData.append("abstract", data.abstract.trim());
     formData.append("authors", JSON.stringify(cleanedAuthors));
-    formData.append("website_url", data.website_url.trim());
-    formData.append("status", data.status);
+    const normalizedWebsiteUrl = normalizeOptionalReferenceUrl(data.website_url);
+    if (normalizedWebsiteUrl) {
+      formData.append("website_url", normalizedWebsiteUrl);
+    } else if (id) {
+      formData.append("website_url", "");
+    }
+    formData.append("status", data.status || "published");
     formData.append(
       "information_confirmed",
       data.information_confirmed ? "1" : "0",
@@ -351,9 +367,9 @@ export default function PublicationCreatePage({
 
         {/* Main Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* Row 1: Publication Category & Network Type */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-          <div className="space-y-1.5">
+        {/* Row 1: Publication Category, Network Category & Publication Focus */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
+          <div className="space-y-1.5 min-w-0">
             <Label
               htmlFor="publication_type"
               className="text-sm text-descriptionColor font-medium"
@@ -383,25 +399,25 @@ export default function PublicationCreatePage({
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <Label
               htmlFor="network_type"
               className="text-sm text-descriptionColor font-medium"
             >
-              Network Type <span className="text-redColor">*</span>
+              Network Category <span className="text-redColor">*</span>
             </Label>
             <Controller
               control={control}
               name="network_type"
-              rules={{ required: "Network type is required" }}
+              rules={{ required: "Network category is required" }}
               render={({ field }) => (
                 <SelecteInputField
                   key={`network_type-${field.value || "empty"}`}
                   id="network_type"
                   value={field.value || undefined}
                   onChange={field.onChange}
-                  placeholder="Select Network"
-                  options={networkOptions}
+                  placeholder="Select Network Category"
+                  options={PUBLICATION_NETWORK_OPTIONS}
                   className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
                 />
               )}
@@ -411,6 +427,31 @@ export default function PublicationCreatePage({
                 {errors.network_type.message}
               </p>
             )}
+          </div>
+
+          <div className="space-y-1.5 min-w-0">
+            <Label
+              htmlFor="publication_focus"
+              className="text-sm text-descriptionColor font-medium"
+            >
+              Publication Focus
+            </Label>
+            <Controller
+              control={control}
+              name="publication_focus"
+              render={({ field }) => (
+                <SelecteInputField
+                  key={`publication_focus-${field.value || "empty"}`}
+                  id="publication_focus"
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                  placeholder="Select Brain Health Focus"
+                  clearLabel="None / General"
+                  options={PUBLICATION_FOCUS_OPTIONS}
+                  className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
+                />
+              )}
+            />
           </div>
         </div>
 
@@ -551,12 +592,13 @@ export default function PublicationCreatePage({
           <ReusableInput
             id="website_url"
             label="Reference Website"
-            required
             placeholder="www.example.com"
             className="rounded-lg text-sm text-headerColor"
             error={errors.website_url?.message}
             {...register("website_url", {
-              required: "Reference website URL is required",
+              validate: (value) =>
+                isValidOptionalHttpUrl(value) ||
+                "Please enter a valid website URL (e.g., https://example.com)",
             })}
           />
 
@@ -572,11 +614,12 @@ export default function PublicationCreatePage({
               name="status"
               render={({ field }) => (
                 <SelecteInputField
+                  key={`status-${field.value || "empty"}`}
                   id="status"
                   value={field.value}
                   onChange={field.onChange}
                   placeholder="Select Status"
-                  options={statusOptions}
+                  options={PUBLICATION_STATUS_OPTIONS}
                   className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
                 />
               )}

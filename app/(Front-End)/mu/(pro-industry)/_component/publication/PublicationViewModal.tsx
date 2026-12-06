@@ -2,6 +2,11 @@
 
 import RootDialog from "@/components/reusable/RootDialog";
 import { useGetSinglePublicationQuery } from "@/feature/slice/jobs/publicationSlice";
+import {
+  getPublicationCategoryLabel,
+  getPublicationStatusBadgeClasses,
+  getPublicationStatusLabel,
+} from "@/lib/publicationStatus";
 import { sanitizeHtml } from "@/lib/utils";
 import { PdfIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
@@ -117,6 +122,29 @@ export default function PublicationViewModal({
                   </div>
                 )}
 
+                {publication.publication_type && (
+                  <div>
+                    <span className="font-semibold text-headerColor">
+                      Category:
+                    </span>{" "}
+                    <span>
+                      {publication.publication_type_label ||
+                        getPublicationCategoryLabel(publication.publication_type)}
+                    </span>
+                  </div>
+                )}
+
+                {publication.publication_focus && (
+                  <div>
+                    <span className="font-semibold text-headerColor">
+                      Focus:
+                    </span>{" "}
+                    <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+                      {publication.publication_focus}
+                    </span>
+                  </div>
+                )}
+
                 <div>
                   <span className="font-semibold text-headerColor">
                     Publication Date:
@@ -147,18 +175,43 @@ export default function PublicationViewModal({
                     </Link>
                   </div>
                 )}
+
+                {publication.status && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-headerColor">
+                      Status:
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getPublicationStatusBadgeClasses(
+                        publication.status,
+                      )}`}
+                    >
+                      {publication.status_label ||
+                        getPublicationStatusLabel(publication.status)}
+                    </span>
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-5 text-xs sm:text-sm text-headerColor font-medium pt-0.5">
-                <div className="flex items-center gap-1.5 text-[#00A0B0]">
-                  <Eye className="w-4 h-4" />
-                  <span className="text-headerColor">
-                    {(publication.views_count ?? 55676).toLocaleString()}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-descriptionColor font-medium pt-0.5">
+                <div className="flex items-center gap-1.5">
+                  <Eye className="w-4 h-4 text-[#00A0B0]" />
+                  <span>Total Views:</span>
+                  <span className="font-semibold text-headerColor tabular-nums">
+                    {(publication.views_count ?? 0).toLocaleString()}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[#00A0B0]">
-                  <ThumbsUp className="w-4 h-4" />
-                  <span className="text-headerColor">
-                    {(publication.likes_count ?? 475).toLocaleString()}
+                <div className="flex items-center gap-1.5">
+                  <Eye className="w-4 h-4 text-emerald-600" />
+                  <span>Unique Views:</span>
+                  <span className="font-semibold text-headerColor tabular-nums">
+                    {(publication.unique_views_count ?? 0).toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <ThumbsUp className="w-4 h-4 text-[#00A0B0]" />
+                  <span>Likes:</span>
+                  <span className="font-semibold text-headerColor tabular-nums">
+                    {(publication.likes_count ?? 0).toLocaleString()}
                   </span>
                 </div>
               </div>

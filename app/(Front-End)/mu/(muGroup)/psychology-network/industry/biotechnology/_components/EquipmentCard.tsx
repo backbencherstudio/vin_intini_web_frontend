@@ -7,7 +7,7 @@ import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { IndustryItemType } from "@/lib/type";
 import { LikeIcon, OpenEyeIcon } from "@/public/svgIcons/Icons";
 import image1 from "@/public/xray.jpg";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Sparkles, Zap } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -76,9 +76,11 @@ export const EquipmentCard = ({
     : isNewRelease
       ? badgeLabel || "New Release"
       : badgeLabel;
-  const badgeGradient = isNewRelease
-    ? "from-amber-400 to-orange-400"
-    : "from-cyan-500 to-blue-500";
+  const badgeGradient = isBoosted
+    ? "from-[#6b4dff] to-[#8b5cf6]"
+    : isNewRelease
+      ? "from-amber-400 to-orange-400"
+      : "from-cyan-500 to-blue-500";
 
   const [isLiked, setIsLiked] = useState<boolean>(toBool(card?.is_liked));
   const [likesCount, setLikesCount] = useState<number>(
@@ -220,12 +222,23 @@ export const EquipmentCard = ({
 
   return (
     <div ref={cardRef} className="h-full">
-      <div className="flex h-full w-full flex-col items-start justify-between gap-3 rounded-[10px] border border-[#ECEFF3] bg-white pt-0 pr-px pb-2 shadow-xs transition-shadow hover:shadow-md">
+      <div
+        className={`flex h-full w-full flex-col items-start justify-between gap-3 rounded-[10px] border pt-0 pr-px pb-2 transition-shadow hover:shadow-md ${
+          isBoosted
+            ? "border-purple-200 ring-1 ring-purple-100 bg-linear-to-b from-purple-50/25 via-white to-white shadow-sm"
+            : "border-[#ECEFF3] bg-white shadow-xs"
+        }`}
+      >
         <div className="relative h-45 w-full overflow-hidden rounded-[10px]">
           {badgeText && (
             <div
-              className={`absolute top-2.5 right-2.5 z-10 flex items-center gap-1 bg-linear-to-r ${badgeGradient} text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm`}
+              className={`absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 bg-linear-to-r ${badgeGradient} text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm`}
             >
+              {isBoosted ? (
+                <Zap className="h-3 w-3 fill-white shrink-0" />
+              ) : (
+                <Sparkles className="h-3 w-3 shrink-0" />
+              )}
               <span>{badgeText}</span>
             </div>
           )}

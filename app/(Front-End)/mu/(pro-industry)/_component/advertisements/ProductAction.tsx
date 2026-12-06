@@ -28,17 +28,27 @@ export default function ProductAction({
   return (
     <>
       <div className={className || "flex items-center justify-end gap-2 pr-3"}>
-        {/* Boost Now Button -> Navigate to dedicated Boosting Plan page */}
-        {isBoosted || isRejected ? (
+        {/* Boost Status / Boost Now Button */}
+        {isBoosted ? (
+          <button
+            type="button"
+            onClick={() => setViewModalOpen(true)}
+            title={
+              row.boost_remaining_text
+                ? `Boosted (${row.boost_remaining_text}) — Click to view stats`
+                : "Boosted — Click to view details"
+            }
+            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Zap className="w-3.5 h-3.5 fill-purple-600 text-purple-600" />
+            <span>Boosted</span>
+          </button>
+        ) : isRejected ? (
           <button
             type="button"
             disabled
-            title={
-              isRejected
-                ? "Rejected products cannot be boosted"
-                : "Already boosted"
-            }
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
+            title="Rejected products cannot be boosted"
+            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed shrink-0 whitespace-nowrap"
           >
             <Zap className="w-3.5 h-3.5 fill-slate-300" />
             <span>Boost Now</span>
@@ -46,7 +56,7 @@ export default function ProductAction({
         ) : (
           <Link
             href={`/mu/products/${row.id}/boosting-plan`}
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition border-[#7C3AED] bg-white text-[#7C3AED] hover:bg-[#F5F3FF] cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition border-[#7C3AED] bg-white text-[#7C3AED] hover:bg-[#F5F3FF] cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Zap className="w-3.5 h-3.5 fill-[#7C3AED]" />
             <span>Boost Now</span>

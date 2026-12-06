@@ -42,7 +42,15 @@ type SponsoredAd = {
     logo?: string;
     tagline?: string;
     is_following?: boolean;
-  };
+  } | null;
+  creator?: {
+    id?: number;
+    name?: string;
+    username?: string | null;
+    title?: string | null;
+    profile_image?: string | null;
+  } | null;
+  network_type?: string | null;
   section_name?: string;
   category_name?: string;
   tags?: string[];
@@ -64,7 +72,7 @@ function PostAddedCard({
   const [isLiked, setIsLiked] = useState(Boolean(ad.is_liked));
   const [likesCount, setLikesCount] = useState(ad.likes_count || 0);
   const [companyLogo, setCompanyLogo] = useState(
-    ad.industry?.logo || emptyImage,
+    ad.industry?.logo || ad.creator?.profile_image || emptyImage,
   );
   const [productImage, setProductImage] = useState(
     ad.image_url || fallbackProductImage,
@@ -85,11 +93,12 @@ function PostAddedCard({
   useEffect(() => {
     setIsLiked(Boolean(ad.is_liked));
     setLikesCount(ad.likes_count || 0);
-    setCompanyLogo(ad.industry?.logo || emptyImage);
+    setCompanyLogo(ad.industry?.logo || ad.creator?.profile_image || emptyImage);
     setProductImage(ad.image_url || fallbackProductImage);
     setIsFollowing(Boolean(ad.industry?.is_following));
   }, [
     ad.industry?.logo,
+    ad.creator?.profile_image,
     ad.image_url,
     ad.is_liked,
     ad.likes_count,
@@ -238,10 +247,14 @@ function PostAddedCard({
     >
       <div className="flex items-start justify-between gap-3 p-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="h-12 w-12 overflow-hidden rounded-lg border border-borderColor bg-gray-50">
+          <div
+            className={`h-12 w-12 overflow-hidden border border-borderColor bg-gray-50 shrink-0 ${
+              !ad.industry?.id && ad.creator ? "rounded-full" : "rounded-lg"
+            }`}
+          >
             <Image
               src={companyLogo}
-              alt={ad.industry?.name || "Advertiser"}
+              alt={ad.industry?.name || ad.creator?.name || "Advertiser"}
               width={96}
               height={96}
               className="h-full w-full object-cover"
@@ -250,15 +263,28 @@ function PostAddedCard({
             />
           </div>
           <div className="min-w-0">
-            <Link
-              href={`/mu/industry/${ad?.industry?.id}`}
-              className="truncate font-semibold text-slate-900"
-            >
-              {ad.industry?.name || "Sponsored"}
-            </Link>
+            {ad.industry?.id ? (
+              <Link
+                href={`/mu/industry/${ad.industry.id}`}
+                className="truncate font-semibold text-slate-900 hover:text-primaryColor hover:underline"
+              >
+                {ad.industry.name || "Sponsored"}
+              </Link>
+            ) : ad.creator ? (
+              <Link
+                href={`/mu/profile/${ad.creator.username || ad.creator.id}`}
+                className="truncate font-semibold text-slate-900 hover:text-primaryColor hover:underline"
+              >
+                {ad.creator.name || "Sponsored"}
+              </Link>
+            ) : (
+              <span className="truncate font-semibold text-slate-900">
+                Sponsored
+              </span>
+            )}
             <p className="truncate text-xs flex items-center gap-1 text-slate-500">
-              {ad.industry?.tagline || "Sponsored"}
-              <Globe2 className="inline h-3 w-3" />
+              {ad.industry?.tagline || ad.creator?.title || "Sponsored"}
+              <Globe2 className="inline h-3 w-3 shrink-0" />
             </p>
             <p className="text-xs font-medium text-primaryColor">Promoted</p>
           </div>
@@ -337,9 +363,9 @@ function PostAddedCard({
                 (ad.ad_type === "publication"
                   ? "Research Publication"
                   : "Product")}{" "}
-              {(ad.product_code || ad.publication_id) && (
+              {ad.ad_type !== "publication" && ad.product_code && (
                 <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5">
-                  ID: #{ad.product_code || ad.publication_id}
+                  ID: #{ad.product_code}
                 </span>
               )}
               {ad.is_new_release && (
