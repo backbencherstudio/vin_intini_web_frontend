@@ -438,17 +438,18 @@ export default function CreateAdvertisementForm({
 
   return (
     <div className="w-full max-w-4xl mx-auto py-4">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-xl md:text-2xl font-bold text-headerColor">
-          {id ? "Edit Product " : "Add Product "}
-        </h1>
-        <p className="text-sm text-descriptionColor mt-1">
-          Add information about your product to help our team review and publish
-          your advertisement accurately.
-        </p>
-        <div className="border-b border-borderColor/60 mt-4" />
-      </div>
+      <div className="bg-white rounded-2xl border border-borderColor p-5 sm:p-7 md:p-9 shadow-xs">
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-xl md:text-2xl font-bold text-headerColor">
+            {id ? "Edit Product" : "Add Product"}
+          </h1>
+          <p className="text-sm text-descriptionColor mt-1">
+            Add information about your product to help our team review and publish
+            your advertisement accurately.
+          </p>
+          <div className="border-b border-borderColor/60 mt-4" />
+        </div>
 
       {isRejectedAd && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs sm:text-sm text-red-900 space-y-1.5">
@@ -906,6 +907,7 @@ export default function CreateAdvertisementForm({
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }
