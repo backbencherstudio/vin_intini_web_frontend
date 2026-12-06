@@ -909,7 +909,7 @@ export default function AdminCreateJobModal({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-1">
               <CustomInput
                 label="Experience Required"
-                placeholder="e.g., 1-Year Required, 5-Years Preferred"
+                placeholder="e.g., 1-Year Required, 5-Years Preferred, etc"
                 value={experience}
                 onChange={(e) => setExperience(e.target.value)}
               />

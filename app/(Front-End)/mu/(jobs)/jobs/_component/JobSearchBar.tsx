@@ -62,14 +62,14 @@ export const JobSearchBar: React.FC<JobSearchBarProps> = ({
     skip: !activeStateId,
   });
 
-  const activeStateObj = useMemo(
-    () =>
-      (statesData?.data || []).find(
-        (s: { id: string | number; name: string; code?: string }) =>
-          String(s.id) === String(activeStateId),
-      ),
-    [statesData, activeStateId],
-  );
+  const activeStateObj = useMemo(() => {
+    const rawStates = statesData?.data ?? statesData;
+    const list = Array.isArray(rawStates) ? rawStates : [];
+    return list.find(
+      (s: { id: string | number; name: string; code?: string }) =>
+        String(s.id) === String(activeStateId),
+    );
+  }, [statesData, activeStateId]);
 
   const { data: citiesData } = useGetStateByCityQuery(
     activeCityId && activeStateObj?.code ? activeStateObj.code : skipToken,
@@ -173,7 +173,7 @@ export const JobSearchBar: React.FC<JobSearchBarProps> = ({
         const label =
           FILTER_JOB_TYPE_OPTIONS.find((o) => o.value === token)?.label || token;
         chips.push({
-          id: `employment_${token}`,
+          id: `employment_type_${token}`,
           label: `Type: ${label}`,
           onRemove: () => removeCsvToken("employment_type", token),
         });
@@ -247,7 +247,7 @@ export const JobSearchBar: React.FC<JobSearchBarProps> = ({
   }, [searchParams, activeStateId, activeCityId, activeStateObj, activeCityName]);
 
   const activeModalCount = activeChips.filter(
-    (chip) => !chip.id.startsWith("employment_"),
+    (chip) => !chip.id.startsWith("employment_type_"),
   ).length;
 
   const employmentTypeTokens = parseCsv(activeFilter).filter(

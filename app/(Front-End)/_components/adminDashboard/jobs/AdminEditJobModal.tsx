@@ -909,7 +909,7 @@ function AdminEditJobForm({ job, onClose, onSuccess }: AdminEditJobFormProps) {
 
           <CustomInput
             label="Experience Required"
-            placeholder="e.g., 1-Year Required, 5-Years Preferred"
+            placeholder="e.g., 1-Year Required, 5-Years Preferred, etc"
             value={experience}
             onChange={(e) => setExperience(e.target.value)}
           />

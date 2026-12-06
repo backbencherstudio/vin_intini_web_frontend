@@ -1071,7 +1071,7 @@ function CreateJobsFrom({ onSuccess, id }: CreateJobsFromProps) {
                 <ReusableInput
                   id="experience"
                   label="Experience Required"
-                  placeholder="e.g., 1-Year Required, 5-Years Preferred"
+                  placeholder="e.g., 1-Year Required, 5-Years Preferred, etc"
                   className="rounded-lg border-borderColor text-sm text-headerColor"
                   error={errors.experience?.message}
                   {...register("experience")}
