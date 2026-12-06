@@ -68,7 +68,7 @@ function cleanText(text?: string | null): string {
     .replace(/approved and published/gi, "approved and activated")
     .replace(/from rejected to published/gi, "from Rejected to Active")
     .replace(/to published/gi, "to Active")
-    .replace(/\bpublished\b/gi, "Active")
+    .replace(/\bpublished\b(?!\s+(?:a|an|new|in|on|the)\b)/gi, "Active")
     .replace(/to reviewing/gi, "to In Review")
     .replace(/to interviewed/gi, "to Interview")
     .replace(/to acceptance/gi, "to Hired")
@@ -170,8 +170,9 @@ function resolveNotificationHref(item: NotificationItem): string {
     return "/mu/products";
   }
 
-  // 6. Post / Comment interactions (Likes, Comments, Replies)
+  // 6. Post / Comment interactions (New posts, Likes, Comments, Replies)
   if (
+    rawType === "NewPostCreatedNotification" ||
     rawType === "PostLikedNotification" ||
     rawType === "PostCommentedNotification" ||
     rawType === "CommentRepliedNotification" ||
@@ -496,7 +497,9 @@ function NotificationPage() {
 
                     <p className="text-sm leading-snug text-headerColor mt-0.5 group-hover:text-black transition-colors">
                       <span className="font-normal">
-                        {cleanText(item?.data?.message)}
+                        {rawType === "NewPostCreatedNotification"
+                          ? item?.data?.message || "published a new post"
+                          : cleanText(item?.data?.message)}
                       </span>
                     </p>
 

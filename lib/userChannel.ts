@@ -11,6 +11,7 @@ type UserChannelCallbacks = {
   onArchivedIndustryConversationUpdated?: (data: any) => void;
   onIndustryConversationRead?: (data: any) => void;
   onBlockUpdated?: (data: any) => void;
+  onNewsfeedPostCreated?: (data: any) => void;
   onNotification?: (data: any) => void;
 };
 
@@ -80,6 +81,9 @@ export function subscribeUserChannel(
   if (callbacks.onBlockUpdated) {
     channel.listen(".UserBlockUpdated", callbacks.onBlockUpdated);
   }
+  if (callbacks.onNewsfeedPostCreated) {
+    channel.listen(".NewsfeedPostCreated", callbacks.onNewsfeedPostCreated);
+  }
   if (callbacks.onNotification) {
     channel.notification(callbacks.onNotification);
   }
@@ -124,6 +128,12 @@ export function subscribeUserChannel(
     if (callbacks.onBlockUpdated) {
       channel.stopListening(".UserBlockUpdated", callbacks.onBlockUpdated);
     }
+    if (callbacks.onNewsfeedPostCreated) {
+      channel.stopListening(
+        ".NewsfeedPostCreated",
+        callbacks.onNewsfeedPostCreated,
+      );
+    }
     if (callbacks.onNotification) {
       channel.stopListening(
         ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated",
@@ -138,6 +148,43 @@ export function subscribeUserChannel(
     if (current.refCount <= 0) {
       userChannels.delete(channelName);
       echo?.leave(channelName);
+    }
+  };
+}
+
+const NEWSFEED_CHANNEL = "newsfeed";
+let newsfeedEntry: ChannelEntry | null = null;
+
+/**
+ * Subscribe to the shared authenticated `newsfeed` channel using reference counting
+ * so public feed updates trigger real-time "New posts" pills cleanly.
+ */
+export function subscribeNewsfeedChannel(
+  onNewPost: (data: any) => void,
+): () => void {
+  if (!echo) {
+    return () => {};
+  }
+
+  if (!newsfeedEntry) {
+    newsfeedEntry = {
+      channel: echo.private(NEWSFEED_CHANNEL),
+      refCount: 0,
+    };
+  }
+
+  newsfeedEntry.refCount += 1;
+  const { channel } = newsfeedEntry;
+  channel.listen(".NewsfeedPostCreated", onNewPost);
+
+  return () => {
+    channel.stopListening(".NewsfeedPostCreated", onNewPost);
+    if (!newsfeedEntry) return;
+
+    newsfeedEntry.refCount -= 1;
+    if (newsfeedEntry.refCount <= 0) {
+      newsfeedEntry = null;
+      echo?.leave(NEWSFEED_CHANNEL);
     }
   };
 }
