@@ -564,7 +564,7 @@ export default function AdvertisementTable({
                       </p>
 
                       {/* Estimated Impressions Box */}
-                      {item.estimated_impressions?.trim() && (
+                      {item.estimated_impressions?.trim() ? (
                         <div
                           className={`my-4 rounded-lg border px-3 py-2.5 text-center ${impressionStyle.box}`}
                         >
@@ -574,6 +574,8 @@ export default function AdvertisementTable({
                             {item.estimated_impressions.trim()}
                           </p>
                         </div>
+                      ) : (
+                        <div className="my-4 border-t border-borderColor" />
                       )}
 
                       {/* Features List */}

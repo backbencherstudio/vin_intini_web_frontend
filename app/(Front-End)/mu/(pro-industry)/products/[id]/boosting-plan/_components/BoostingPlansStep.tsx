@@ -254,7 +254,7 @@ export default function BoostingPlansStep({
                   </p>
 
                   {/* Estimated Impressions Box */}
-                  {item.estimated_impressions?.trim() && (
+                  {item.estimated_impressions?.trim() ? (
                     <div
                       className={`border rounded-lg py-2.5 px-3 text-center my-4 ${impressionStyle.box}`}
                     >
@@ -264,6 +264,8 @@ export default function BoostingPlansStep({
                         {item.estimated_impressions.trim()}
                       </p>
                     </div>
+                  ) : (
+                    <div className="my-4 border-t border-borderColor" />
                   )}
 
                   {/* Features List */}
