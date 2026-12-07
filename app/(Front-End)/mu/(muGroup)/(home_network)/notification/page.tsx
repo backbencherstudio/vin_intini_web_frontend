@@ -6,59 +6,18 @@ import {
   useGetNotificationsQuery,
   useUpdateNotificationReadStatusMutation,
 } from "@/feature/slice/notifications/notificationSlice";
+import {
+  type NotificationItem,
+  resolveNotificationHref,
+} from "@/lib/notificationUtils";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ShieldCheck, BellOff } from "lucide-react";
 import { calculateTime } from "./_components/CalculateTime";
 import NotificationSkeleton from "./_components/NotificationSkeleton";
 import toast from "react-hot-toast";
-
-type NotificationDataType = {
-  connection_request_id?: number;
-  sender_id?: number;
-  sender_name?: string;
-  sender_username?: string | null;
-  inviter_username?: string | null;
-  acceptor_name?: string;
-  applicant_name?: string | null;
-  applicant_id?: number | string | null;
-  sender_profile_image_url?: string | null;
-  acceptor_profile_image_url?: string | null;
-  applicant_profile_url?: string | null;
-  message?: string;
-  description?: string | null;
-  action_url?: string | null;
-  rejection_reason?: string | null;
-  previous_status?: string | null;
-  product_name?: string | null;
-  product_id?: number | string | null;
-  job_id?: number | string | null;
-  job_unique_id?: string | null;
-  job_title?: string | null;
-  industry_id?: number | string | null;
-  industry_name?: string | null;
-  industry_slug?: string | null;
-  status?: string | null;
-  type: string;
-  requested_at?: string;
-  post_id?: number | string | null;
-  comment_id?: number | string | null;
-  reply_id?: number | string | null;
-  group_id?: number | string | null;
-  group_slug?: string | null;
-  conversation_id?: number | string | null;
-};
-
-type NotificationItem = {
-  id: string;
-  type: string;
-  data: NotificationDataType;
-  is_read?: boolean;
-  read_at?: string;
-  created_at: string;
-};
 
 function cleanText(text?: string | null): string {
   if (!text) return "";
@@ -79,218 +38,27 @@ function cleanText(text?: string | null): string {
     .replace(/\(full_time\)/gi, "(Full-time)");
 }
 
-/**
- * Intelligently resolves the destination URL for any notification.
- * Fixes candidate notifications wrongly routing to recruiter-dashboard.
- */
-function resolveNotificationHref(item: NotificationItem): string {
-  const data = item?.data || ({} as NotificationDataType);
-  const rawType = item?.type || data?.type || "";
-  const msg = (data?.message || "").toLowerCase();
-
-  // 1. Candidate Application Status Updates (Candidate perspective)
-  // When an industry updates applicant's status -> Candidate must go to their applications page
-  if (
-    rawType === "JobApplicationStatusUpdatedNotification" ||
-    msg.includes("updated your application") ||
-    msg.includes("your application for")
-  ) {
-    const rawStatus = (data?.status || "").toLowerCase().trim();
-    const statusMap: Record<string, string> = {
-      reviewing: "reviewing",
-      interviewed: "interviewed",
-      shortlisted: "shortlisted",
-      offered: "offered",
-      hired: "hired",
-      rejected: "rejected",
-      pending: "pending",
-    };
-    const mapped = statusMap[rawStatus];
-    const statusParam = mapped ? `?status=${encodeURIComponent(mapped)}` : "";
-    return `/mu/jobs/my-applications${statusParam}`;
-  }
-
-  // 2. Recruiter Job Application Received (Recruiter perspective)
-  // When a candidate applies for an industry's job -> Recruiter goes to applicants list
-  if (
-    rawType === "JobApplicationReceivedNotification" ||
-    msg.includes("applied for your job")
-  ) {
-    if (data?.job_id) {
-      return `/mu/job-listing/${data.job_id}/applicants`;
-    }
-    return "/mu/job-listing";
-  }
-
-  // 3. Admin Job Rejection (Recruiter perspective)
-  // Industry owner should be taken to job details page
-  if (
-    rawType === "JobRejectedNotification" ||
-    (rawType.includes("Job") &&
-      data?.status === "rejected" &&
-      msg.includes("rejected your job"))
-  ) {
-    if (data?.job_id) {
-      return `/mu/job-listing/${data.job_id}/job-details`;
-    }
-    return "/mu/job-listing";
-  }
-
-  // 4. Admin Job Approval / Status Update / Creation (Recruiter perspective)
-  if (
-    rawType === "JobStatusUpdatedNotification" ||
-    rawType === "AdminCreatedJobNotification" ||
-    (rawType.includes("Job") &&
-      (msg.includes("approved") ||
-        msg.includes("posted a new job") ||
-        msg.includes("status of your job")))
-  ) {
-    if (data?.job_id) {
-      return `/mu/job-listing/${data.job_id}/job-details`;
-    }
-    return "/mu/job-listing";
-  }
-
-  // 5. Product Rejection / Status Updates
-  if (
-    rawType === "ProductRejectedNotification" ||
-    rawType === "ProductStatusUpdatedNotification" ||
-    rawType.includes("Product") ||
-    Boolean(data?.product_id)
-  ) {
-    if (
-      data?.product_id &&
-      (data?.status === "rejected" || msg.includes("rejected"))
-    ) {
-      return `/mu/products/${data.product_id}/edit`;
-    }
-    if (data?.product_id) {
-      return `/mu/products/${data.product_id}`;
-    }
-    return "/mu/products";
-  }
-
-  // 6. Post / Comment interactions (New posts, Likes, Comments, Replies)
-  if (
-    rawType === "NewPostCreatedNotification" ||
-    rawType === "PostLikedNotification" ||
-    rawType === "PostCommentedNotification" ||
-    rawType === "CommentRepliedNotification" ||
-    rawType === "ReplyLikedNotification" ||
-    rawType === "CommentLikedNotification" ||
-    msg.includes("commented on your post") ||
-    msg.includes("replied to your comment") ||
-    msg.includes("liked your comment") ||
-    msg.includes("liked your reply") ||
-    Boolean(data?.post_id)
-  ) {
-    if (data?.post_id) {
-      const params = new URLSearchParams();
-
-      const isReplyNotification =
-        rawType === "CommentRepliedNotification" ||
-        rawType === "ReplyLikedNotification" ||
-        msg.includes("replied") ||
-        msg.includes("liked your reply");
-
-      if (isReplyNotification) {
-        if (data?.reply_id) {
-          params.set("reply_id", String(data.reply_id));
-        }
-        if (data?.comment_id) {
-          if (!data?.reply_id) {
-            // Legacy notification format where comment_id was actually reply_id
-            params.set("reply_id", String(data.comment_id));
-          } else {
-            params.set("comment_id", String(data.comment_id));
-          }
-        }
-      } else if (data?.comment_id) {
-        params.set("comment_id", String(data.comment_id));
-      }
-
-      const queryString = params.toString() ? `?${params.toString()}` : "";
-      return `/mu/post/${data.post_id}${queryString}`;
-    }
-  }
-
-  // 7. Group Invitations & Group Activities
-  if (
-    rawType === "GroupInvitationNotification" ||
-    msg.includes("invited you to join")
-  ) {
-    return "/mu/my-network/groups/group-invitation";
-  }
-
-  if (
-    rawType === "GroupInvitationAcceptedNotification" ||
-    Boolean(data?.group_id) ||
-    Boolean(data?.group_slug)
-  ) {
-    const groupTarget = data?.group_id || data?.group_slug;
-    if (groupTarget) {
-      return `/mu/my-network/group/${groupTarget}`;
-    }
-    return "/mu/my-network";
-  }
-
-  // 8. Connection Requests
-  if (
-    rawType === "ConnectionRequestReceivedNotification" ||
-    (msg.includes("connection request") && !msg.includes("accepted"))
-  ) {
-    return "/mu/my-network/connection-requests";
-  }
-
-  if (
-    rawType === "ConnectionRequestAcceptedNotification" ||
-    msg.includes("accepted your connection request")
-  ) {
-    const username = data?.sender_username || data?.acceptor_name;
-    if (username) return `/mu/profile/${username}`;
-    if (data?.sender_id) return `/mu/profile/${data.sender_id}`;
-    return "/mu/my-network";
-  }
-
-  // 9. Messages
-  if (rawType === "NewMessageNotification" || rawType.includes("Message")) {
-    const senderId = data?.sender_id || data?.conversation_id;
-    if (senderId) {
-      return `/mu/message/${senderId}`;
-    }
-    return "/mu/message";
-  }
-
-  // 10. Valid action_url from backend (override if it was wrongly pointing to recruiter-dashboard for candidate)
-  if (data?.action_url && !data.action_url.includes("recruiter-dashboard")) {
-    if (data.action_url.includes("/job-listing/") && data.action_url.endsWith("/edit")) {
-      return data.action_url.replace(/\/edit$/, "/job-details");
-    }
-    return data.action_url;
-  }
-
-  // 11. Profile fallback
-  const targetUsername = data?.sender_username || data?.inviter_username;
-  if (targetUsername) {
-    return `/mu/profile/${targetUsername}`;
-  }
-  if (data?.sender_id) {
-    return `/mu/profile/${data.sender_id}`;
-  }
-
-  return "/mu/notification";
-}
-
 function NotificationPage() {
   const router = useRouter();
   const { data, isLoading } = useGetNotificationsQuery("notifications");
   const [markAsRead] = useUpdateNotificationReadStatusMutation();
   const [clearNotifications, { isLoading: isClearing }] =
     useClearNotificationsMutation();
+  const lastMarkedUnreadIdRef = useRef<string | null>(null);
+
+  const notifications: NotificationItem[] = Array.isArray(data?.data)
+    ? data.data
+    : [];
 
   useEffect(() => {
+    const list: NotificationItem[] = Array.isArray(data?.data) ? data.data : [];
+    const latestUnread = list.find((item) => !item.is_read && !item.read_at);
+    if (!latestUnread) return;
+    if (lastMarkedUnreadIdRef.current === latestUnread.id) return;
+
+    lastMarkedUnreadIdRef.current = latestUnread.id;
     markAsRead("mark-all-as-read");
-  }, [markAsRead]);
+  }, [data, markAsRead]);
 
   if (isLoading) {
     return <NotificationSkeleton />;
@@ -304,8 +72,6 @@ function NotificationPage() {
       console.error("Error clearing notifications:", error);
     }
   };
-
-  const notifications: NotificationItem[] = data?.data || [];
 
   return (
     <section className="w-full bg-white px-3 pb-12 pt-4 md:px-4">
@@ -410,7 +176,10 @@ function NotificationPage() {
               if (isJobApplicationUpdated) {
                 return targetHref;
               }
-              if (item?.data?.industry_id || item?.data?.industry_slug) {
+              if (
+                rawType !== "JobApplicationReceivedNotification" &&
+                (item?.data?.industry_id || item?.data?.industry_slug)
+              ) {
                 return `/mu/industry/${item.data.industry_id || item.data.industry_slug}`;
               }
               const targetUsername =

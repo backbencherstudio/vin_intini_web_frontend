@@ -1,4 +1,5 @@
 import baseApiSlice from "@/feature/slice/baseApi";
+import { getInvalidationTagsForNotification } from "@/lib/notificationUtils";
 import { subscribeUserChannel } from "@/lib/userChannel";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
@@ -12,8 +13,12 @@ export const useRealtimeNotifications = (
     if (!userId) return;
 
     return subscribeUserChannel(userId, {
-      onNotification: () => {
-        dispatch(baseApiSlice.util.invalidateTags(["Notifications"]));
+      onNotification: (data) => {
+        dispatch(
+          baseApiSlice.util.invalidateTags(
+            getInvalidationTagsForNotification(data) as any,
+          ),
+        );
       },
     });
   }, [userId, dispatch]);

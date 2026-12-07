@@ -86,6 +86,7 @@ const connectSlice = baseApiSlice.injectEndpoints({
         url: `/connections/requests/${id}/ignore`,
         method: "POST",
       }),
+      invalidatesTags: ["connect"],
     }),
   }),
 });

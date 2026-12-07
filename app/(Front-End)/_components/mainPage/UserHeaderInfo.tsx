@@ -22,9 +22,14 @@ import { resetPostComposeState } from "@/feature/slice/postCompose/postComposeSl
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { persistor } from "@/feature/store";
 import { disconnectEcho } from "@/lib/echo";
+import {
+  getInvalidationTagsForNotification,
+  getRealtimeNotificationPopupMeta,
+} from "@/lib/notificationUtils";
 import { subscribeUserChannel } from "@/lib/userChannel";
 import { clearToken } from "@/lib/token";
 import emptyImage from "@/public/empty_user.jpg";
+import { ShieldCheck } from "lucide-react";
 import {
   CompanyIcon,
   DashboardIcon,
@@ -61,7 +66,16 @@ function UserHeaderInfo() {
     text: string;
     href: string;
   } | null>(null);
+  const [newNotificationPopup, setNewNotificationPopup] = useState<{
+    key: number;
+    sender: string;
+    image: string | null;
+    text: string;
+    href: string;
+    isSystem: boolean;
+  } | null>(null);
   const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const notifPopupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasCompany = Boolean(
     userProfileData?.industry?.has_company ||
       userProfileData?.industry?.company?.id
@@ -325,8 +339,32 @@ function UserHeaderInfo() {
           data,
         );
       },
-      onNotification: () => {
-        dispatch(baseApiSlice.util.invalidateTags(["Notifications"]));
+      onNotification: (data: any) => {
+        dispatch(
+          baseApiSlice.util.invalidateTags(
+            getInvalidationTagsForNotification(data) as any,
+          ),
+        );
+
+        if (pathnameRef.current === "/mu/notification") {
+          return;
+        }
+
+        const meta = getRealtimeNotificationPopupMeta(data);
+        if (!meta) return;
+
+        setNewMessagePopup(null);
+        setNewNotificationPopup({
+          key: Date.now(),
+          ...meta,
+        });
+        if (notifPopupTimerRef.current) {
+          clearTimeout(notifPopupTimerRef.current);
+        }
+        notifPopupTimerRef.current = setTimeout(() => {
+          setNewNotificationPopup(null);
+          notifPopupTimerRef.current = null;
+        }, 4500);
       },
       onBlockUpdated: () => {
         dispatch(
@@ -344,6 +382,7 @@ function UserHeaderInfo() {
     return () => {
       unsubscribe();
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      if (notifPopupTimerRef.current) clearTimeout(notifPopupTimerRef.current);
     };
   }, [dispatch, hasCompany, reduxStore, userProfileData?.user?.id]);
 
@@ -371,6 +410,7 @@ function UserHeaderInfo() {
     }
   };
   const isMessagePage = patheName.startsWith("/mu/message");
+  const isNotificationPage = patheName === "/mu/notification";
 
   // Track cached tier from localStorage to eliminate any flash during page transition / loading
   const [cachedTier, setCachedTier] = useState<string | null>(() => {
@@ -484,19 +524,70 @@ function UserHeaderInfo() {
               />
             </>
           )}
-          <Link
-            href={`/mu/notification`}
-            className="relative flex justify-center items-center "
-          >
-            {notificationCountData?.data?.unread_count > 0 && (
-              <span className="absolute -top-2 -right-2 flex justify-center items-center text-[0.625rem] w-4 h-4 text-whiteColor rounded-full bg-redColor">
-                {notificationCountData?.data?.unread_count > 99
-                  ? "99+"
-                  : notificationCountData?.data?.unread_count}
-              </span>
+          <div className="relative flex items-center">
+            {!isNotificationPage && newNotificationPopup && (
+              <div
+                key={newNotificationPopup.key}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  const targetHref = newNotificationPopup.href || "/mu/notification";
+                  setNewNotificationPopup(null);
+                  router.push(targetHref);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    const targetHref = newNotificationPopup.href || "/mu/notification";
+                    setNewNotificationPopup(null);
+                    router.push(targetHref);
+                  }
+                }}
+                className="animate-pop-in absolute top-full right-0 mt-2 z-50 w-64 rounded-lg bg-white shadow-lg border border-gray-100 p-3 cursor-pointer hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex items-start gap-2.5">
+                  <div className="w-10 h-10 shrink-0 overflow-hidden rounded-full border border-primaryColor/40 flex items-center justify-center bg-bgColor">
+                    {newNotificationPopup.isSystem ? (
+                      <div className="w-full h-full bg-[#e8f8f9] text-primaryColor flex items-center justify-center">
+                        <ShieldCheck className="w-5 h-5 text-primaryColor" />
+                      </div>
+                    ) : (
+                      <Image
+                        src={newNotificationPopup.image || emptyImage}
+                        width={150}
+                        height={150}
+                        unoptimized
+                        className="rounded-full w-full h-full object-center object-cover"
+                        alt=""
+                      />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-headerColor truncate">
+                      {newNotificationPopup.sender}{" "}
+                      <span className="inline-block w-2 h-2 rounded-full bg-primaryColor"></span>
+                    </p>
+                    <p className="text-xs text-gray-600 line-clamp-2 mt-0.5 wrap-break-words">
+                      {newNotificationPopup.text}
+                    </p>
+                  </div>
+                </div>
+              </div>
             )}
-            <NotificationIcon className="text-grayColor1" />
-          </Link>
+            <Link
+              href={`/mu/notification`}
+              className="relative flex justify-center items-center "
+            >
+              {notificationCountData?.data?.unread_count > 0 && (
+                <span className="absolute -top-2 -right-2 flex justify-center items-center text-[0.625rem] w-4 h-4 text-whiteColor rounded-full bg-redColor">
+                  {notificationCountData?.data?.unread_count > 99
+                    ? "99+"
+                    : notificationCountData?.data?.unread_count}
+                </span>
+              )}
+              <NotificationIcon className="text-grayColor1" />
+            </Link>
+          </div>
           <div className="relative flex items-center">
             {!isMessagePage && newMessagePopup && (
               <div

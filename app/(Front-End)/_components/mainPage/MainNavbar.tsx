@@ -26,7 +26,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType } from "react";
 import { HiOutlineMenu, HiX } from "react-icons/hi";
-import { useRealtimeNotifications } from "../../mu/(muGroup)/(home_network)/notification/_components/useRealtimeNotifications";
 import UserHeaderInfo from "./UserHeaderInfo";
 
 export default function MainNavbar() {
@@ -56,8 +55,6 @@ export default function MainNavbar() {
     !isIndustry &&
     (user?.subscription?.plan_type === "premium" ||
       Boolean(user?.subscription?.is_subscribed));
-
-  useRealtimeNotifications(user?.user.id);
 
   const isActive = (href: string): boolean => {
     if (href === "/mu/home") {
