@@ -63,7 +63,7 @@ async function runTokenRefresh(tokenBeforeLock: string | null): Promise<string |
   return null;
 }
 
-async function refreshAccessTokenOnce(): Promise<string | null> {
+export async function refreshAccessTokenOnce(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {

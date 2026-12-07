@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import PostList from "@/app/(Front-End)/_components/mainPage/post/PostList";
 import RelatedIndustry from "../../(pro-industry)/_component/RelatedIndustry";
 

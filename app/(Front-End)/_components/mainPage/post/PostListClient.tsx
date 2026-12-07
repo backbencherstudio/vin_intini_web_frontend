@@ -10,6 +10,7 @@ import {
 import emptyImage from "@/public/empty_user.jpg";
 import { ArrowUp, Loader2 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PostCard from "./PostCard";
 import PostCardSkleton from "./PostCardSkleton";
@@ -58,6 +59,7 @@ export default function PostListClient({
   const [isFetching, setIsFetching] = useState(false);
   const [pendingNewPosts, setPendingNewPosts] = useState<PendingNewPost[]>([]);
   const [isRefreshingNewPosts, setIsRefreshingNewPosts] = useState(false);
+  const router = useRouter();
 
   const { data: userProfileData } = useGetUserProfileQuery("userProfile");
   const currentUserId = userProfileData?.user?.id;
@@ -209,6 +211,9 @@ export default function PostListClient({
         if (res) {
           setDataResponse(res);
         }
+        if (!isMainNewsfeed) {
+          router.refresh();
+        }
       } catch (err) {
         console.error("Failed to refresh feed after post creation:", err);
       }
@@ -218,7 +223,7 @@ export default function PostListClient({
     return () => {
       window.removeEventListener("post-created", handlePostCreated);
     };
-  }, [initialUrl]);
+  }, [initialUrl, isMainNewsfeed, router]);
 
   // Ensure only one video plays at a time across the entire feed
   useEffect(() => {

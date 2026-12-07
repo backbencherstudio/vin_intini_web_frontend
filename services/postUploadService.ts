@@ -1,4 +1,4 @@
-import { baseApiSlice } from "@/feature/slice/baseApi";
+import { baseApiSlice, refreshAccessTokenOnce } from "@/feature/slice/baseApi";
 import {
   dismissUpload,
   setError,
@@ -45,7 +45,10 @@ let activeXhr: XMLHttpRequest | null = null;
 let lastConfig: BackgroundUploadConfig | null = null;
 let dismissTimer: NodeJS.Timeout | null = null;
 
-export async function startBackgroundPostUpload(config: BackgroundUploadConfig) {
+export async function startBackgroundPostUpload(
+  config: BackgroundUploadConfig,
+  hasRetriedAuth = false,
+) {
   lastConfig = config;
 
   if (dismissTimer) {
@@ -122,6 +125,26 @@ export async function startBackgroundPostUpload(config: BackgroundUploadConfig) 
 
     xhr.onload = () => {
       activeXhr = null;
+      if (xhr.status === 401 && !hasRetriedAuth) {
+        refreshAccessTokenOnce()
+          .then((newToken) => {
+            if (newToken) {
+              return startBackgroundPostUpload(config, true).then(resolve, reject);
+            }
+            const errorMsg = "Your session expired. Please log in again.";
+            store.dispatch(setError(errorMsg));
+            toast.error(errorMsg);
+            reject(new Error(errorMsg));
+          })
+          .catch(() => {
+            const errorMsg = "Your session expired. Please log in again.";
+            store.dispatch(setError(errorMsg));
+            toast.error(errorMsg);
+            reject(new Error(errorMsg));
+          });
+        return;
+      }
+
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const res = JSON.parse(xhr.responseText);

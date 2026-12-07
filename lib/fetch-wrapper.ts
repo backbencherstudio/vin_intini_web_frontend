@@ -68,7 +68,24 @@ export const fetchWrapper = async (
     config.next = next;
   }
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, config);
+  let response = await fetch(`${BASE_URL}${endpoint}`, config);
+
+  if (response.status === 401 && typeof window !== "undefined") {
+    try {
+      const { refreshAccessTokenOnce } = await import("@/feature/slice/baseApi");
+      const newToken = await refreshAccessTokenOnce();
+      if (newToken) {
+        const retryHeaders = new Headers(config.headers);
+        retryHeaders.set("Authorization", `Bearer ${newToken}`);
+        response = await fetch(`${BASE_URL}${endpoint}`, {
+          ...config,
+          headers: retryHeaders,
+        });
+      }
+    } catch {
+      // fall through to unauthorized handling below
+    }
+  }
 
   if (response.status === 401) {
     if (typeof window !== "undefined") {
