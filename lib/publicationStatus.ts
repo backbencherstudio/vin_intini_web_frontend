@@ -3,11 +3,15 @@ import { BRAIN_HEALTH_INTEREST_OPTIONS } from "@/lib/onboardingConstants";
 export const PUBLICATION_CATEGORY_OPTIONS = [
   {
     value: "academic_peer_reviewed_journals",
-    label: "Academic/Peer-Review Journal",
+    label: "Academic/Peer-Reviewed Journal",
   },
   {
     value: "case_studies_clinical_publications",
     label: "Case Study / Clinical Publication",
+  },
+  {
+    value: "student_research_papers",
+    label: "Student Research / Paper",
   },
   {
     value: "government_institutional_reports",
@@ -16,10 +20,6 @@ export const PUBLICATION_CATEGORY_OPTIONS = [
   {
     value: "popular_news_magazines_tertiary_overviews",
     label: "Popular News, Magazine, Tertiary Overview",
-  },
-  {
-    value: "student_research_papers",
-    label: "Student Research / Paper",
   },
 ];
 

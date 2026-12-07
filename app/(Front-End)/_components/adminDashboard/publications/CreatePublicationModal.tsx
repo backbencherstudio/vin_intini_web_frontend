@@ -584,7 +584,7 @@ export default function CreatePublicationModal({
             <CustomInput
               label="Authors (Comma Separated)"
               type="text"
-              placeholder="e.g., Dr. J. Smith, Prof. Alan Turing"
+              placeholder="e.g., Harper R. Smith or Smith, H. R."
               value={authors}
               onChange={(e) => setAuthors(e.target.value)}
             />

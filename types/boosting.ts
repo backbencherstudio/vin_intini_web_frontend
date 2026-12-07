@@ -5,7 +5,7 @@ export interface BoostPackage {
   duration_days: number;
   price: number;
   daily_price: number;
-  estimated_impressions: string;
+  estimated_impressions: string | null;
   badge: string; // e.g. "Basic Free", "Most Popular Plan", "Best Value"
   features: string[];
   status?: "active" | "inactive";
@@ -48,7 +48,7 @@ export interface OrderSummary {
   plan_title: string; // e.g. "Basic Free Boosting" or "Custom Boosting (20 Days)"
   duration_days: number; // e.g. 7
   duration_text: string; // e.g. "7 Days"
-  estimated_impressions: string; // e.g. "Est. 5k – 10k Impression"
+  estimated_impressions: string | null; // e.g. "Est. 5k – 10k Impression"
   subtotal: number; // e.g. 19.99
   subtotal_formatted: string; // e.g. "$19.99"
   vat: number; // e.g. 0.00

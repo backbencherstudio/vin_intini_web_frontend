@@ -72,7 +72,7 @@ const getOrdinalLabel = (num: number): string => {
   }
 };
 
-const AUTHOR_PLACEHOLDER = "e.g., Dr. J. Smith";
+const AUTHOR_PLACEHOLDER = "e.g., Harper R. Smith or Smith, H. R.";
 
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;

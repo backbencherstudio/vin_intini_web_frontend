@@ -178,7 +178,7 @@ export default function BoostingPlansStep({
             ? `${chosenPkg.duration_days} Days`
             : `${activeDays} Days`,
           estimated_impressions: chosenPkg
-            ? chosenPkg.estimated_impressions
+            ? chosenPkg.estimated_impressions?.trim() || null
             : `Est. ${minImpressionsK}k – ${maxImpressionsK}k Impression`,
           subtotal: calcPrice,
           subtotal_formatted: `$${calcPrice.toFixed(2)}`,
@@ -254,16 +254,17 @@ export default function BoostingPlansStep({
                   </p>
 
                   {/* Estimated Impressions Box */}
-                  <div
-                    className={`border rounded-lg py-2.5 px-3 text-center my-4 ${impressionStyle.box}`}
-                  >
-                    <p
-                      className={`text-sm font-semibold ${impressionStyle.text}`}
+                  {item.estimated_impressions?.trim() && (
+                    <div
+                      className={`border rounded-lg py-2.5 px-3 text-center my-4 ${impressionStyle.box}`}
                     >
-                      {item.estimated_impressions ||
-                        `Est. ${(item.duration_days || 7) * 2}k - ${(item.duration_days || 7) * 5}k Impression`}
-                    </p>
-                  </div>
+                      <p
+                        className={`text-sm font-semibold ${impressionStyle.text}`}
+                      >
+                        {item.estimated_impressions.trim()}
+                      </p>
+                    </div>
+                  )}
 
                   {/* Features List */}
                   <div className="space-y-4 my-4 mt-6">

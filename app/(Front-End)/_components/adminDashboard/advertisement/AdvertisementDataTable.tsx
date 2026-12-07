@@ -275,6 +275,7 @@ export default function AdvertisementTable({
     const payload: BoostPackagePayload = {
       ...form,
       name: form.name.trim(),
+      estimated_impressions: form.estimated_impressions?.trim() || null,
       target_entity: "product",
       placements: activePlacements,
       duration_days: Number(form.duration_days),
@@ -563,16 +564,17 @@ export default function AdvertisementTable({
                       </p>
 
                       {/* Estimated Impressions Box */}
-                      <div
-                        className={`my-4 rounded-lg border px-3 py-2.5 text-center ${impressionStyle.box}`}
-                      >
-                        <p
-                          className={`text-sm font-semibold ${impressionStyle.text}`}
+                      {item.estimated_impressions?.trim() && (
+                        <div
+                          className={`my-4 rounded-lg border px-3 py-2.5 text-center ${impressionStyle.box}`}
                         >
-                          {item.estimated_impressions ||
-                            `Est. ${(item.duration_days || 7) * 2}k – ${(item.duration_days || 7) * 5}k Impressions`}
-                        </p>
-                      </div>
+                          <p
+                            className={`text-sm font-semibold ${impressionStyle.text}`}
+                          >
+                            {item.estimated_impressions.trim()}
+                          </p>
+                        </div>
+                      )}
 
                       {/* Features List */}
                       <div className="my-4 mt-5 space-y-3.5">

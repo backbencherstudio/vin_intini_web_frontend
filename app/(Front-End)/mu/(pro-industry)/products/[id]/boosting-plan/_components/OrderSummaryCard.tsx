@@ -87,7 +87,12 @@ export default function OrderSummaryCard({
             {orderSummary.plan_title}
           </p>
           <p className="text-xs text-primaryColor font-semibold mt-1">
-            {orderSummary.estimated_impressions} • {orderSummary.duration_text}
+            {[
+              orderSummary.estimated_impressions?.trim(),
+              orderSummary.duration_text,
+            ]
+              .filter(Boolean)
+              .join(" • ")}
           </p>
         </div>
         <span className="text-base font-semibold text-headerColor">
