@@ -21,9 +21,14 @@ import RootDialog from "@/components/reusable/RootDialog";
 import { resetPostComposeState } from "@/feature/slice/postCompose/postComposeSlice";
 import { htmlToPlainText, textToHtml } from "@/lib/utils";
 import { ImageUploadIcon } from "@/public/svgIcons/Icons";
+import {
+  formatUploadFileSize,
+  startBackgroundPostUpload,
+  truncateUploadFileName,
+} from "@/services/postUploadService";
 import { ArrowLeft, Loader, MessageSquare, X } from "lucide-react";
 import Image from "next/image";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -33,6 +38,9 @@ type PreviewMedia = {
   file?: File;
   isObjectUrl?: boolean;
   id?: number;
+  fileName?: string;
+  fileSize?: string;
+  fileSizeBytes?: number;
 };
 
 function GroupPostCreateDialog({
@@ -47,6 +55,7 @@ function GroupPostCreateDialog({
   postData?: any;
 }) {
   const params = useParams();
+  const router = useRouter();
   const groupsId = Array.isArray(params?.groupId)
     ? params.groupId[0]
     : params?.groupId;
@@ -101,41 +110,76 @@ function GroupPostCreateDialog({
     });
   }, [postData]);
 
+  const previewMediaRef = useRef<PreviewMedia[]>([]);
+  useEffect(() => {
+    previewMediaRef.current = previewMedia;
+  }, [previewMedia]);
+
   useEffect(() => {
     return () => {
-      previewMedia.forEach((item) => {
+      previewMediaRef.current.forEach((item) => {
         if (item.isObjectUrl) {
           URL.revokeObjectURL(item.source);
         }
       });
     };
-  }, [previewMedia]);
+  }, []);
 
   const handleMediaButtonClick = () => {
     mediaInputRef.current?.click();
   };
 
   const handleMediaChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []).filter(
-      (file) =>
-        file.type.startsWith("image/") || file.type.startsWith("video/"),
-    );
+    const rawFiles = Array.from(event.target.files || []);
+    const validFiles: File[] = [];
 
-    if (files.length === 0) {
+    for (const file of rawFiles) {
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+
+      if (!isImage && !isVideo) {
+        toast.error(
+          `"${truncateUploadFileName(file.name)}" is not a supported image or video format.`,
+        );
+        continue;
+      }
+
+      const maxSize = isImage ? 25 * 1024 * 1024 : 200 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error(
+          `"${truncateUploadFileName(file.name)}" (${formatUploadFileSize(file.size)}) exceeds the ${isImage ? "25MB" : "200MB"} size limit.`,
+          { duration: 5000 },
+        );
+        continue;
+      }
+
+      validFiles.push(file);
+    }
+
+    if (validFiles.length === 0) {
+      event.target.value = "";
       return;
     }
 
-    const nextMedia = files.map((file) => ({
+    if (previewMedia.length + validFiles.length > 10) {
+      toast.error("You can upload a maximum of 10 media files per post.");
+      event.target.value = "";
+      return;
+    }
+
+    const nextMedia: PreviewMedia[] = validFiles.map((file) => ({
       source: URL.createObjectURL(file),
       type: (file.type.startsWith("video/") ? "video" : "image") as
         | "image"
         | "video",
       file,
       isObjectUrl: true,
+      fileName: truncateUploadFileName(file.name),
+      fileSize: formatUploadFileSize(file.size),
+      fileSizeBytes: file.size,
     }));
 
     setPreviewMedia((previous) => [...previous, ...nextMedia]);
-
     event.target.value = "";
   };
 
@@ -179,11 +223,18 @@ function GroupPostCreateDialog({
   };
 
   const handleSubmit = async () => {
+    if (isLoading || isUpdating) return;
+
+    const resolvedGroupId = groupId || groupsId;
     const trimmedText = postText.trim();
-    const newMediaCount = previewMedia.filter((item) => item.file).length;
+    const newFiles = previewMedia.filter((item) => Boolean(item.file));
+    const hasMedia = newFiles.length > 0;
+    const hasVideo = newFiles.some((item) => item.type === "video");
+    const videoItem = newFiles.find((item) => item.type === "video");
+
     if (
       !trimmedText &&
-      newMediaCount === 0 &&
+      newFiles.length === 0 &&
       removedMediaIds.length === 0 &&
       !postData?.id
     ) {
@@ -193,7 +244,7 @@ function GroupPostCreateDialog({
     const formData = new FormData();
     formData.append("description", textToHtml(postText));
     formData.append("visibility", "groups");
-    formData.append("group_ids[]", String(groupId || groupsId));
+    formData.append("group_ids[]", String(resolvedGroupId));
     previewMedia.forEach((media) => {
       if (media.file) {
         formData.append("media[]", media.file);
@@ -207,11 +258,38 @@ function GroupPostCreateDialog({
       });
     }
 
+    // Same background upload dock experience as Home Newsfeed when uploading media
+    if (hasMedia) {
+      const targetUrl = postData?.id
+        ? `/groups/${resolvedGroupId}/posts/${postData.id}`
+        : `/posts`;
+
+      setOpen(false);
+      dispatch(resetPostComposeState());
+      setPostText("");
+      setPreviewMedia([]);
+      setRemovedMediaIds([]);
+
+      startBackgroundPostUpload({
+        url: targetUrl,
+        formData,
+        fileName:
+          videoItem?.fileName || newFiles[0]?.fileName || "Media attachment",
+        fileSize: videoItem?.fileSize || newFiles[0]?.fileSize,
+        isVideo: hasVideo,
+        postExcerpt: trimmedText.slice(0, 70),
+      }).catch((error) => {
+        console.error("Background group post upload error:", error);
+      });
+
+      return;
+    }
+
     try {
       const response = postData?.id
         ? await updateGroupPost({
             id: postData.id,
-            groupId: groupId || groupsId,
+            groupId: resolvedGroupId,
             body: formData,
           }).unwrap()
         : await createPost(formData).unwrap();
@@ -222,20 +300,16 @@ function GroupPostCreateDialog({
             ? "Post updated successfully"
             : "Post created successfully"),
       );
+      router.refresh();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("post-created"));
       }
       dispatch(resetPostComposeState());
-      previewMedia.forEach((item) => {
-        if (item.isObjectUrl) {
-          URL.revokeObjectURL(item.source);
-        }
-      });
       setPostText("");
       setPreviewMedia([]);
       setRemovedMediaIds([]);
       setOpen(false);
-    } catch (error) {
+    } catch (error: any) {
       toast.error(
         error?.data?.message ||
           (postData?.id ? "Failed to update post" : "Failed to create post"),

@@ -20,7 +20,7 @@ function GroupPostList({ groupId }: { groupId?: string }) {
     ? { query: `${resolvedGroupId}?page=${tempPage}&per_page=${limit}` }
     : skipToken;
 
-  const { data, isLoading, isFetching } =
+  const { data, isLoading, isFetching, refetch } =
     useGetGroupTimelineQuery(groupTimelineArg);
   const { page, setPage, combinedData, hasMore } = useLoadMore(
     data,
@@ -28,14 +28,28 @@ function GroupPostList({ groupId }: { groupId?: string }) {
     limit,
   );
 
-
   useEffect(() => {
     setTempPage(page);
   }, [page]);
 
+  useEffect(() => {
+    const handlePostCreated = () => {
+      setPage(1);
+      setTempPage(1);
+      if (resolvedGroupId && page === 1) {
+        refetch();
+      }
+    };
+
+    window.addEventListener("post-created", handlePostCreated);
+    return () => {
+      window.removeEventListener("post-created", handlePostCreated);
+    };
+  }, [page, refetch, resolvedGroupId, setPage]);
+
   return (
     <section className=" grid-cols-1  grid gap-4">
-      {isFetching ? (
+      {isLoading || (isFetching && combinedData.length === 0) ? (
         Array.from({ length: 2 }).map((_, index) => (
           <PostCardSkleton key={index} />
         ))

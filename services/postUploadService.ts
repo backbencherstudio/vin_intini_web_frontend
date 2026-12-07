@@ -11,6 +11,26 @@ import { store } from "@/feature/store";
 import { getToken } from "@/lib/token";
 import toast from "react-hot-toast";
 
+export function formatUploadFileSize(bytes: number): string {
+  if (!bytes) return "0 MB";
+  if (bytes >= 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  }
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  return `${(bytes / 1024).toFixed(0)} KB`;
+}
+
+export function truncateUploadFileName(name: string, maxLen = 32): string {
+  if (!name || name.length <= maxLen) return name || "";
+  const lastDot = name.lastIndexOf(".");
+  if (lastDot === -1) return `${name.slice(0, maxLen - 3)}...`;
+  const ext = name.slice(lastDot);
+  const base = name.slice(0, lastDot);
+  return `${base.slice(0, Math.max(8, maxLen - ext.length - 3))}...${ext}`;
+}
+
 export interface BackgroundUploadConfig {
   url: string; // e.g. "/posts" or "/industry/post/create"
   formData: FormData;
