@@ -2,6 +2,7 @@
 
 import ButtonReuseable from "@/components/reusable/CustomButton";
 import SmartEmojiPicker from "@/components/reusable/SmartEmojiPicker";
+import baseApiSlice from "@/feature/slice/baseApi";
 import { useCommentPostByIdMutation } from "@/feature/slice/post/commentSlice";
 import { ImageUploadIcon } from "@/public/svgIcons/Icons";
 import { Loader, X } from "lucide-react";
@@ -9,6 +10,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { useDispatch } from "react-redux";
 
 type SubmitPayload = {
   text: string;
@@ -39,6 +41,7 @@ function CommentBoxArea({
   onSuccess?: () => void;
 }) {
   const [commentText, setCommentText] = useState("");
+  const dispatch = useDispatch();
   const [commentPostById, { isLoading , isError}] = useCommentPostByIdMutation();
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -189,8 +192,29 @@ function CommentBoxArea({
       setPreviewUrl(null);
       onCancelReply?.();
       onSuccess?.();
-    } catch (error) {
-      toast.error(error?.data?.message || "Failed to post comment");
+    } catch (error: any) {
+      const rawMessage = String(error?.data?.message || "");
+      const code = String(error?.data?.code || "");
+      const isDeletedTarget =
+        error?.status === 404 ||
+        code === "PARENT_COMMENT_DELETED" ||
+        code === "TARGET_REPLY_DELETED" ||
+        code === "POST_DELETED" ||
+        rawMessage.toLowerCase().includes("parent id is invalid") ||
+        rawMessage.toLowerCase().includes("no longer available");
+
+      const friendlyMessage = rawMessage.toLowerCase().includes("parent id is invalid")
+        ? "This comment is no longer available because it was deleted."
+        : rawMessage.toLowerCase().includes("reply to reply id is invalid")
+          ? "The reply you are replying to is no longer available because it was deleted."
+          : rawMessage || "Failed to post comment";
+
+      toast.error(friendlyMessage);
+
+      if (isDeletedTarget) {
+        dispatch(baseApiSlice.util.invalidateTags(["Comment", "Post"]));
+        onCancelReply?.();
+      }
     }
   };
 
