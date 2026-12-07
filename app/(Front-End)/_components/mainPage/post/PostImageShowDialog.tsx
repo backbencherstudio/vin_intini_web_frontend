@@ -5,7 +5,7 @@ import { PostFeedType } from "@/lib/type";
 import { formatContentForDisplay, formatPostDate } from "@/lib/utils";
 import emptyImage from "@/public/empty_user.jpg";
 import { CommentIcon, LikeIcon } from "@/public/svgIcons/Icons";
-import { ChevronLeft, ChevronRight, Loader2, Play, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Maximize2, Minimize2, Play, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -189,6 +189,7 @@ function PostImageShowDialog({
   autoPlayVideo = false,
 }: PostImageShowDialogProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [showComments, setShowComments] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -199,7 +200,10 @@ function PostImageShowDialog({
   useEffect(() => {
     if (open) {
       setIsExpanded(false);
+      setIsFullscreen(false);
       setShowComments(true);
+    } else {
+      setIsFullscreen(false);
     }
   }, [open, post?.id]);
 
@@ -259,6 +263,10 @@ function PostImageShowDialog({
   const handleZoomIn = () => updateZoom(zoom + 0.5);
   const handleZoomOut = () => updateZoom(zoom - 0.5);
   const handleResetZoom = () => updateZoom(1);
+  const handleToggleFullscreen = () => {
+    setPan({ x: 0, y: 0 });
+    setIsFullscreen((prev) => !prev);
+  };
 
   const handleStageWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (activeIsVideo) return;
@@ -284,10 +292,11 @@ function PostImageShowDialog({
     if (!isDragging || !dragOriginRef.current) return;
     const dx = e.clientX - dragOriginRef.current.x;
     const dy = e.clientY - dragOriginRef.current.y;
-    const maxOffset = (zoom - 1) * 260;
+    const maxOffsetX = (zoom - 1) * (isFullscreen ? 650 : 280);
+    const maxOffsetY = (zoom - 1) * (isFullscreen ? 450 : 260);
     setPan({
-      x: Math.max(-maxOffset, Math.min(maxOffset, dragOriginRef.current.panX + dx)),
-      y: Math.max(-maxOffset, Math.min(maxOffset, dragOriginRef.current.panY + dy)),
+      x: Math.max(-maxOffsetX, Math.min(maxOffsetX, dragOriginRef.current.panX + dx)),
+      y: Math.max(-maxOffsetY, Math.min(maxOffsetY, dragOriginRef.current.panY + dy)),
     });
   };
 
@@ -313,6 +322,11 @@ function PostImageShowDialog({
       }
       if (event.key === "ArrowRight" && mediaItems.length > 1) {
         goToNextMedia();
+      }
+      if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        handleToggleFullscreen();
+        return;
       }
       if (!activeIsVideo) {
         if (event.key === "+" || event.key === "=") {
@@ -409,21 +423,26 @@ function PostImageShowDialog({
     <RootDialog
       open={open}
       setOpen={setOpen}
-      className="w-[96vw] sm:w-[94vw] sm:max-w-[94vw] lg:max-w-6xl h-[92dvh] lg:h-[85vh] max-h-[850px] border-0 p-0 rounded-xl overflow-hidden bg-white shadow-2xl gap-0"
+      hideCloseButton={isFullscreen}
+      className={
+        isFullscreen
+          ? "w-screen h-dvh sm:max-w-none max-w-none max-h-none border-0 p-0 rounded-none overflow-hidden bg-[#0b0d10] shadow-none gap-0"
+          : "w-[96vw] sm:w-[94vw] sm:max-w-[94vw] lg:max-w-6xl h-[92dvh] lg:h-[85vh] max-h-[850px] border-0 p-0 rounded-xl overflow-hidden bg-white shadow-2xl gap-0"
+      }
       ariaLabel="Post media preview"
       ariaDescription="LinkedIn-style post image preview with details and comments"
     >
       <div className="flex flex-col lg:flex-row h-full w-full overflow-hidden">
         {/* Mobile/Tablet Header (keeps built-in X button on crisp white bar) */}
-        {post && renderAuthorHeader("flex lg:hidden")}
+        {post && !isFullscreen && renderAuthorHeader("flex lg:hidden")}
 
         {/* Left / Top Theater Media Stage */}
         <div
           ref={stageRef}
           className={`relative bg-[#0b0d10] flex items-center justify-center overflow-hidden select-none ${
-            post
-              ? "h-[40dvh] sm:h-[46dvh] shrink-0 lg:h-full lg:flex-1 lg:min-w-0"
-              : "h-[80vh] w-full flex-1"
+            isFullscreen || !post
+              ? "h-full w-full flex-1"
+              : "h-[40dvh] sm:h-[46dvh] shrink-0 lg:h-full lg:flex-1 lg:min-w-0"
           }`}
         >
           {mediaItems.length > 1 && (
@@ -432,44 +451,72 @@ function PostImageShowDialog({
             </div>
           )}
 
-          {!activeIsVideo && (
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-white backdrop-blur-xs border border-white/10">
-              <button
-                type="button"
-                onClick={handleZoomOut}
-                disabled={zoom <= 1}
-                title="Zoom out (-)"
-                aria-label="Zoom out"
-                className="rounded-full p-1 transition hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer"
-              >
-                <ZoomOut className="h-4 w-4" />
-              </button>
-              <span className="min-w-11 text-center text-xs font-medium tabular-nums">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={handleZoomIn}
-                disabled={zoom >= 4}
-                title="Zoom in (+)"
-                aria-label="Zoom in"
-                className="rounded-full p-1 transition hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer"
-              >
-                <ZoomIn className="h-4 w-4" />
-              </button>
-              {zoom > 1 && (
+          <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              title={isFullscreen ? "Exit full screen (F)" : "Full screen (F)"}
+              aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs border border-white/10 transition hover:bg-black/80 cursor-pointer"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+
+            {!activeIsVideo && (
+              <div className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-white backdrop-blur-xs border border-white/10">
                 <button
                   type="button"
-                  onClick={handleResetZoom}
-                  title="Reset zoom (0)"
-                  aria-label="Reset zoom"
-                  className="ml-0.5 rounded-full border-l border-white/15 pl-1.5 pr-1 py-1 transition hover:bg-white/15 cursor-pointer"
+                  onClick={handleZoomOut}
+                  disabled={zoom <= 1}
+                  title="Zoom out (-)"
+                  aria-label="Zoom out"
+                  className="rounded-full p-1 transition hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <ZoomOut className="h-4 w-4" />
                 </button>
-              )}
-            </div>
-          )}
+                <span className="min-w-11 text-center text-xs font-medium tabular-nums">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={handleZoomIn}
+                  disabled={zoom >= 4}
+                  title="Zoom in (+)"
+                  aria-label="Zoom in"
+                  className="rounded-full p-1 transition hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                {zoom > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleResetZoom}
+                    title="Reset zoom (0)"
+                    aria-label="Reset zoom"
+                    className="ml-0.5 rounded-full border-l border-white/15 pl-1.5 pr-1 py-1 transition hover:bg-white/15 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {isFullscreen && (
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                title="Close"
+                aria-label="Close"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs border border-white/10 transition hover:bg-black/80 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
 
           {mediaItems.length > 1 && (
             <button
@@ -529,7 +576,7 @@ function PostImageShowDialog({
                         height={1000}
                         unoptimized
                         draggable={false}
-                        sizes="(max-width: 1024px) 96vw, 65vw"
+                        sizes={isFullscreen ? "100vw" : "(max-width: 1024px) 96vw, 65vw"}
                         style={
                           isCurrent
                             ? {
@@ -580,7 +627,7 @@ function PostImageShowDialog({
         </div>
 
         {/* Right / Bottom LinkedIn-style Post Details & Comments Panel */}
-        {post && (
+        {post && !isFullscreen && (
           <div className="flex flex-col flex-1 min-h-0 lg:flex-none lg:w-[390px] xl:w-[420px] lg:h-full bg-white border-t lg:border-t-0 lg:border-l border-borderColor">
             {/* Desktop Header */}
             {renderAuthorHeader("hidden lg:flex")}
