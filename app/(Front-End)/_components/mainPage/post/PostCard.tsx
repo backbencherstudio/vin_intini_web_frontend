@@ -34,7 +34,14 @@ function PostCard({
   const [isCommented, setIsCommented] = useState(
     Boolean(targetCommentId || targetReplyId)
   );
+  const [syncedCommentCount, setSyncedCommentCount] = useState<number | null>(
+    null,
+  );
   const [likeList, setLikeList] = useState(false);
+
+  useEffect(() => {
+    setSyncedCommentCount(null);
+  }, [post?.id, post?.total_comment]);
 
   useEffect(() => {
     if (targetCommentId || targetReplyId) {
@@ -253,7 +260,7 @@ function PostCard({
           className=" cursor-pointer"
           onClick={() => setIsCommented((previous) => !previous)}
         >
-          <span>{post?.total_comment || 0} comments</span>
+          <span>{(syncedCommentCount ?? post?.total_comment) || 0} comments</span>
         </button>
       </div>
 
@@ -283,6 +290,7 @@ function PostCard({
             post={post}
             targetCommentId={targetCommentId}
             targetReplyId={targetReplyId}
+            onTotalCommentsChange={setSyncedCommentCount}
           />
         </div>
       )}

@@ -34,10 +34,12 @@ function PostComment({
   post,
   targetCommentId,
   targetReplyId,
+  onTotalCommentsChange,
 }: {
   post?: PostFeedType;
   targetCommentId?: string | number | null;
   targetReplyId?: string | number | null;
+  onTotalCommentsChange?: (total: number) => void;
 }) {
   const CONNECTOR_START_OFFSET = 44;
   const limit = 5;
@@ -203,10 +205,24 @@ function PostComment({
     [CONNECTOR_START_OFFSET],
   );
 
-  useEffect(() => {
-    const newItems: CommentItem[] = commentData?.data || [];
+  const handleCommentDeleted = useCallback((deletedCommentId: number) => {
+    setComments((prev) =>
+      prev.filter((comment) => Number(comment.id) !== Number(deletedCommentId)),
+    );
+    setOpenReplyCommentId((previous) =>
+      previous === deletedCommentId ? null : previous,
+    );
+    setActiveReplyTarget((previous) =>
+      previous?.commentId === deletedCommentId ? null : previous,
+    );
+  }, []);
 
-    if (!newItems.length) return;
+  useEffect(() => {
+    if (!commentData) return;
+
+    const newItems: CommentItem[] = Array.isArray(commentData?.data)
+      ? commentData.data
+      : [];
 
     setComments((prev) => {
       if (page === 1) return newItems;
@@ -222,6 +238,12 @@ function PostComment({
     });
   }, [commentData, page]);
 
+
+  useEffect(() => {
+    if (typeof commentData?.pagination?.total === "number") {
+      onTotalCommentsChange?.(commentData.pagination.total);
+    }
+  }, [commentData?.pagination?.total, onTotalCommentsChange]);
 
   const totalComments = commentData?.pagination?.total || 0;
   const loadedComments = comments.length || commentData?.data?.length || 0;
@@ -317,6 +339,7 @@ function PostComment({
                   depth={0}
                   onReply={handleReply}
                   onToggleReplies={handleToggleReplies}
+                  onDeleted={handleCommentDeleted}
                   isRepliesOpen={openReplyCommentId === item.id}
                   isHighlighted={Boolean(isTargetComment)}
                   highlightLabel="Highlighted comment"

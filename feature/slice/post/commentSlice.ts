@@ -59,7 +59,7 @@ export const commentApi = baseApiSlice.injectEndpoints({
         url: `/comment/${commentId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Comment"],
+      invalidatesTags: ["Comment", "Post"],
     }),
 
     deleteReply: builder.mutation({
@@ -67,7 +67,7 @@ export const commentApi = baseApiSlice.injectEndpoints({
         url: `/reply/${replyId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Comment"],
+      invalidatesTags: ["Comment", "Post"],
     }),
   }),
 });

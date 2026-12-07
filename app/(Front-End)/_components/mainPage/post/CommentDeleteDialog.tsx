@@ -10,10 +10,12 @@ function CommentDeleteDialog({
   open,
   setOpen,
   commentId,
+  onDeleted,
 }: {
   open: boolean;
   setOpen: (value: boolean) => void;
-  commentId?: number ;
+  commentId?: number;
+  onDeleted?: (commentId: number) => void;
 }) {
   const [deleteComment, { isLoading }] = useDeleteCommentMutation();
   const handleDeletePost = async () => {
@@ -21,6 +23,9 @@ function CommentDeleteDialog({
       const response = await deleteComment(commentId ?? "").unwrap();
       toast.success(response?.message || "Comment deleted successfully");
       setOpen(false);
+      if (commentId != null) {
+        onDeleted?.(commentId);
+      }
     } catch (error) {
       console.error("Failed to delete comment:", error);
       toast.error(error?.data?.message || "Failed to delete comment");

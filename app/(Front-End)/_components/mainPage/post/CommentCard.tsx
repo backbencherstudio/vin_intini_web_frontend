@@ -20,6 +20,7 @@ export default function CommentRow({
   parentCommentId,
   onReply,
   onToggleReplies,
+  onDeleted,
   isRepliesOpen,
   isHighlighted = false,
   highlightLabel,
@@ -35,6 +36,7 @@ export default function CommentRow({
     targetReplyId?: number,
   ) => void;
   onToggleReplies?: (commentId: number) => void;
+  onDeleted?: (commentId: number) => void;
   isRepliesOpen?: boolean;
   isHighlighted?: boolean;
   highlightLabel?: string;
@@ -354,6 +356,7 @@ export default function CommentRow({
           open={commentDeleteOpen}
           setOpen={setCommentDeleteOpen}
           commentId={item?.id}
+          onDeleted={onDeleted}
         />
       )}
       {commentReplyDeleteOpen && (
