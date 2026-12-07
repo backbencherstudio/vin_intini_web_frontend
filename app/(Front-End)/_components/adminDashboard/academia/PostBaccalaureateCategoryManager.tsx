@@ -407,7 +407,7 @@ export default function PostBaccalaureateCategoryManager() {
             Post-Baccalaureate Filter Categories
           </h3>
           <p className="text-sm text-gray-500 mt-0.5">
-            Add, rename, toggle visibility, or drag/reorder categories. Active categories appear in this exact order in the public Filter Degree dropdown.
+            Add, rename, toggle visibility, or drag/reorder categories. Active categories appear in this exact order in the public Degree Filter dropdown.
           </p>
         </div>
 

@@ -67,7 +67,7 @@ export default function AcademiHeader({
                 {filterData && (
                     <div className="sm:max-w-60.5 px-2 py-1 flex sm:grid sm:grid-cols-[auto_1fr] gap-2 md:gap-3 items-center justify-between bg-sectionColor w-full md:w-fit rounded-lg">
                         <h2 className="text-descriptionColor text-sm md:text-base font-normal leading-[150%] tracking-[0.08px] whitespace-nowrap">
-                            Filter Degree
+                            Degree Filter
                         </h2>
                         <Select
                             value={selectedDegree}
