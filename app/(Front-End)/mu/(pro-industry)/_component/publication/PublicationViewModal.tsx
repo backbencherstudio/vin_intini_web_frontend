@@ -6,6 +6,7 @@ import {
   getPublicationCategoryLabel,
   getPublicationStatusBadgeClasses,
   getPublicationStatusLabel,
+  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 import { sanitizeHtml } from "@/lib/utils";
 import { PdfIcon } from "@/public/svgIcons/Icons";
@@ -134,16 +135,28 @@ export default function PublicationViewModal({
                   </div>
                 )}
 
-                {publication.publication_focus && (
-                  <div>
-                    <span className="font-semibold text-headerColor">
-                      Focus:
-                    </span>{" "}
-                    <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-                      {publication.publication_focus}
-                    </span>
-                  </div>
-                )}
+                {(() => {
+                  const focusItems = parsePublicationFocusList(
+                    publication.publication_focus,
+                    publication.publication_focuses,
+                  );
+                  if (focusItems.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-headerColor">
+                        Focus:
+                      </span>
+                      {focusItems.map((focus) => (
+                        <span
+                          key={focus}
+                          className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700"
+                        >
+                          {focus}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 <div>
                   <span className="font-semibold text-headerColor">

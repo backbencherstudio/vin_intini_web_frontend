@@ -10,6 +10,7 @@ import {
   getPublicationPublisherMeta,
   getPublicationStatusBadgeClasses,
   getPublicationStatusLabel,
+  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 import { PublicationDataType } from "@/lib/type";
 import { cn } from "@/lib/utils";
@@ -223,14 +224,27 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wider min-w-0">
           <span className="text-primaryColor">{categoryLabel}</span>
-          {publication.publication_focus && (
-            <>
-              <span className="text-borderColor">•</span>
-              <span className="text-descriptionColor">
-                {publication.publication_focus}
-              </span>
-            </>
-          )}
+          {(() => {
+            const focusItems = parsePublicationFocusList(
+              publication.publication_focus,
+              publication.publication_focuses,
+            );
+            if (focusItems.length === 0) return null;
+            const preview = focusItems.slice(0, 2).join(", ");
+            const remaining = focusItems.length - 2;
+            return (
+              <>
+                <span className="text-borderColor">•</span>
+                <span
+                  title={focusItems.join(", ")}
+                  className="text-descriptionColor"
+                >
+                  {preview}
+                  {remaining > 0 ? ` (+${remaining} more)` : ""}
+                </span>
+              </>
+            );
+          })()}
           {publication.is_boosted || publication.is_sponsored ? (
             <>
               <span className="text-borderColor">•</span>

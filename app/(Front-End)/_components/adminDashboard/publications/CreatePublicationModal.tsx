@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
+import MultiSelectInputField from "@/components/reusable/InputFiled/MultiSelectInputField";
 import CustomButton from "@/components/reusable/dashboard/CustomButton";
 import CustomInput from "@/components/reusable/dashboard/CustomInput";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
@@ -33,6 +34,7 @@ import {
   isValidOptionalHttpUrl,
   normalizeOptionalReferenceUrl,
   normalizePublicationStatus,
+  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 
 export interface CreatePublicationModalProps {
@@ -44,11 +46,6 @@ export interface CreatePublicationModalProps {
 }
 
 const NETWORK_OPTIONS: SelectOption[] = PUBLICATION_NETWORK_OPTIONS;
-
-const FOCUS_OPTIONS: SelectOption[] = [
-  { label: "None / General", value: "__NONE__" },
-  ...PUBLICATION_FOCUS_OPTIONS,
-];
 
 const STATUS_OPTIONS: SelectOption[] = PUBLICATION_STATUS_OPTIONS;
 
@@ -82,7 +79,7 @@ export default function CreatePublicationModal({
   const [publicationType, setPublicationType] = useState<string>(
     "academic_peer_reviewed_journals",
   );
-  const [publicationFocus, setPublicationFocus] = useState<string>("__NONE__");
+  const [publicationFocus, setPublicationFocus] = useState<string[]>([]);
   const [authors, setAuthors] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [abstract, setAbstract] = useState("");
@@ -166,7 +163,12 @@ export default function CreatePublicationModal({
       setPublicationType(
         editingPublication.publication_type || "academic_peer_reviewed_journals",
       );
-      setPublicationFocus(editingPublication.publication_focus || "__NONE__");
+      setPublicationFocus(
+        parsePublicationFocusList(
+          editingPublication.publication_focus,
+          editingPublication.publication_focuses,
+        ),
+      );
       setAuthors(
         Array.isArray(editingPublication.authors)
           ? editingPublication.authors.join(", ")
@@ -222,7 +224,7 @@ export default function CreatePublicationModal({
         defaultNetwork === "neuroscience" ? "neuroscience" : "psychology"
       );
       setPublicationType("academic_peer_reviewed_journals");
-      setPublicationFocus("__NONE__");
+      setPublicationFocus([]);
       setAuthors("");
       setWebsiteUrl("");
       setAbstract("");
@@ -325,8 +327,8 @@ export default function CreatePublicationModal({
       formData.append("title", title.trim());
       formData.append("network_type", networkType);
       formData.append("publication_type", publicationType);
-      if (publicationFocus && publicationFocus !== "__NONE__") {
-        formData.append("publication_focus", publicationFocus);
+      if (publicationFocus.length > 0) {
+        formData.append("publication_focus", JSON.stringify(publicationFocus));
       } else if (isEditing) {
         formData.append("publication_focus", "");
       }
@@ -528,8 +530,8 @@ export default function CreatePublicationModal({
           )}
         </div>
 
-        {/* 3. Category, Network & Publication Focus row */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* 3. Category, Network & Publication Focus */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <CustomSelect
               label="Publication Category *"
@@ -557,16 +559,23 @@ export default function CreatePublicationModal({
               <p className="mt-1 text-xs text-red-500">{errors.network_type}</p>
             )}
           </div>
+        </div>
 
-          <div>
-            <CustomSelect
-              label="Publication Focus"
-              options={FOCUS_OPTIONS}
-              value={publicationFocus}
-              onChange={(val) => setPublicationFocus(String(val))}
-              placeholder="Select Focus Area"
-            />
-          </div>
+        <div>
+          <label
+            htmlFor="admin_publication_focus"
+            className="mb-1.5 block text-xs font-semibold text-gray-700"
+          >
+            Publication Focus – Select All That Apply
+          </label>
+          <MultiSelectInputField
+            id="admin_publication_focus"
+            value={publicationFocus}
+            onChange={setPublicationFocus}
+            options={PUBLICATION_FOCUS_OPTIONS}
+            placeholder="Select Focus Areas – Select All That Apply"
+            className="h-10.5 text-xs sm:text-sm"
+          />
         </div>
 
         {/* 4. Authors & Reference URL row */}
@@ -575,7 +584,7 @@ export default function CreatePublicationModal({
             <CustomInput
               label="Authors (Comma Separated)"
               type="text"
-              placeholder="e.g. Dr. Jane Smith, Prof. Alan Turing"
+              placeholder="e.g., Dr. J. Smith, Prof. Alan Turing"
               value={authors}
               onChange={(e) => setAuthors(e.target.value)}
             />

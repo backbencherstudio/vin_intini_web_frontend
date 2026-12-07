@@ -1,6 +1,7 @@
 "use client";
 
 import JoditEditor from "@/components/reusable/InputFiled/JoditEditor";
+import MultiSelectInputField from "@/components/reusable/InputFiled/MultiSelectInputField";
 import ReusableInput from "@/components/reusable/InputFiled/ReusableInput";
 import SelecteInputField from "@/components/reusable/InputFiled/SelecteInputField";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,6 +21,7 @@ import {
   isValidOptionalHttpUrl,
   normalizeOptionalReferenceUrl,
   normalizePublicationStatus,
+  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 import { CloudUpload, FileText, Loader, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -34,7 +36,7 @@ type PublicationCreatePageProps = {
 export type PublicationFormData = {
   publication_type: string;
   network_type: string;
-  publication_focus: string;
+  publication_focus: string[];
   title: string;
   abstract: string;
   authors: string[];
@@ -46,7 +48,7 @@ export type PublicationFormData = {
 const defaultValues: PublicationFormData = {
   publication_type: "academic_peer_reviewed_journals",
   network_type: "psychology",
-  publication_focus: "",
+  publication_focus: [],
   title: "",
   abstract: "",
   authors: [""],
@@ -70,7 +72,7 @@ const getOrdinalLabel = (num: number): string => {
   }
 };
 
-const AUTHOR_PLACEHOLDER = "e.g., Dr. Vincent P. Intini";
+const AUTHOR_PLACEHOLDER = "e.g., Dr. J. Smith";
 
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
@@ -157,12 +159,10 @@ export default function PublicationCreatePage({
           publication.network_type?.trim().toLowerCase(),
       )?.value || publication.network_type || "";
 
-    const publication_focus =
-      PUBLICATION_FOCUS_OPTIONS.find(
-        (option) =>
-          option.value.toLowerCase() ===
-          publication.publication_focus?.trim().toLowerCase(),
-      )?.value || publication.publication_focus || "";
+    const publication_focus = parsePublicationFocusList(
+      publication.publication_focus,
+      publication.publication_focuses,
+    );
 
     const existingAuthors = Array.isArray(publication.authors)
       ? publication.authors
@@ -285,8 +285,8 @@ export default function PublicationCreatePage({
     const formData = new FormData();
     formData.append("network_type", data.network_type);
     formData.append("publication_type", data.publication_type);
-    if (data.publication_focus?.trim()) {
-      formData.append("publication_focus", data.publication_focus.trim());
+    if (Array.isArray(data.publication_focus) && data.publication_focus.length > 0) {
+      formData.append("publication_focus", JSON.stringify(data.publication_focus));
     } else if (id) {
       formData.append("publication_focus", "");
     }
@@ -368,7 +368,7 @@ export default function PublicationCreatePage({
         {/* Main Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Row 1: Publication Category, Network Category & Publication Focus */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
           <div className="space-y-1.5 min-w-0">
             <Label
               htmlFor="publication_type"
@@ -429,26 +429,24 @@ export default function PublicationCreatePage({
             )}
           </div>
 
-          <div className="space-y-1.5 min-w-0">
+          <div className="space-y-1.5 min-w-0 md:col-span-2">
             <Label
               htmlFor="publication_focus"
               className="text-sm text-descriptionColor font-medium"
             >
-              Publication Focus
+              Publication Focus – Select All That Apply
             </Label>
             <Controller
               control={control}
               name="publication_focus"
               render={({ field }) => (
-                <SelecteInputField
-                  key={`publication_focus-${field.value || "empty"}`}
+                <MultiSelectInputField
                   id="publication_focus"
-                  value={field.value || ""}
+                  value={Array.isArray(field.value) ? field.value : []}
                   onChange={field.onChange}
-                  placeholder="Select Brain Health Focus"
-                  clearLabel="None / General"
+                  placeholder="Select Brain Health Focus – Select All That Apply"
                   options={PUBLICATION_FOCUS_OPTIONS}
-                  className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
+                  className="h-12 md:h-13"
                 />
               )}
             />

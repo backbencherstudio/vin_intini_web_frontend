@@ -39,18 +39,18 @@ function NeuroscienceBioTechLayout({
 
   const tabs: IndustryFeedTabItem[] = [
     {
-      id: "all-products",
-      label: "All Products View",
-      href: "/mu/neuroscience-network/industry/biotechnology",
-      icon: <LayoutGrid className="w-4 h-4" />,
-      count: productsCount,
-    },
-    {
       id: "sections",
       label: "Categories View",
-      href: "/mu/neuroscience-network/industry/biotechnology/sections",
+      href: "/mu/neuroscience-network/industry/biotechnology",
       icon: <Menu className="w-4 h-4" />,
       count: sectionsCount,
+    },
+    {
+      id: "all-products",
+      label: "All Products View",
+      href: "/mu/neuroscience-network/industry/biotechnology/all-products",
+      icon: <LayoutGrid className="w-4 h-4" />,
+      count: productsCount,
     },
   ];
 

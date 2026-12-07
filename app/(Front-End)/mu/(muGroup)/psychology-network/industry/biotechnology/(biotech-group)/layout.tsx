@@ -35,18 +35,18 @@ function BioTechLayout({ children }: { children: React.ReactNode }) {
   const tabs: IndustryFeedTabItem[] = useMemo(
     () => [
       {
-        id: "all-products",
-        label: "All Products View",
-        href: "/mu/psychology-network/industry/biotechnology",
-        icon: <LayoutGrid className="w-4 h-4" />,
-        count: productsCount,
-      },
-      {
         id: "sections",
         label: "Categories View",
-        href: "/mu/psychology-network/industry/biotechnology/sections",
+        href: "/mu/psychology-network/industry/biotechnology",
         icon: <Menu className="w-4 h-4" />,
         count: sectionsCount,
+      },
+      {
+        id: "all-products",
+        label: "All Products View",
+        href: "/mu/psychology-network/industry/biotechnology/all-products",
+        icon: <LayoutGrid className="w-4 h-4" />,
+        count: productsCount,
       },
     ],
     [productsCount, sectionsCount],

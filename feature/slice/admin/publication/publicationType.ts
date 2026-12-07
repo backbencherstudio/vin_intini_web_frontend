@@ -60,6 +60,7 @@ export interface PublicationItem {
   publication_type: PublicationType;
   publication_type_label?: string;
   publication_focus?: string | null;
+  publication_focuses?: string[];
   status: PublicationStatus;
   authors: string[];
   short_abstract?: string;

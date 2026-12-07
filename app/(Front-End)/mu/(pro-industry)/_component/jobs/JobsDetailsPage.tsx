@@ -26,6 +26,10 @@ import {
 import { getSafeExternalUrl, sanitizeJobHtml } from "@/lib/jobSecurityHelpers";
 import { getEffectiveJobStatus } from "@/lib/jobStatusHelper";
 import { getStatusStyle } from "@/components/reusable/CommonStatusDropdown";
+import {
+  getEmploymentOfferingLabel,
+  normalizeLevelOptionValue,
+} from "@/public/demoData/RealData";
 
 function parseDateSafe(dateStr?: string | null): Date | null {
   if (!dateStr) return null;
@@ -225,11 +229,14 @@ function JobsDetailsPage({ id }: { id: string }) {
               <InfoRow label="Network" value={job.network_type} />
               <InfoRow label="Work Mode" value={job.work_mode} />
               <InfoRow label="Employment Type" value={job.employment_type} />
-              <InfoRow label="Career Level" value={job.level} />
+              <InfoRow
+                label="Career Level"
+                value={normalizeLevelOptionValue(job.level)}
+              />
               <InfoRow label="Experience Required" value={job.experience} />
               <InfoRow
                 label="Employment Offering"
-                value={job.employment_offering}
+                value={getEmploymentOfferingLabel(job.employment_offering)}
               />
             </div>
           </section>

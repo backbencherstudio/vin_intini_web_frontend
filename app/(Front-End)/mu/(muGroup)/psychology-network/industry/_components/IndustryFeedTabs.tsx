@@ -30,7 +30,12 @@ export const IndustryFeedTabs = ({
 
  const isActive = (href: string): boolean => {
     if (href === initialPath) {
-      return pathName === initialPath;
+      return (
+        pathName === initialPath ||
+        pathName === `${initialPath}/sections` ||
+        (!pathName.startsWith(`${initialPath}/all-products`) &&
+          pathName.startsWith(`${initialPath}/`))
+      );
     }
     return pathName.startsWith(href);
   };

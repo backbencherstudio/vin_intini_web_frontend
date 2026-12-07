@@ -3,25 +3,84 @@ import { BRAIN_HEALTH_INTEREST_OPTIONS } from "@/lib/onboardingConstants";
 export const PUBLICATION_CATEGORY_OPTIONS = [
   {
     value: "academic_peer_reviewed_journals",
-    label: "Academic/Peer-Reviewed Journals",
+    label: "Academic/Peer-Review Journal",
   },
   {
     value: "case_studies_clinical_publications",
-    label: "Case Studies & Clinical Publications",
+    label: "Case Study / Clinical Publication",
   },
   {
     value: "government_institutional_reports",
-    label: "Government & Institutional Reports",
+    label: "Government or Institutional Report",
   },
   {
     value: "popular_news_magazines_tertiary_overviews",
-    label: "Popular News, Magazines, Tertiary Overviews",
+    label: "Popular News, Magazine, Tertiary Overview",
   },
   {
     value: "student_research_papers",
-    label: "Student Research & Papers",
+    label: "Student Research / Paper",
   },
 ];
+
+export const parsePublicationFocusList = (
+  focusValue?: unknown,
+  focusesArray?: unknown,
+): string[] => {
+  const rawList: string[] = [];
+
+  if (Array.isArray(focusesArray) && focusesArray.length > 0) {
+    focusesArray.forEach((item) => {
+      const clean = String(item ?? "").trim();
+      if (clean) rawList.push(clean);
+    });
+  } else if (Array.isArray(focusValue)) {
+    focusValue.forEach((item) => {
+      const clean = String(item ?? "").trim();
+      if (clean) rawList.push(clean);
+    });
+  } else if (typeof focusValue === "string") {
+    const trimmed = focusValue.trim();
+    if (trimmed) {
+      if (trimmed.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((item) => {
+              const clean = String(item ?? "").trim();
+              if (clean) rawList.push(clean);
+            });
+          }
+        } catch {
+          // fallback to string parsing below
+        }
+      }
+      if (rawList.length === 0) {
+        const parts = trimmed.includes(",") ? trimmed.split(",") : [trimmed];
+        parts.forEach((part) => {
+          const clean = part.trim();
+          if (clean) rawList.push(clean);
+        });
+      }
+    }
+  }
+
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  rawList.forEach((item) => {
+    const matchedOption = PUBLICATION_FOCUS_OPTIONS.find(
+      (opt) => opt.value.toLowerCase() === item.toLowerCase(),
+    );
+    const canonical = matchedOption?.value || item;
+    const key = canonical.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(canonical);
+    }
+  });
+
+  return unique;
+};
 
 export const LEGACY_PUBLICATION_CATEGORY_LABELS: Record<string, string> = {
   professional: "Professional Publications",

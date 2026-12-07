@@ -37,18 +37,18 @@ function PsycopharmaLayout({ children }: { children: React.ReactNode }) {
 
   const tabs: IndustryFeedTabItem[] = [
     {
-      id: "all-products",
-      label: "All Products View",
-      href: "/mu/psychology-network/industry/psychopharmacology",
-      icon: <LayoutGrid className="w-4 h-4" />,
-      count: productsCount,
-    },
-    {
       id: "sections",
       label: "Categories View",
-      href: "/mu/psychology-network/industry/psychopharmacology/sections",
+      href: "/mu/psychology-network/industry/psychopharmacology",
       icon: <Menu className="w-4 h-4" />,
       count: sectionsCount,
+    },
+    {
+      id: "all-products",
+      label: "All Products View",
+      href: "/mu/psychology-network/industry/psychopharmacology/all-products",
+      icon: <LayoutGrid className="w-4 h-4" />,
+      count: productsCount,
     },
   ];
 

@@ -7,6 +7,7 @@ import {
   getPublicationPublisherMeta,
   getPublicationStatusBadgeClasses,
   getPublicationStatusLabel,
+  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 import { cn, sanitizeHtml } from "@/lib/utils";
 import { LikeIcon, OpenEyeIcon, PdfIcon } from "@/public/svgIcons/Icons";
@@ -156,14 +157,27 @@ export default function PublicationsDetails({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold uppercase tracking-wider text-primaryColor">
               <span>{categoryLabel}</span>
-              {publication.publication_focus && (
-                <>
-                  <span className="text-borderColor hidden sm:inline">•</span>
-                  <span className="text-descriptionColor">
-                    {publication.publication_focus}
-                  </span>
-                </>
-              )}
+              {(() => {
+                const focusItems = parsePublicationFocusList(
+                  publication.publication_focus,
+                  publication.publication_focuses,
+                );
+                if (focusItems.length === 0) return null;
+                const preview = focusItems.slice(0, 2).join(", ");
+                const remaining = focusItems.length - 2;
+                return (
+                  <>
+                    <span className="text-borderColor hidden sm:inline">•</span>
+                    <span
+                      title={focusItems.join(", ")}
+                      className="text-descriptionColor"
+                    >
+                      {preview}
+                      {remaining > 0 ? ` (+${remaining} more)` : ""}
+                    </span>
+                  </>
+                );
+              })()}
               {(publication.is_boosted || publication.is_sponsored) && (
                 <>
                   <span className="text-borderColor hidden sm:inline">•</span>
@@ -450,9 +464,31 @@ export default function PublicationsDetails({
                   </dd>
                 </div>
                 <div className="py-2.5 flex items-start justify-between gap-4">
-                  <dt className="font-semibold text-headerColor shrink-0">Focus Area</dt>
-                  <dd className="font-medium text-descriptionColor text-right leading-snug">
-                    {publication.publication_focus || "General"}
+                  <dt className="font-semibold text-headerColor shrink-0">
+                    Focus Areas
+                  </dt>
+                  <dd className="flex flex-wrap justify-end gap-1 text-right">
+                    {(() => {
+                      const focusItems = parsePublicationFocusList(
+                        publication.publication_focus,
+                        publication.publication_focuses,
+                      );
+                      if (focusItems.length === 0) {
+                        return (
+                          <span className="font-medium text-descriptionColor">
+                            General
+                          </span>
+                        );
+                      }
+                      return focusItems.map((focus) => (
+                        <span
+                          key={focus}
+                          className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-headerColor/85 leading-snug"
+                        >
+                          {focus}
+                        </span>
+                      ));
+                    })()}
                   </dd>
                 </div>
                 <div className="py-2.5 flex items-start justify-between gap-4">

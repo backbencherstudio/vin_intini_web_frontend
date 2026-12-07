@@ -10,4 +10,6 @@ export {
   type IndustryFeedTabsProps,
   EquipmentCard,
   EquipmentGrid,
+  IndustryCategoriesView,
+  IndustryAllProductsView,
 } from "../../../psychology-network/industry/_components";

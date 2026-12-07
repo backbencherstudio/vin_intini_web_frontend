@@ -10,3 +10,7 @@ export {
 } from "./IndustryFeedTabs";
 export { EquipmentCard } from "../biotechnology/_components/EquipmentCard";
 export { EquipmentGrid } from "../biotechnology/_components/EquipmentGrid";
+export {
+  IndustryCategoriesView,
+  IndustryAllProductsView,
+} from "./IndustryProductsViews";

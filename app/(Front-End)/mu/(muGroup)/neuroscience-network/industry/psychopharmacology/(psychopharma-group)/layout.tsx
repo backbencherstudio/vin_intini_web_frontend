@@ -41,18 +41,18 @@ function NeurosciencePsycopharmaLayout({
 
   const tabs: IndustryFeedTabItem[] = [
     {
-      id: "all-products",
-      label: "All Products View",
-      href: "/mu/neuroscience-network/industry/psychopharmacology",
-      icon: <LayoutGrid className="w-4 h-4" />,
-      count: productsCount,
-    },
-    {
       id: "sections",
       label: "Categories View",
-      href: "/mu/neuroscience-network/industry/psychopharmacology/sections",
+      href: "/mu/neuroscience-network/industry/psychopharmacology",
       icon: <Menu className="w-4 h-4" />,
       count: sectionsCount,
+    },
+    {
+      id: "all-products",
+      label: "All Products View",
+      href: "/mu/neuroscience-network/industry/psychopharmacology/all-products",
+      icon: <LayoutGrid className="w-4 h-4" />,
+      count: productsCount,
     },
   ];
 

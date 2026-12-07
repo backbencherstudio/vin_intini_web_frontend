@@ -460,13 +460,25 @@ export const flatCategoryOptions: FlatSelectOption[] = categoryOptions.flatMap(
 );
 
 export const employmentOfferingOptions = [
-  { value: "state_institutions", label: "State Institutions" },
-  { value: "academic_institutions", label: "Academic Institutions" },
+  { value: "state_institutions", label: "State Institution" },
+  { value: "academic_institutions", label: "Academic Institution" },
   { value: "private_practice", label: "Private Practice" },
   { value: "biotech_industry", label: "Biotech Industry" },
   { value: "psychotropics_industry", label: "Psychotropics Industry" },
   { value: "publications_industry", label: "Publications Industry" },
 ];
+
+export const getEmploymentOfferingLabel = (val?: string | null): string => {
+  if (!val) return "";
+  const trimmed = String(val).trim();
+  const matched = employmentOfferingOptions.find(
+    (opt) =>
+      opt.value.toLowerCase() === trimmed.toLowerCase() ||
+      opt.label.toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (matched) return matched.label;
+  return trimmed.split("_").join(" ");
+};
 
 export const levelOptions: FlatSelectOption[] = [
   {
@@ -490,8 +502,8 @@ export const levelOptions: FlatSelectOption[] = [
     label: "Academic Department Lead",
   },
   {
-    value: "Executive (ie Dean)",
-    label: "Executive (ie Dean)",
+    value: "Executive (e.g., Dean)",
+    label: "Executive (e.g., Dean)",
   },
 ];
 
@@ -501,7 +513,9 @@ const LEGACY_LEVEL_MAP: Record<string, string> = {
   "senior-level": "Senior-Level (Doctorate)",
   "lead / manager": "Lab Director / Manager",
   director: "Lab Director / Manager",
-  executive: "Executive (ie Dean)",
+  executive: "Executive (e.g., Dean)",
+  "executive (ie dean)": "Executive (e.g., Dean)",
+  "executive (i.e., dean)": "Executive (e.g., Dean)",
 };
 
 export const normalizeLevelOptionValue = (val?: string | null): string => {

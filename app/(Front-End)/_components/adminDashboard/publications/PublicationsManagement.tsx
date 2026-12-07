@@ -62,6 +62,7 @@ import {
   getPublicationStatusBadgeClasses,
   getPublicationStatusLabel,
   isPublicationLiveStatus,
+  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 import CreatePublicationModal from "./CreatePublicationModal";
 import userIcon from "@/public/images/admin/parterner.png";
@@ -309,7 +310,10 @@ export default function PublicationsManagement({
               {row.network_type}
             </span>
             {row.publication_focus && (
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+              <span
+                title={row.publication_focus}
+                className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 max-w-[240px] truncate"
+              >
                 {row.publication_focus}
               </span>
             )}
@@ -812,16 +816,30 @@ export default function PublicationsManagement({
                 </p>
               </div>
 
-              {selectedPublication.publication_focus && (
-                <div>
-                  <span className="text-xs font-medium text-gray-400">
-                    Publication Focus
-                  </span>
-                  <p className="font-medium text-gray-800">
-                    {selectedPublication.publication_focus}
-                  </p>
-                </div>
-              )}
+              {(() => {
+                const focusItems = parsePublicationFocusList(
+                  selectedPublication.publication_focus,
+                  selectedPublication.publication_focuses,
+                );
+                if (focusItems.length === 0) return null;
+                return (
+                  <div className="col-span-2">
+                    <span className="text-xs font-medium text-gray-400 block mb-1">
+                      Publication Focus Areas
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {focusItems.map((focus) => (
+                        <span
+                          key={focus}
+                          className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-gray-800"
+                        >
+                          {focus}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div>
                 <span className="text-xs font-medium text-gray-400">

@@ -80,9 +80,11 @@ export const normalizeFilterLevelToken = (token: string): string => {
     lead_manager: "Lab Director / Manager",
     "lead / manager": "Lab Director / Manager",
     director: "Lab Director / Manager",
-    executive_level: "Executive (ie Dean)",
-    "executive-level": "Executive (ie Dean)",
-    executive: "Executive (ie Dean)",
+    executive_level: "Executive (e.g., Dean)",
+    "executive-level": "Executive (e.g., Dean)",
+    executive: "Executive (e.g., Dean)",
+    "executive (ie dean)": "Executive (e.g., Dean)",
+    "executive (i.e., dean)": "Executive (e.g., Dean)",
   };
   return snakeLegacyMap[lower] || normalizeLevelOptionValue(trimmed);
 };

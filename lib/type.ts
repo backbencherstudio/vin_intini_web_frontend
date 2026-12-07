@@ -251,6 +251,7 @@ export interface PublicationDataType {
     | string;
   publication_type_label?: string;
   publication_focus?: string | null;
+  publication_focuses?: string[];
   title: string;
   slug: string;
   authors: string[];
