@@ -75,7 +75,7 @@ export default function Page() {
     <div className="xl:pl-6 space-y-6">
       <AcademiHeader
         title="Degree Programs"
-        description="Select a University and Click Map Pin for Website."
+        description="Select an Institution and Click Map Pin for Website."
         selectedDegree={selectedDegree}
         setSelectedDegree={setSelectedDegree}
         filterData={degreeTokens}

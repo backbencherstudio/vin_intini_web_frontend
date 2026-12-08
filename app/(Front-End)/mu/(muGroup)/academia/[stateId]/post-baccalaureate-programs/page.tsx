@@ -91,7 +91,7 @@ export default function PostBaccalaureateProgramsPage() {
     <div className="xl:pl-6 space-y-6 min-w-0">
       <AcademiHeader
         title="Post-Baccalaureate Programs"
-        description="Select a University and Click Map Pin for Website."
+        description="Select an Institution and Click Map Pin for Website."
         filterData={filterData}
         selectedDegree={selectedCategory}
         setSelectedDegree={handleFilterChange}
