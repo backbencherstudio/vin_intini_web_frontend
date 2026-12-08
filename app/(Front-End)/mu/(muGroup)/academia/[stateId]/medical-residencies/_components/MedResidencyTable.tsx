@@ -38,7 +38,7 @@ export default function MedResidencyTable({ data, filter, setFilter, currentPage
       ),
     },
     {
-      label: "Universities",
+      label: "Program Name",
       accessor: "program_name",
       width: "300px",
       sortable: true,
@@ -54,7 +54,7 @@ export default function MedResidencyTable({ data, filter, setFilter, currentPage
       ),
     },
     {
-      label: "Programs",
+      label: "Program Type",
       accessor: "degree_types",
       width: "170px",
       position: "justify-center",

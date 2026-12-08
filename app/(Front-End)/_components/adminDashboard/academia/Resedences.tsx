@@ -122,7 +122,7 @@ export default function Resedences() {
       cell: (row) => <CustomBadge color="gray">{row.state}</CustomBadge>,
     },
     {
-      header: "Programs",
+      header: "Program Type",
       cell: (row) => {
         const rawDegrees = row.degree_types ?? row["degree-types"] ?? [];
         const displayDegrees = rawDegrees.map((deg) => {
