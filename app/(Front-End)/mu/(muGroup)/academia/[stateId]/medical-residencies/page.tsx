@@ -49,6 +49,7 @@ export default function Page() {
     <div className="xl:pl-6 space-y-6">
       <AcademiHeader
         title="Medical Programs and Residencies"
+        description="Select a Program and Click Map for Website."
         onSearch={handleSearch}
         searchPlaceHolder="Search Program/Program Type..."
         filterData={[
