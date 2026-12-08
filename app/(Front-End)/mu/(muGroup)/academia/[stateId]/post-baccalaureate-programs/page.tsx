@@ -96,7 +96,7 @@ export default function PostBaccalaureateProgramsPage() {
         selectedDegree={selectedCategory}
         setSelectedDegree={handleFilterChange}
         onSearch={handleSearch}
-        searchPlaceHolder="Search Degree/ University..."
+        searchPlaceHolder="Search Institution/Degree..."
       />
 
       {isLoading || isFetching ? (

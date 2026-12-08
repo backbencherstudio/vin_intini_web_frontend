@@ -50,7 +50,7 @@ export default function Page() {
       <AcademiHeader
         title="Medical Programs and Residencies"
         onSearch={handleSearch}
-        searchPlaceHolder="Search Degree/ University..."
+        searchPlaceHolder="Search Program/Program Type..."
         filterData={[
           {
             label: "MD-PhD",

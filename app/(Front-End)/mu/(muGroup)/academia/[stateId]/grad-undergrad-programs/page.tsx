@@ -80,7 +80,7 @@ export default function Page() {
         setSelectedDegree={setSelectedDegree}
         filterData={degreeTokens}
         onSearch={handleSearch}
-        searchPlaceHolder="Search Degree/ University..."
+        searchPlaceHolder="Search Institution/Degree..."
       />
 
       {isFetching || isLoading ? (
