@@ -49,7 +49,7 @@ export default function PostBaccalaureateTable({
       ),
     },
     {
-      label: "Universities",
+      label: "Institution",
       accessor: "program_name",
       width: "260px",
       sortable: true,

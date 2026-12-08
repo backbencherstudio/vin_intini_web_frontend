@@ -38,7 +38,7 @@ export default function GradprogramsTable({ data, filter, setFilter, currentPage
       ),
     },
     {
-      label: "Universities",
+      label: "Institution",
       accessor: "name",
       width: "250px",
       sortable: true,
