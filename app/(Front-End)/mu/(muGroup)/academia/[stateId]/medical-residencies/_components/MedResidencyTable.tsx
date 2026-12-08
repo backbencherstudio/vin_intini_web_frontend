@@ -54,7 +54,7 @@ export default function MedResidencyTable({ data, filter, setFilter, currentPage
       ),
     },
     {
-      label: "Degrees",
+      label: "Programs",
       accessor: "degree_types",
       width: "170px",
       position: "justify-center",

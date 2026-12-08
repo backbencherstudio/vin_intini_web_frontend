@@ -122,12 +122,13 @@ export default function Resedences() {
       cell: (row) => <CustomBadge color="gray">{row.state}</CustomBadge>,
     },
     {
-      header: "Category / Degrees",
+      header: "Programs",
       cell: (row) => {
         const rawDegrees = row.degree_types ?? row["degree-types"] ?? [];
-        const displayDegrees = rawDegrees.map((deg) =>
-          deg.trim().toLowerCase() === "md-do" ? "Residencies" : deg,
-        );
+        const displayDegrees = rawDegrees.map((deg) => {
+          const lower = deg.trim().toLowerCase();
+          return lower === "md-do" || lower === "residencies" ? "Residency" : deg;
+        });
         return displayDegrees.length > 0 ? (
           <div className="flex gap-1.5 flex-wrap">
             {displayDegrees.map((degree, index) => (

@@ -15,7 +15,7 @@ export const MEDICAL_PROGRAM_CATEGORY_OPTIONS = [
   "MD-PhD",
   "MD",
   "DO",
-  "Residencies",
+  "Residency",
 ] as const;
 
 export function normalizeResidencyDegrees(
@@ -36,8 +36,8 @@ export function normalizeResidencyDegrees(
     if (typeof rawItem !== "string") continue;
     let trimmed = rawItem.trim();
     if (!trimmed) continue;
-    if (trimmed.toLowerCase() === "md-do") {
-      trimmed = "Residencies";
+    if (trimmed.toLowerCase() === "md-do" || trimmed.toLowerCase() === "residencies") {
+      trimmed = "Residency";
     }
     const matched = canonicalMap.get(trimmed.toLowerCase());
     if (matched && !result.includes(matched)) {
@@ -159,7 +159,7 @@ export default function MedicalResidencyForm({
     }
 
     if (formData.degrees.length === 0) {
-      toast.error("Please select at least one category (MD-PhD, MD, DO, or Residencies).");
+      toast.error("Please select at least one category (MD-PhD, MD, DO, or Residency).");
       return;
     }
 
@@ -310,7 +310,7 @@ export default function MedicalResidencyForm({
             })}
           </div>
           <p className="text-xs text-gray-500">
-            Select MD or DO for medical school programs, MD-PhD for dual-degree programs, or Residencies for residency programs.
+            Select MD or DO for medical school programs, MD-PhD for dual-degree programs, or Residency for residency programs.
           </p>
         </div>
 

@@ -65,8 +65,8 @@ export default function Page() {
             key: "DO",
           },
           {
-            label: "Residencies",
-            key: "Residencies",
+            label: "Residency",
+            key: "Residency",
           },
         ]}
         selectedDegree={selectedDegree}
