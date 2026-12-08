@@ -51,7 +51,10 @@ export default function Page() {
 
   return (
     <div className="xl:pl-6 space-y-6">
-      <AcademiHeader title="University Hospitals & State Institutions" />
+      <AcademiHeader
+        title="University Hospitals, State Institutions, and VA Facilities"
+        description="Select a Hospital and Click Map for Website."
+      />
       <div>
         <div className="flex w-fit bg-gray-200 rounded-md overflow-hidden">
           {tabs.map((tab) => (
