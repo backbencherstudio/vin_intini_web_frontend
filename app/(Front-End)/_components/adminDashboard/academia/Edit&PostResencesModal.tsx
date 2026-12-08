@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import CustomInput from "@/components/reusable/dashboard/CustomInput";
 import CustomSelect from "@/components/reusable/dashboard/CustomSelect";
 import { useGetAllStateQuery } from "@/feature/slice/admin/academia/UniversitySlice";
@@ -9,6 +10,42 @@ import {
   useEditResedencyMutation,
 } from "@/feature/slice/admin/academia/ResedencesSlice";
 import toast from "react-hot-toast";
+
+export const MEDICAL_PROGRAM_CATEGORY_OPTIONS = [
+  "MD-PhD",
+  "MD",
+  "DO",
+  "Residencies",
+] as const;
+
+export function normalizeResidencyDegrees(
+  rawDegrees?: string[] | string | null,
+): string[] {
+  const list = Array.isArray(rawDegrees)
+    ? rawDegrees
+    : typeof rawDegrees === "string"
+      ? rawDegrees.split(",")
+      : [];
+
+  const canonicalMap = new Map<string, string>(
+    MEDICAL_PROGRAM_CATEGORY_OPTIONS.map((item) => [item.toLowerCase(), item]),
+  );
+
+  const result: string[] = [];
+  for (const rawItem of list) {
+    if (typeof rawItem !== "string") continue;
+    let trimmed = rawItem.trim();
+    if (!trimmed) continue;
+    if (trimmed.toLowerCase() === "md-do") {
+      trimmed = "Residencies";
+    }
+    const matched = canonicalMap.get(trimmed.toLowerCase());
+    if (matched && !result.includes(matched)) {
+      result.push(matched);
+    }
+  }
+  return result;
+}
 
 interface MedicalResidencyFormProps {
   onClose?: () => void;
@@ -20,7 +57,7 @@ interface MedicalResidencyFormProps {
     city?: string;
     latitude?: string;
     longitude?: string;
-    degrees?: string;
+    degrees?: string[] | string;
     phoneNumber?: string;
     website?: string;
   };
@@ -32,7 +69,7 @@ const defaultFormData = {
   city: "",
   latitude: "",
   longitude: "",
-  degrees: "",
+  degrees: [] as string[],
   phoneNumber: "",
   website: "",
 };
@@ -59,11 +96,26 @@ export default function MedicalResidencyForm({
       value: String(state.id),
     })) || [];
 
-  const updateField = (field: keyof typeof formData, value: string) => {
+  const updateField = (
+    field: Exclude<keyof typeof formData, "degrees">,
+    value: string,
+  ) => {
     setFormData((prev) => ({
       ...prev,
       [field]: value,
     }));
+  };
+
+  const toggleDegree = (category: string) => {
+    setFormData((prev) => {
+      const exists = prev.degrees.includes(category);
+      return {
+        ...prev,
+        degrees: exists
+          ? prev.degrees.filter((item) => item !== category)
+          : [...prev.degrees, category],
+      };
+    });
   };
 
   useEffect(() => {
@@ -74,10 +126,12 @@ export default function MedicalResidencyForm({
         city: initialData.city || "",
         latitude: initialData.latitude || "",
         longitude: initialData.longitude || "",
-        degrees: initialData.degrees || "",
+        degrees: normalizeResidencyDegrees(initialData.degrees),
         phoneNumber: initialData.phoneNumber || "",
         website: initialData.website || "",
       });
+    } else if (mode === "add") {
+      setFormData(defaultFormData);
     }
   }, [mode, initialData]);
 
@@ -94,34 +148,83 @@ export default function MedicalResidencyForm({
   }, [mode, initialData?.state, states?.data]);
 
   const handleSave = async () => {
+    if (!formData.programName.trim()) {
+      toast.error("Please enter the program name.");
+      return;
+    }
+
+    if (!formData.state) {
+      toast.error("Please select a state.");
+      return;
+    }
+
+    if (formData.degrees.length === 0) {
+      toast.error("Please select at least one category (MD-PhD, MD, DO, or Residencies).");
+      return;
+    }
+
+    const latTrimmed = String(formData.latitude ?? "").trim();
+    const lngTrimmed = String(formData.longitude ?? "").trim();
+
+    if ((latTrimmed && !lngTrimmed) || (!latTrimmed && lngTrimmed)) {
+      toast.error(
+        "Please provide both latitude and longitude, or leave both empty.",
+      );
+      return;
+    }
+
+    if (latTrimmed && lngTrimmed) {
+      const latNum = Number(latTrimmed);
+      const lngNum = Number(lngTrimmed);
+      if (Number.isNaN(latNum) || latNum < -90 || latNum > 90) {
+        toast.error("Latitude must be a valid number between -90 and 90.");
+        return;
+      }
+      if (Number.isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
+        toast.error("Longitude must be a valid number between -180 and 180.");
+        return;
+      }
+    }
+
     const payload = {
-      program_name: formData.programName,
+      program_name: formData.programName.trim(),
       state_id: Number(formData.state),
-      location: formData.city,
-      latitude: Number(formData.latitude),
-      longitude: Number(formData.longitude),
+      location: formData.city.trim() || null,
+      latitude: latTrimmed ? Number(latTrimmed) : null,
+      longitude: lngTrimmed ? Number(lngTrimmed) : null,
       degree_types: formData.degrees,
-      phone: formData.phoneNumber || null,
-      website: formData.website,
+      phone: formData.phoneNumber.trim() || null,
+      website: formData.website.trim() || null,
     };
 
     try {
       if (mode === "add") {
         const response = await createResedency(payload).unwrap();
 
-        toast.success(response?.message || "Residency created successfully");
+        toast.success(
+          response?.message || "Medical Program / Residency created successfully",
+        );
       } else {
         const response = await editResedency({
           id: initialData?.id,
           ...payload,
         }).unwrap();
 
-        toast.success(response?.message || "Residency updated successfully");
+        toast.success(
+          response?.message || "Medical Program / Residency updated successfully",
+        );
       }
 
       onClose?.();
     } catch (error: any) {
-      toast.error(error?.data?.message || "Something went wrong");
+      const firstValidationError = error?.data?.errors
+        ? Object.values(error.data.errors).flat()[0]
+        : null;
+      toast.error(
+        (typeof firstValidationError === "string" && firstValidationError) ||
+          error?.data?.message ||
+          "Something went wrong",
+      );
     }
   };
 
@@ -148,7 +251,6 @@ export default function MedicalResidencyForm({
 
           <CustomInput
             label="City/Location"
-            required
             placeholder="Enter City/Location"
             value={formData.city}
             onChange={(e) => updateField("city", e.target.value)}
@@ -163,7 +265,6 @@ export default function MedicalResidencyForm({
           <div className="grid grid-cols-2 gap-4">
             <CustomInput
               label="Latitude"
-              required
               placeholder="Latitude (e.g. 33.50)"
               value={formData.latitude}
               onChange={(e) => updateField("latitude", e.target.value)}
@@ -171,7 +272,6 @@ export default function MedicalResidencyForm({
 
             <CustomInput
               label="Longitude"
-              required
               placeholder="Longitude (e.g. -86.80)"
               value={formData.longitude}
               onChange={(e) => updateField("longitude", e.target.value)}
@@ -179,17 +279,44 @@ export default function MedicalResidencyForm({
           </div>
         </div>
 
-        <CustomInput
-          label="Degrees (Comma Separated)"
-          placeholder="e.g. MD-DO"
-          value={formData.degrees}
-          onChange={(e) => updateField("degrees", e.target.value)}
-        />
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Degree / Program Categories{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <span className="text-xs text-gray-500">
+              {formData.degrees.length} selected
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 rounded-xl border border-gray-200 p-3 bg-white">
+            {MEDICAL_PROGRAM_CATEGORY_OPTIONS.map((category) => {
+              const selected = formData.degrees.includes(category);
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => toggleDegree(category)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border transition-colors cursor-pointer ${
+                    selected
+                      ? "bg-primaryColor text-white border-primaryColor font-medium"
+                      : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100"
+                  }`}
+                >
+                  {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{category}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-gray-500">
+            Select MD or DO for medical school programs, MD-PhD for dual-degree programs, or Residencies for residency programs.
+          </p>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <CustomInput
             label="Phone Number"
-            required
             placeholder="e.g. (123) 456-7890"
             value={formData.phoneNumber}
             onChange={(e) => updateField("phoneNumber", e.target.value)}
@@ -197,7 +324,6 @@ export default function MedicalResidencyForm({
 
           <CustomInput
             label="University Website"
-            required
             placeholder="https://example.com"
             value={formData.website}
             onChange={(e) => updateField("website", e.target.value)}
@@ -217,7 +343,7 @@ export default function MedicalResidencyForm({
             type="button"
             onClick={handleSave}
             disabled={isLoading}
-            className="bg-primaryColor text-white rounded-lg px-4 py-2 cursor-pointer"
+            className="bg-primaryColor text-white rounded-lg px-4 py-2 cursor-pointer disabled:opacity-60"
           >
             {isLoading ? "Saving..." : "Save Program"}
           </button>

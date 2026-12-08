@@ -15,7 +15,9 @@ import { FilterIcon, MoveUpRight, Plus, SearchIcon } from "lucide-react";
 import CustomDeletModal from "@/components/reusable/dashboard/CustomDeletModal";
 import CustomTitleDescription from "@/components/reusable/dashboard/CustomTitleDes";
 import AdminFilterPopover from "@/components/reusable/dashboard/AdminFilterPopover";
-import MedicalResidencyForm from "./Edit&PostResencesModal";
+import MedicalResidencyForm, {
+  MEDICAL_PROGRAM_CATEGORY_OPTIONS,
+} from "./Edit&PostResencesModal";
 import {
   useDeleteResedencyMutation,
   useGetAllResidenciesQuery,
@@ -32,7 +34,8 @@ type Job = {
   location: string;
   phone: string | null;
   state: string;
-  "degree-types": string[];
+  "degree-types"?: string[];
+  degree_types?: string[];
   map_pin: {
     latitude: string;
     longitude: string;
@@ -42,11 +45,13 @@ type Job = {
 export default function Resedences() {
   const [search, setSearch] = useState("");
   const [stateId, setStateId] = useState("");
+  const [degreeFilter, setDegreeFilter] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const { data: residency, isLoading } = useGetAllResidenciesQuery({
     search,
     state_id: stateId,
+    ...(degreeFilter ? { degree: degreeFilter } : {}),
     per_page: perPage,
     page,
   });
@@ -116,23 +121,30 @@ export default function Resedences() {
       accessor: "state",
       cell: (row) => <CustomBadge color="gray">{row.state}</CustomBadge>,
     },
-    // {
-    //   header: "Psychology Degrees",
-    //   accessor: "degreeType",
-    //   cell: (row) => (
-    //     <div className="flex gap-2 flex-wrap">
-    //       {row.degreeType.map((degree, index) => (
-    //         <CustomBadge
-    //           key={index}
-    //           color="green"
-    //           className="text-[14px] font-normal text-[#0A0A0A]"
-    //         >
-    //           {degree}
-    //         </CustomBadge>
-    //       ))}
-    //     </div>
-    //   ),
-    // },
+    {
+      header: "Category / Degrees",
+      cell: (row) => {
+        const rawDegrees = row.degree_types ?? row["degree-types"] ?? [];
+        const displayDegrees = rawDegrees.map((deg) =>
+          deg.trim().toLowerCase() === "md-do" ? "Residencies" : deg,
+        );
+        return displayDegrees.length > 0 ? (
+          <div className="flex gap-1.5 flex-wrap">
+            {displayDegrees.map((degree, index) => (
+              <CustomBadge
+                key={`${degree}-${index}`}
+                color="green"
+                className="text-xs font-medium text-[#0A0A0A]"
+              >
+                {degree}
+              </CustomBadge>
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs text-gray-400">--</span>
+        );
+      },
+    },
     {
       header: "Map Pin (Lat,Long)",
       cell: (row: any) => (
@@ -169,26 +181,26 @@ export default function Resedences() {
   return (
     <div className="space-y-6">
       <CustomTitleDescription
-        title="Manage Residencies"
-        description={`${(residency?.pagination?.total ?? residencyData.length).toLocaleString()} residencies`}
+        title="Manage Medical Programs & Residencies"
+        description={`${(residency?.pagination?.total ?? residencyData.length).toLocaleString()} programs & residencies`}
         action={
           <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             {/* Search */}
             <div className="relative w-full sm:w-60">
               <SearchIcon className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[#808897]" />
               <CustomInput
-                aria-label="Search university name"
+                aria-label="Search program name"
                 className="pl-7"
-                placeholder="Search University Name"
+                placeholder="Search Program Name"
                 value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
 
             <AdminFilterPopover
-              title="Filter residencies"
-              activeCount={Number(Boolean(stateId))}
-              onReset={() => { setStateId(""); setPage(1); }}
+              title="Filter programs & residencies"
+              activeCount={Number(Boolean(stateId)) + Number(Boolean(degreeFilter))}
+              onReset={() => { setStateId(""); setDegreeFilter(""); setPage(1); }}
             >
               <CustomSelect
                 label="State"
@@ -209,6 +221,25 @@ export default function Resedences() {
                 ]}
                 placeholder="All states"
               />
+              <CustomSelect
+                label="Category / Degree"
+                value={degreeFilter || "default"}
+                onChange={(value) => {
+                  setDegreeFilter(value === "default" ? "" : String(value));
+                  setPage(1);
+                }}
+                options={[
+                  {
+                    label: "All categories",
+                    value: "default",
+                  },
+                  ...MEDICAL_PROGRAM_CATEGORY_OPTIONS.map((opt) => ({
+                    label: opt,
+                    value: opt,
+                  })),
+                ]}
+                placeholder="All categories"
+              />
             </AdminFilterPopover>
 
             <button
@@ -216,7 +247,7 @@ export default function Resedences() {
               className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primaryColor px-4 py-2 text-sm font-medium text-white sm:w-auto"
             >
               <Plus className="h-4 w-4" />
-              Add New Residency
+              Add Program / Residency
             </button>
           </div>
         }
@@ -246,7 +277,7 @@ export default function Resedences() {
       <CustomModal
         open={addOpen}
         onOpenChange={setAddOpen}
-        title="Add Medical Residencies"
+        title="Add Medical Program / Residency"
         size="lg"
       >
         <MedicalResidencyForm mode="add" onClose={() => setAddOpen(false)} />
@@ -256,7 +287,7 @@ export default function Resedences() {
       <CustomModal
         open={editOpen}
         onOpenChange={setEditOpen}
-        title="Edit Medical Residencies"
+        title="Edit Medical Program / Residency"
         size="lg"
       >
         <MedicalResidencyForm
@@ -271,7 +302,8 @@ export default function Resedences() {
                   city: selectedJob.location,
                   latitude: selectedJob.map_pin?.latitude || "",
                   longitude: selectedJob.map_pin?.longitude || "",
-                  degrees: selectedJob["degree-types"]?.join(", ") || "",
+                  degrees:
+                    selectedJob.degree_types ?? selectedJob["degree-types"] ?? [],
                   phoneNumber: selectedJob.phone || "",
                   website: selectedJob.website || "",
                 }
@@ -285,7 +317,7 @@ export default function Resedences() {
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         onConfirm={handleDeleteUser}
-        title="Do you want to delete this residency?"
+        title="Do you want to delete this program / residency?"
         description="Click “Delete Now” if you want to delete otherwise press cancel."
       />
     </div>

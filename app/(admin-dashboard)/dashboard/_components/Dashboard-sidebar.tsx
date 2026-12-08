@@ -182,7 +182,7 @@ export const SidebarData: SidebarItem[] = [
       },
       {
         id: "residencies",
-        name: "Residencies",
+        name: "Medical Programs & Residencies",
         href: "/dashboard/academia/residencies",
         icon: ResendenceIcon,
       },

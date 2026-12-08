@@ -48,7 +48,7 @@ export default function Page() {
   return (
     <div className="xl:pl-6 space-y-6">
       <AcademiHeader
-        title="Residency Programs"
+        title="Medical Programs and Residencies"
         onSearch={handleSearch}
         searchPlaceHolder="Search Degree/ University..."
         filterData={[
@@ -57,8 +57,16 @@ export default function Page() {
             key: "MD-PhD",
           },
           {
-            label: "MD-DO",
-            key: "MD-DO",
+            label: "MD",
+            key: "MD",
+          },
+          {
+            label: "DO",
+            key: "DO",
+          },
+          {
+            label: "Residencies",
+            key: "Residencies",
           },
         ]}
         selectedDegree={selectedDegree}

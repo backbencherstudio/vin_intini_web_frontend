@@ -44,7 +44,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
       redirectKey: "postbaccalaureateprograms",
     },
     {
-      label: "Medical Residencies",
+      label: "Medical Programs and Residencies",
       href: `/mu/academia/${stateId}/medical-residencies`,
       Icon: BrainIcon,
       redirectKey: "medicalresidencies",

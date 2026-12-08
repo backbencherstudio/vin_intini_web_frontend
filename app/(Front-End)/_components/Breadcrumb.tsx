@@ -36,6 +36,7 @@ const LABEL_MAP: Record<string, string> = {
   chat: "Chat",
   "jobs-details": "Job Details",
   "post-baccalaureate-programs": "Post-Baccalaureate Programs",
+  "medical-residencies": "Medical Programs and Residencies",
   products: "Products",
   "create-products": "Create Product",
   "boosting-plan": "Boosting Plan",

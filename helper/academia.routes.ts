@@ -36,7 +36,7 @@ export const routes: Record<string, RouteConfig> = {
         buildHref: (stateId: string) => `/mu/academia/${stateId}/hospitals`,
     },
     medicalresidencies: {
-        label: "Medical Residencies",
+        label: "Medical Programs and Residencies",
         href: "/",
         buildHref: (stateId: string) => `/mu/academia/${stateId}/medical-residencies`,
     },
