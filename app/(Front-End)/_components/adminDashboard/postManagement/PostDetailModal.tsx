@@ -3,8 +3,10 @@
 import AdminPagination from "@/components/reusable/dashboard/AdminPagination";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import {
+  type AdminPostComment,
   type AdminPostCommentPermission,
   type AdminPostDetail,
+  type AdminPostReply,
   type AdminPostVisibility,
   useDeleteAdminPostCommentMutation,
   useDeleteAdminPostReplyMutation,
@@ -13,14 +15,13 @@ import {
   useUpdateAdminPostMutation,
 } from "@/feature/slice/admin/posts/adminPostApi";
 import { formatContentForDisplay } from "@/lib/utils";
+import { CommentIcon, LikeIcon } from "@/public/svgIcons/Icons";
 import {
   Building2,
   ExternalLink,
   EyeOff,
   Flag,
-  Heart,
-  MessageCircle,
-  Pencil,
+  Info,
   RotateCcw,
   Save,
   Trash2,
@@ -31,6 +32,7 @@ import Link from "next/link";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import {
+  AdminUserLink,
   Avatar,
   COMMENT_PERMISSION_LABELS,
   getErrorMessage,
@@ -40,7 +42,7 @@ import {
   VisibilityChip,
 } from "./PostModerationShared";
 
-type Tab = "details" | "comments" | "reports" | "edit";
+type Tab = "details" | "comments" | "reports" | "settings";
 
 const REPORT_STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700 border-amber-200",
@@ -75,7 +77,7 @@ export default function PostDetailModal({
     { id: "details", label: "Details" },
     { id: "comments", label: "Comments", count: post?.total_comment },
     { id: "reports", label: "Reports", count: post?.reports_count },
-    { id: "edit", label: "Edit" },
+    { id: "settings", label: "Settings" },
   ];
 
   return (
@@ -109,13 +111,27 @@ export default function PostDetailModal({
                 rounded={post.industry ? "lg" : "full"}
               />
               <div className="min-w-0">
-                <p className="truncate font-semibold text-gray-900">
-                  {post.industry?.name ?? post.author?.name ?? "Deleted user"}
-                </p>
+                {post.industry ? (
+                  <p className="truncate font-semibold text-gray-900">{post.industry.name}</p>
+                ) : (
+                  <AdminUserLink
+                    userId={post.author?.id}
+                    className="block max-w-full truncate font-semibold text-gray-900"
+                  >
+                    {post.author?.name ?? "Deleted user"}
+                  </AdminUserLink>
+                )}
                 <p className="truncate text-xs text-gray-500">
-                  {post.industry
-                    ? `Posted by ${post.author?.name ?? "unknown"}`
-                    : post.author?.email ?? post.author?.username ?? ""}
+                  {post.industry ? (
+                    <>
+                      Posted by{" "}
+                      <AdminUserLink userId={post.author?.id} className="font-medium text-gray-700">
+                        {post.author?.name ?? "unknown"}
+                      </AdminUserLink>
+                    </>
+                  ) : (
+                    post.author?.email ?? post.author?.username ?? ""
+                  )}
                   {post.created_at_formatted ? ` · ${post.created_at_formatted}` : ""}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -136,16 +152,6 @@ export default function PostDetailModal({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {post.public_url && (
-                <Link
-                  href={post.public_url}
-                  target="_blank"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-[#04A1B7]/40 hover:text-[#04A1B7]"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  View on site
-                </Link>
-              )}
               {post.status === "hidden" ? (
                 <button
                   type="button"
@@ -216,8 +222,8 @@ export default function PostDetailModal({
           {tab === "details" && <DetailsTab post={post} />}
           {tab === "comments" && <CommentsTab postId={post.id} />}
           {tab === "reports" && <ReportsTab post={post} />}
-          {tab === "edit" && (
-            <EditTab post={post} onSaved={() => setTab("details")} />
+          {tab === "settings" && (
+            <SettingsTab post={post} onSaved={() => setTab("details")} />
           )}
         </div>
       )}
@@ -279,12 +285,12 @@ function DetailsTab({ post }: { post: AdminPostDetail }) {
         <div>
           <dt className="text-xs text-gray-500">Engagement</dt>
           <dd className="mt-0.5 flex items-center gap-3 text-gray-800">
-            <span className="inline-flex items-center gap-1">
-              <Heart className="h-3.5 w-3.5 text-rose-500" />
+            <span className="inline-flex items-center gap-1.5">
+              <LikeIcon className="h-3.5 w-3.5" />
               {post.total_like}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <MessageCircle className="h-3.5 w-3.5 text-[#04A1B7]" />
+            <span className="inline-flex items-center gap-1.5">
+              <CommentIcon className="h-3.5 w-3.5" />
               {post.total_comment}
             </span>
           </dd>
@@ -331,14 +337,15 @@ function CommentsTab({ postId }: { postId: number }) {
   const [deleteComment] = useDeleteAdminPostCommentMutation();
   const [deleteReply] = useDeleteAdminPostReplyMutation();
 
-  const handleDelete = async (kind: "comment" | "reply", id: number) => {
+  const handleDelete = async (kind: "comment" | "reply", id: number, reason: string, notifyAuthor: boolean) => {
     const key = `${kind}-${id}`;
     setPendingDelete(key);
+    const options = { reason: reason || undefined, notify_author: notifyAuthor };
     try {
       const res =
         kind === "comment"
-          ? await deleteComment({ commentId: id }).unwrap()
-          : await deleteReply({ replyId: id }).unwrap();
+          ? await deleteComment({ commentId: id, ...options }).unwrap()
+          : await deleteReply({ replyId: id, ...options }).unwrap();
       toast.success(res.message);
     } catch (error) {
       toast.error(getErrorMessage(error, `Failed to delete ${kind}.`));
@@ -357,6 +364,7 @@ function CommentsTab({ postId }: { postId: number }) {
 
   const comments = data?.data ?? [];
   const pagination = data?.pagination;
+  const summary = data?.summary;
 
   if (comments.length === 0) {
     return <p className="py-8 text-center text-sm text-gray-500">No comments on this post.</p>;
@@ -364,13 +372,26 @@ function CommentsTab({ postId }: { postId: number }) {
 
   return (
     <div className={`space-y-3 ${isFetching ? "opacity-60" : ""}`}>
+      {summary && (
+        <p className="text-xs text-gray-500">
+          <span className="font-semibold text-gray-700">{summary.total_comments}</span>{" "}
+          {summary.total_comments === 1 ? "comment" : "comments"} ·{" "}
+          <span className="font-semibold text-gray-700">{summary.total_replies}</span>{" "}
+          {summary.total_replies === 1 ? "reply" : "replies"}
+        </p>
+      )}
+
       {comments.map((comment) => (
         <div key={comment.id} className="rounded-lg border border-gray-200 p-3">
           <CommentRow
             item={comment}
             deleting={pendingDelete === `comment-${comment.id}`}
-            onDelete={() => handleDelete("comment", comment.id)}
-            deleteHint={comment.replies.length > 0 ? `and ${comment.replies.length} repl${comment.replies.length === 1 ? "y" : "ies"}` : undefined}
+            onDelete={(reason, notify) => handleDelete("comment", comment.id, reason, notify)}
+            deleteWarning={
+              comment.replies.length > 0
+                ? `Its ${comment.replies.length} ${comment.replies.length === 1 ? "reply" : "replies"} will be deleted too.`
+                : undefined
+            }
           />
           {comment.replies.length > 0 && (
             <div className="mt-3 space-y-3 border-l-2 border-gray-100 pl-4">
@@ -379,7 +400,7 @@ function CommentsTab({ postId }: { postId: number }) {
                   key={reply.id}
                   item={reply}
                   deleting={pendingDelete === `reply-${reply.id}`}
-                  onDelete={() => handleDelete("reply", reply.id)}
+                  onDelete={(reason, notify) => handleDelete("reply", reply.id, reason, notify)}
                 />
               ))}
             </div>
@@ -410,22 +431,20 @@ function CommentRow({
   item,
   deleting,
   onDelete,
-  deleteHint,
+  deleteWarning,
 }: {
-  item: {
-    body: string | null;
-    image_url: string | null;
-    like_count: number;
-    author: { name: string; profile_image_url: string | null; is_company: boolean };
-    created_at_human: string | null;
-  };
+  item: AdminPostComment | AdminPostReply;
   deleting: boolean;
-  onDelete: () => void;
-  deleteHint?: string;
+  onDelete: (reason: string, notifyAuthor: boolean) => void;
+  deleteWarning?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState("");
+  const [notifyAuthor, setNotifyAuthor] = useState(true);
+  const replyTo = "reply_to_user" in item ? item.reply_to_user : null;
 
   return (
+    <div className="space-y-2">
     <div className="flex gap-3">
       <Avatar
         src={item.author.profile_image_url}
@@ -435,19 +454,32 @@ function CommentRow({
       />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 text-xs">
-          <span className="font-semibold text-gray-900">{item.author.name}</span>
+          <AdminUserLink
+            userId={item.author.user_id}
+            className="font-semibold text-gray-900"
+            title={item.author.is_company ? "View the account that wrote this as the company" : undefined}
+          >
+            {item.author.name}
+          </AdminUserLink>
           {item.author.is_company && (
             <span className="rounded bg-sky-50 px-1.5 text-[10px] font-semibold text-sky-700">
               Company
             </span>
           )}
           <span className="text-gray-400">{item.created_at_human}</span>
-          <span className="inline-flex items-center gap-0.5 text-gray-400">
-            <Heart className="h-3 w-3" /> {item.like_count}
+          <span className="inline-flex items-center gap-1 text-gray-400">
+            <LikeIcon className="h-3 w-3" /> {item.like_count}
           </span>
         </div>
-        {item.body && (
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-800">{item.body}</p>
+        {(item.body || replyTo) && (
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-800">
+            {replyTo && (
+              <AdminUserLink userId={replyTo.id} className="mr-1.5 font-semibold !text-[#04A1B7]">
+                @{replyTo.name}
+              </AdminUserLink>
+            )}
+            {item.body}
+          </p>
         )}
         {item.image_url && (
           <a href={item.image_url} target="_blank" rel="noreferrer" className="mt-2 block w-32">
@@ -462,38 +494,62 @@ function CommentRow({
           </a>
         )}
       </div>
-      <div className="shrink-0">
-        {confirming ? (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={onDelete}
-              title={deleteHint ? `Also deletes ${deleteHint}` : undefined}
-              className="rounded-md bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
-            >
-              {deleting ? "Deleting…" : "Confirm"}
-            </button>
+      {!confirming && (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          aria-label={`Delete ${item.kind}`}
+          className="h-fit shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+
+    {confirming && (
+      <div className="ml-[42px] space-y-2 rounded-lg border border-red-200 bg-red-50/60 p-3">
+        <p className="text-xs font-semibold text-red-800">
+          Delete this {item.kind}?{deleteWarning ? ` ${deleteWarning}` : ""}
+        </p>
+        <input
+          type="text"
+          maxLength={1000}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Reason (optional) — shared with the writer if notified"
+          className="h-8 w-full rounded-md border border-red-200 bg-white px-2.5 text-xs text-gray-800 outline-none placeholder:text-gray-400 focus:border-red-400"
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-700">
+            <input
+              type="checkbox"
+              checked={notifyAuthor}
+              onChange={(e) => setNotifyAuthor(e.target.checked)}
+              className="h-3.5 w-3.5 accent-red-600"
+            />
+            Notify the writer
+          </label>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={deleting}
               onClick={() => setConfirming(false)}
-              className="rounded-md border border-gray-200 px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-[11px] text-gray-600 hover:bg-gray-50 cursor-pointer"
             >
               Cancel
             </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => onDelete(reason.trim(), notifyAuthor)}
+              className="rounded-md bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+            >
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            aria-label="Delete"
-            className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
+        </div>
       </div>
+    )}
     </div>
   );
 }
@@ -550,53 +606,44 @@ function ReportsTab({ post }: { post: AdminPostDetail }) {
   );
 }
 
-function EditTab({ post, onSaved }: { post: AdminPostDetail; onSaved: () => void }) {
-  const [description, setDescription] = useState(post.description ?? "");
+/**
+ * Moderators can restrict who sees or comments on a post, but never change
+ * what the author wrote — content problems are handled with Hide or Delete.
+ */
+function SettingsTab({ post, onSaved }: { post: AdminPostDetail; onSaved: () => void }) {
   const [visibility, setVisibility] = useState<AdminPostVisibility>(post.visibility);
   const [whoCanComment, setWhoCanComment] = useState<AdminPostCommentPermission>(post.who_can_comment);
+  const [reason, setReason] = useState("");
+  const [notifyAuthor, setNotifyAuthor] = useState(true);
   const [updatePost, { isLoading }] = useUpdateAdminPostMutation();
 
-  const dirty =
-    description !== (post.description ?? "") ||
-    visibility !== post.visibility ||
-    whoCanComment !== post.who_can_comment;
+  const dirty = visibility !== post.visibility || whoCanComment !== post.who_can_comment;
 
   const handleSave = async () => {
-    const body: Parameters<typeof updatePost>[0] = { id: post.id };
-    if (description !== (post.description ?? "")) body.description = description;
+    const body: Parameters<typeof updatePost>[0] = { id: post.id, notify_author: notifyAuthor };
     if (visibility !== post.visibility) body.visibility = visibility;
     if (whoCanComment !== post.who_can_comment) body.who_can_comment = whoCanComment;
+    if (reason.trim()) body.reason = reason.trim();
 
     try {
       const res = await updatePost(body).unwrap();
-      toast.success(res.message || "Post updated.");
+      toast.success(res.message || "Post settings updated.");
       onSaved();
     } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to update post."));
+      toast.error(getErrorMessage(error, "Failed to update post settings."));
     }
   };
 
   return (
     <div className="space-y-4">
       <div className="flex gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
-        <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        Edits are applied immediately and recorded in the security audit log. Use them to remove
-        personal data or narrow the audience; to take content down, hide the post instead.
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor="edit-description" className="text-xs font-semibold text-gray-700">
-          Caption
-        </label>
-        <textarea
-          id="edit-description"
-          rows={6}
-          maxLength={5000}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-[#04A1B7] focus:ring-2 focus:ring-[#04A1B7]/15"
-        />
-        <p className="text-right text-[11px] text-gray-400">{description.length}/5000</p>
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <p>
+          Restrict who can see or comment on this post. The author&apos;s words can&apos;t be edited — if
+          the content breaks the guidelines, use <span className="font-semibold">Hide</span> or{" "}
+          <span className="font-semibold">Delete</span> instead. Changes are recorded in the security
+          audit log.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -636,6 +683,35 @@ function EditTab({ post, onSaved }: { post: AdminPostDetail; onSaved: () => void
           </select>
         </div>
       </div>
+
+      {dirty && (
+        <>
+          <div className="space-y-1.5">
+            <label htmlFor="settings-reason" className="text-xs font-semibold text-gray-700">
+              Reason (optional)
+            </label>
+            <textarea
+              id="settings-reason"
+              rows={2}
+              maxLength={1000}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Shared with the author if you notify them."
+              className="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-[#04A1B7] focus:ring-2 focus:ring-[#04A1B7]/15"
+            />
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={notifyAuthor}
+              onChange={(e) => setNotifyAuthor(e.target.checked)}
+              className="h-4 w-4 accent-[#04A1B7]"
+            />
+            Notify the author
+          </label>
+        </>
+      )}
 
       <div className="flex justify-end">
         <button

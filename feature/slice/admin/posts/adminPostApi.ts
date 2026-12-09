@@ -128,6 +128,8 @@ export interface AdminPostCommentAuthor {
   name: string;
   username: string | null;
   profile_image_url: string | null;
+  /** The person who wrote it, even when posting as a company page. */
+  user_id: number | null;
   is_company: boolean;
 }
 
@@ -138,6 +140,11 @@ export interface AdminPostReply {
   image_url: string | null;
   like_count: number;
   author: AdminPostCommentAuthor;
+  reply_to_user: {
+    id: number;
+    name: string;
+    username: string | null;
+  } | null;
   created_at_formatted: string | null;
   created_at_human: string | null;
 }
@@ -150,6 +157,7 @@ export interface AdminPostComment extends Omit<AdminPostReply, "kind"> {
 
 export interface AdminPostCommentsResponse {
   success: boolean;
+  summary: { total_comments: number; total_replies: number };
   data: AdminPostComment[];
   pagination: AdminPagination;
 }
@@ -193,9 +201,10 @@ const adminPostApi = baseApiSlice.injectEndpoints({
       PostDetailResponse,
       {
         id: number;
-        description?: string | null;
         visibility?: AdminPostVisibility;
         who_can_comment?: AdminPostCommentPermission;
+        reason?: string;
+        notify_author?: boolean;
       }
     >({
       query: ({ id, ...body }) => ({
@@ -261,7 +270,7 @@ const adminPostApi = baseApiSlice.injectEndpoints({
 
     deleteAdminPostComment: builder.mutation<
       MessageResponse,
-      { commentId: number; reason?: string }
+      { commentId: number; reason?: string; notify_author?: boolean }
     >({
       query: ({ commentId, ...body }) => ({
         url: `/admin/posts/comments/${commentId}`,
@@ -273,7 +282,7 @@ const adminPostApi = baseApiSlice.injectEndpoints({
 
     deleteAdminPostReply: builder.mutation<
       MessageResponse,
-      { replyId: number; reason?: string }
+      { replyId: number; reason?: string; notify_author?: boolean }
     >({
       query: ({ replyId, ...body }) => ({
         url: `/admin/posts/replies/${replyId}`,

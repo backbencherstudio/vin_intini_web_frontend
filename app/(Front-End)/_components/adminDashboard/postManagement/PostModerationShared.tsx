@@ -1,5 +1,6 @@
 "use client";
 
+import AdminUserDetailsPanel from "@/app/(Front-End)/_components/adminDashboard/usermanagement/AdminUserDetailsPanel";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import type {
   AdminPostStatus,
@@ -146,6 +147,47 @@ export function Avatar({
 /**
  * Collects a takedown reason before hiding one or many posts.
  */
+/**
+ * A user's name that opens the admin "User details" panel. Admins cannot use
+ * the member-facing profile pages, so this keeps them inside the dashboard.
+ */
+export function AdminUserLink({
+  userId,
+  children,
+  className,
+  title,
+}: {
+  userId: number | null | undefined;
+  children: React.ReactNode;
+  className?: string;
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  if (!userId) {
+    return <span className={className}>{children}</span>;
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        title={title ?? "View user details"}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        className={`cursor-pointer text-left hover:text-[#04A1B7] hover:underline ${className ?? ""}`}
+      >
+        {children}
+      </button>
+      <CustomModal open={open} onOpenChange={setOpen} title="User details" size="xl">
+        {open && <AdminUserDetailsPanel userId={userId} />}
+      </CustomModal>
+    </>
+  );
+}
+
 type ModerationModalProps = {
   open: boolean;
   count: number;

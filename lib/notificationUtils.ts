@@ -38,7 +38,7 @@ export type NotificationDataType = {
   invitation_id?: number | string | null;
   conversation_id?: number | string | null;
   // PostModeratedNotification (admin hid / restored / removed a post)
-  moderation_action?: "hidden" | "restored" | "deleted" | null;
+  moderation_action?: "hidden" | "restored" | "deleted" | "settings_changed" | null;
   reason?: string | null;
   post_preview?: {
     excerpt?: string | null;
@@ -175,13 +175,22 @@ export function resolveNotificationHref(
   // 5b. Admin post moderation. Hidden posts open in the owner-only review page;
   // removed posts no longer exist, so keep the author on the notifications page.
   if (rawType === "PostModeratedNotification") {
-    if (data?.moderation_action === "restored" && data?.post_id) {
+    if (
+      (data?.moderation_action === "restored" || data?.moderation_action === "settings_changed") &&
+      data?.post_id
+    ) {
       return data.action_url || `/mu/post/${data.post_id}`;
     }
     if (data?.moderation_action === "hidden" && data?.post_id) {
       return `/mu/moderated-posts?post=${data.post_id}`;
     }
     return "/mu/notification";
+  }
+
+  // 5c. Admin removed one of the user's comments or replies. The backend only
+  // sends an action_url when the post is still visible.
+  if (rawType === "CommentModeratedNotification") {
+    return data?.action_url || "/mu/notification";
   }
 
   // 6. Post / Comment interactions

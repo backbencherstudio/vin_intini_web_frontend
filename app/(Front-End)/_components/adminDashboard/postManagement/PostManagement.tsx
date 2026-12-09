@@ -14,15 +14,14 @@ import {
   useHideAdminPostMutation,
   useRestoreAdminPostMutation,
 } from "@/feature/slice/admin/posts/adminPostApi";
+import { CommentIcon, LikeIcon } from "@/public/svgIcons/Icons";
 import {
   CalendarDays,
   Eye,
   EyeOff,
   FileText,
   Flag,
-  Heart,
   ImageIcon,
-  MessageCircle,
   Newspaper,
   RefreshCw,
   RotateCcw,
@@ -37,6 +36,7 @@ import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import PostDetailModal from "./PostDetailModal";
 import {
+  AdminUserLink,
   Avatar,
   DeletePostModal,
   getErrorMessage,
@@ -310,7 +310,7 @@ export default function PostManagement() {
   ];
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -804,7 +804,12 @@ function PostRow({
         <div className="flex max-w-[220px] items-center gap-2.5">
           <Avatar src={post.author?.profile_image_url} alt={post.author?.name ?? "Author"} size={32} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-gray-900">{post.author?.name ?? "Deleted user"}</p>
+            <AdminUserLink
+              userId={post.author?.id}
+              className="block max-w-full truncate text-sm font-medium text-gray-900"
+            >
+              {post.author?.name ?? "Deleted user"}
+            </AdminUserLink>
             <p className="truncate text-xs text-gray-500">{post.author?.email ?? post.author?.username ?? "—"}</p>
             {post.author?.is_suspended && (
               <span className="text-[10px] font-semibold text-red-600">Suspended</span>
@@ -820,12 +825,12 @@ function PostRow({
       </td>
       <td className="px-4 py-4">
         <div className="flex items-center gap-3 text-xs text-gray-600">
-          <span className="inline-flex items-center gap-1">
-            <Heart className="h-3.5 w-3.5 text-rose-400" />
+          <span className="inline-flex items-center gap-1.5" title={`${post.total_like} likes`}>
+            <LikeIcon className="h-3.5 w-3.5" />
             {post.total_like}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <MessageCircle className="h-3.5 w-3.5 text-[#04A1B7]" />
+          <span className="inline-flex items-center gap-1.5" title={`${post.total_comment} comments`}>
+            <CommentIcon className="h-3.5 w-3.5" />
             {post.total_comment}
           </span>
         </div>
