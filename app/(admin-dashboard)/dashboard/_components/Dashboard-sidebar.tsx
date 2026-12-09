@@ -35,6 +35,8 @@ export interface SidebarItem {
   href?: string;
   icon: React.ElementType;
   children?: SidebarChild[];
+  /** Extra route prefixes (e.g. detail pages) that belong to this group. */
+  matchPaths?: string[];
 }
 
 export const SidebarData: SidebarItem[] = [
@@ -49,6 +51,7 @@ export const SidebarData: SidebarItem[] = [
     id: "users",
     name: "Users Management",
     icon: UserManagementIcon,
+    matchPaths: ["/dashboard/user-management/users"],
     children: [
       {
         id: "users-overview",

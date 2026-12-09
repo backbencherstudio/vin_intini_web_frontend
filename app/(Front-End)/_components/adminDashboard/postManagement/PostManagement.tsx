@@ -34,7 +34,7 @@ import {
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import PostDetailModal from "./PostDetailModal";
+import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
 import {
   AdminUserLink,
   Avatar,
@@ -101,7 +101,7 @@ export default function PostManagement() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [rawSelectedIds, setSelectedIds] = useState<number[]>([]);
-  const [detailPostId, setDetailPostId] = useState<number | null>(null);
+  const inspector = useAdminInspector();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [restoringId, setRestoringId] = useState<number | null>(null);
 
@@ -222,7 +222,6 @@ export default function PostManagement() {
       const res = await deletePost({ id: ids[0], reason: reason || undefined, notify_author: notifyAuthor }).unwrap();
       toast.success(res.message);
       setPendingAction(null);
-      if (detailPostId === ids[0]) setDetailPostId(null);
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to delete post."));
     }
@@ -637,7 +636,7 @@ export default function PostManagement() {
                     restoring={restoringId === post.id}
                     dimmed={isFetching}
                     onToggle={() => toggleSelect(post.id)}
-                    onView={() => setDetailPostId(post.id)}
+                    onView={() => inspector.openPost(post.id)}
                     onHide={() => setPendingAction({ kind: "hide", ids: [post.id] })}
                     onRestore={() => void handleRestore(post)}
                     onDelete={() => setPendingAction({ kind: "delete", ids: [post.id] })}
@@ -666,16 +665,6 @@ export default function PostManagement() {
           </div>
         )}
       </div>
-
-      <PostDetailModal
-        key={detailPostId ?? "closed"}
-        postId={detailPostId}
-        onClose={() => setDetailPostId(null)}
-        onHide={(post) => setPendingAction({ kind: "hide", ids: [post.id] })}
-        onRestore={(post) => void handleRestore(post)}
-        onDelete={(post) => setPendingAction({ kind: "delete", ids: [post.id] })}
-        isRestoring={restoringId !== null && restoringId === detailPostId}
-      />
 
       <HidePostModal
         open={pendingAction?.kind === "hide"}

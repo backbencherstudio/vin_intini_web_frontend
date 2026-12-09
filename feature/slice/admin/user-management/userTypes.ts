@@ -115,6 +115,9 @@ export interface UserDetailEducation {
 export interface UserDetailPost {
   id: number;
   description?: string | null;
+  /** Plain-text preview of the rich-text caption. */
+  excerpt?: string | null;
+  is_hidden?: boolean;
   created_at?: string | null;
   created_at_formatted?: string | null;
   total_like?: number;
@@ -128,12 +131,60 @@ export interface UserDetailComment {
   comment?: string | null;
   created_at?: string | null;
   created_at_formatted?: string | null;
-  post?: { id: number; description_snippet: string } | null;
+  post?: { id: number; description_snippet: string; is_hidden?: boolean } | null;
 }
 
 export interface AdminUserDetails extends User {
   about?: string | null;
   cover_image_url?: string | null;
+  email_verified_at?: string | null;
+  is_deleted?: boolean;
+  deleted_at?: string | null;
+  is_admin?: boolean;
+  last_login?: {
+    at: string | null;
+    at_human: string | null;
+    device: string | null;
+    browser: string | null;
+    location: string | null;
+    ip_address: string | null;
+  } | null;
+  active_sessions?: number;
+  moderation?: {
+    reports_against: number;
+    open_reports_against: number;
+    hidden_posts: number;
+  };
+  security?: {
+    has_password: boolean;
+    two_factor_enabled: boolean;
+    two_factor_enabled_at: string | null;
+    recovery_email: string | null;
+    recovery_email_verified: boolean;
+    linked_accounts: string[];
+    push_devices: number;
+    billing_customer_id: string | null;
+  };
+  privacy?: {
+    profile_visibility: string | null;
+    activity_visibility: string | null;
+    notify_jobs: boolean;
+    notify_publications: boolean;
+    notify_residency: boolean;
+    notify_offers: boolean;
+  } | null;
+  job_preference?: Record<string, string | null> | null;
+  deletion_request?: {
+    reason: string | null;
+    requested_at: string | null;
+    permanent_delete_at: string | null;
+  } | null;
+  messaging?: {
+    conversations: number;
+    messages_sent: number;
+    last_message_at: string | null;
+  };
+  counts?: Partial<Record<UserInsightCountKey, number>>;
   total_connections?: number;
   member_since?: string | null;
   current_company?: UserDetailCompany | null;
@@ -161,6 +212,7 @@ export interface AdminUserDetails extends User {
     billing_rate?: string | number | null;
     billing_cycle?: string | null;
     status?: string | null;
+    current_period_start?: string | null;
     current_period_end?: string | null;
     cancel_at_period_end?: boolean;
     features?: string[];
@@ -181,6 +233,68 @@ export interface AdminUserDetails extends User {
 export interface AdminUserDetailsResponse {
   success: boolean;
   data: AdminUserDetails;
+}
+
+export type UserInsightSection =
+  | "posts"
+  | "comments"
+  | "replies"
+  | "connections"
+  | "followers"
+  | "following"
+  | "blocks"
+  | "groups"
+  | "company_follows"
+  | "reports_against"
+  | "reports_filed"
+  | "logins"
+  | "security_events"
+  | "subscriptions"
+  | "transactions"
+  | "boosts"
+  | "jobs"
+  | "job_applications"
+  | "products"
+  | "publications";
+
+export type UserInsightCountKey =
+  | Exclude<UserInsightSection, "connections" | "blocks">
+  | "connections"
+  | "likes_given"
+  | "pending_sent"
+  | "pending_received"
+  | "blocked_by_user"
+  | "blocked_this_user"
+  | "open_reports_against";
+
+/** A person referenced from an insight row (connection, follower, reporter…). */
+export interface InsightPerson {
+  id: number;
+  name: string;
+  username: string | null;
+  email: string | null;
+  profile_image_url: string | null;
+  is_suspended: boolean;
+  is_deleted: boolean;
+}
+
+export interface GetUserInsightsParams {
+  userId: number | string;
+  section: UserInsightSection;
+  page?: number;
+  per_page?: number;
+  status?: "accepted" | "pending_sent" | "pending_received";
+  direction?: "by_user" | "of_user";
+  /** Reports only: open = pending / reviewed, closed = resolved / dismissed. */
+  state?: "all" | "open" | "closed";
+}
+
+export interface UserInsightsResponse {
+  success: boolean;
+  section: UserInsightSection;
+  // Row shape depends on the section; each renderer reads the fields it needs.
+  data: Record<string, any>[];
+  pagination: Pagination;
 }
 
 export interface UserManagementSummary {

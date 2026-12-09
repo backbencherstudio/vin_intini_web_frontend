@@ -1,7 +1,7 @@
 "use client";
 
+import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
 import AdminPagination from "@/components/reusable/dashboard/AdminPagination";
-import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import {
   type AdminPostComment,
   type AdminPostCommentPermission,
@@ -51,27 +51,26 @@ const REPORT_STATUS_STYLES: Record<string, string> = {
   dismissed: "bg-gray-100 text-gray-600 border-gray-200",
 };
 
-export default function PostDetailModal({
+/**
+ * Full admin view of one post (details, comments, reports, settings). Rendered
+ * inside the admin Inspector, which supplies the surrounding modal.
+ */
+export default function PostDetailView({
   postId,
-  onClose,
   onHide,
   onRestore,
   onDelete,
   isRestoring,
 }: {
-  postId: number | null;
-  onClose: () => void;
+  postId: number;
   onHide: (post: AdminPostDetail) => void;
   onRestore: (post: AdminPostDetail) => void;
   onDelete: (post: AdminPostDetail) => void;
   isRestoring: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("details");
-  const { data, isLoading, isFetching, isError } = useGetAdminPostDetailsQuery(
-    postId ?? 0,
-    { skip: postId === null },
-  );
-  const post = postId !== null ? data?.data : undefined;
+  const { data, isLoading, isFetching, isError } = useGetAdminPostDetailsQuery(postId);
+  const post = data?.data;
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "details", label: "Details" },
@@ -81,14 +80,7 @@ export default function PostDetailModal({
   ];
 
   return (
-    <CustomModal
-      open={postId !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={post ? `Post #${post.id} · ${post.type_label}` : "Post details"}
-      size="lg"
-    >
+    <>
       {isLoading || (isFetching && !post) ? (
         <div className="space-y-3 py-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -227,7 +219,7 @@ export default function PostDetailModal({
           )}
         </div>
       )}
-    </CustomModal>
+    </>
   );
 }
 
@@ -555,6 +547,8 @@ function CommentRow({
 }
 
 function ReportsTab({ post }: { post: AdminPostDetail }) {
+  const { openReport } = useAdminInspector();
+
   if (post.reports.length === 0) {
     return <p className="py-8 text-center text-sm text-gray-500">No one has reported this post.</p>;
   }
@@ -584,6 +578,17 @@ function ReportsTab({ post }: { post: AdminPostDetail }) {
               >
                 {report.status}
               </span>
+              <button
+                type="button"
+                onClick={() => openReport(report.id)}
+                className={`ml-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                  report.status === "pending" || report.status === "reviewed"
+                    ? "bg-[#04A1B7] text-white hover:bg-[#038A9D]"
+                    : "border border-gray-200 bg-white text-gray-700 hover:text-[#04A1B7]"
+                }`}
+              >
+                {report.status === "pending" || report.status === "reviewed" ? "Review" : "View"}
+              </button>
             </div>
           </div>
           {report.details && <p className="mt-2 text-gray-700">{report.details}</p>}

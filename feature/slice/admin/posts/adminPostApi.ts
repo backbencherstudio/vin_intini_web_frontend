@@ -165,7 +165,8 @@ export interface AdminPostCommentsResponse {
 type MessageResponse = { success: boolean; message: string };
 type PostDetailResponse = MessageResponse & { data: AdminPostDetail };
 
-const MODERATION_TAGS = ["adminPosts", "userReports", "Post"] as const;
+// "User" refreshes the admin User details panel (hidden-post counts, activity badges).
+const MODERATION_TAGS = ["adminPosts", "userReports", "Post", "User"] as const;
 
 const adminPostApi = baseApiSlice.injectEndpoints({
   overrideExisting: true,

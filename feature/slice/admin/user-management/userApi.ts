@@ -5,8 +5,10 @@ import {
   GetLeaveRequestsResponse,
   GetUserOverviewResponse,
   GetUsersParams,
+  GetUserInsightsParams,
   GetUsersResponse,
   ToggleUserSuspendResponse,
+  UserInsightsResponse,
 } from "./userTypes";
 
 const userApi = baseApiSlice.injectEndpoints({
@@ -36,6 +38,14 @@ const userApi = baseApiSlice.injectEndpoints({
         { type: "User", id: userId },
       ],
     }),
+    getAdminUserInsights: builder.query<UserInsightsResponse, GetUserInsightsParams>({
+      query: ({ userId, section, ...params }) => ({
+        url: `/admin/user-manage/users/${userId}/insights/${section}`,
+        method: "GET",
+        params,
+      }),
+      providesTags: ["User"],
+    }),
     toggleUserSuspend: builder.mutation<
       ToggleUserSuspendResponse,
       { userId: number; is_suspended: boolean }
@@ -45,7 +55,8 @@ const userApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body: { is_suspended },
       }),
-      invalidatesTags: ["User"],
+      // Report rows show the owner's suspension state, so refresh them too.
+      invalidatesTags: ["User", "userReports"],
     }),
     getLeaveRequests: builder.query<
       GetLeaveRequestsResponse,
@@ -65,6 +76,7 @@ export const {
   useGetUserManagementOverviewQuery,
   useGetUsersQuery,
   useGetAdminUserDetailsQuery,
+  useGetAdminUserInsightsQuery,
   useToggleUserSuspendMutation,
   useGetLeaveRequestsQuery,
 } = userApi;

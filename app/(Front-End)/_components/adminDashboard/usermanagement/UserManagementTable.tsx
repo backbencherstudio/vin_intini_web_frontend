@@ -1,8 +1,7 @@
 "use client";
 
-import AdminUserDetailsPanel from "@/app/(Front-End)/_components/adminDashboard/usermanagement/AdminUserDetailsPanel";
+import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
 import DataTable, { type Column } from "@/components/reusable/dashboard/AdminTable";
-import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import StatusToggle from "@/components/reusable/dashboard/StatusToggle";
 import CustomTitleDescription from "@/components/reusable/dashboard/CustomTitleDes";
 import AdminFilterPopover from "@/components/reusable/dashboard/AdminFilterPopover";
@@ -23,7 +22,9 @@ import type { User, UserStatus, UserTier } from "@/feature/slice/admin/user-mana
 import userPlaceholder from "@/public/images/admin/parterner.png";
 import { ArrowDownToLine, ArrowUpDown, SearchIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { adminUserProfileHref } from "./userDetails/UserIdentity";
 import toast from "react-hot-toast";
 
 const PAGE_SIZE = 15;
@@ -69,7 +70,7 @@ export default function UserManagementTable({
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<UserStatus>("all");
   const [sort, setSort] = useState("default");
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const inspector = useAdminInspector();
   const {
     data: response,
     isLoading,
@@ -123,7 +124,11 @@ export default function UserManagementTable({
       header: "Full Name",
       accessor: "full_name",
       cell: (user) => (
-        <span className="flex min-w-40 items-center gap-2 font-medium text-gray-900">
+        <Link
+          href={adminUserProfileHref(user.id)}
+          title="Open full profile"
+          className="group flex min-w-40 items-center gap-2 font-medium text-gray-900"
+        >
           <Image
             src={user.profile_image_url || userPlaceholder}
             alt={`${user.full_name} profile`}
@@ -131,8 +136,8 @@ export default function UserManagementTable({
             height={28}
             className="h-7 w-7 shrink-0 rounded-full object-cover"
           />
-          <span className="max-w-52 truncate">{user.full_name}</span>
-        </span>
+          <span className="max-w-52 truncate group-hover:text-[#04A1B7] group-hover:underline">{user.full_name}</span>
+        </Link>
       ),
     },
     {
@@ -286,7 +291,7 @@ export default function UserManagementTable({
           <DataTable
             columns={columns}
             data={users}
-            onView={(user) => setSelectedUserId(user.id)}
+            onView={(user) => inspector.openUser(user.id)}
           />
           {totalUsers > 0 && (
             <Pagination
@@ -299,17 +304,6 @@ export default function UserManagementTable({
           )}
         </div>
       )}
-
-      <CustomModal
-        open={selectedUserId !== null}
-        onOpenChange={(open) => !open && setSelectedUserId(null)}
-        title="User details"
-        size="xl"
-      >
-        {selectedUserId !== null && (
-          <AdminUserDetailsPanel userId={selectedUserId} />
-        )}
-      </CustomModal>
     </div>
   );
 }

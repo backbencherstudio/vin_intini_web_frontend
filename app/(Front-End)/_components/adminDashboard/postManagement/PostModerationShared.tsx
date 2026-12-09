@@ -1,6 +1,6 @@
 "use client";
 
-import AdminUserDetailsPanel from "@/app/(Front-End)/_components/adminDashboard/usermanagement/AdminUserDetailsPanel";
+import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import type {
   AdminPostStatus,
@@ -148,8 +148,8 @@ export function Avatar({
  * Collects a takedown reason before hiding one or many posts.
  */
 /**
- * A user's name that opens the admin "User details" panel. Admins cannot use
- * the member-facing profile pages, so this keeps them inside the dashboard.
+ * A user's name that opens their admin quick view in the inspector. Admins
+ * cannot use the member-facing profile pages, so this keeps them in the dashboard.
  */
 export function AdminUserLink({
   userId,
@@ -162,29 +162,24 @@ export function AdminUserLink({
   className?: string;
   title?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const inspector = useAdminInspector();
 
   if (!userId) {
     return <span className={className}>{children}</span>;
   }
 
   return (
-    <>
-      <button
-        type="button"
-        title={title ?? "View user details"}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(true);
-        }}
-        className={`cursor-pointer text-left hover:text-[#04A1B7] hover:underline ${className ?? ""}`}
-      >
-        {children}
-      </button>
-      <CustomModal open={open} onOpenChange={setOpen} title="User details" size="xl">
-        {open && <AdminUserDetailsPanel userId={userId} />}
-      </CustomModal>
-    </>
+    <button
+      type="button"
+      title={title ?? "View user details"}
+      onClick={(e) => {
+        e.stopPropagation();
+        inspector.openUser(userId);
+      }}
+      className={`cursor-pointer text-left hover:text-[#04A1B7] hover:underline ${className ?? ""}`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -214,7 +209,12 @@ export function HidePostModal(props: ModerationModalProps) {
   );
 }
 
-function HidePostForm({ count, isSubmitting, onClose, onConfirm }: ModerationModalProps) {
+export function HidePostForm({
+  count,
+  isSubmitting,
+  onClose,
+  onConfirm,
+}: Omit<ModerationModalProps, "open">) {
   const [preset, setPreset] = useState<string>(HIDE_REASON_PRESETS[0]);
   const [details, setDetails] = useState("");
   const [notifyAuthor, setNotifyAuthor] = useState(true);
@@ -319,7 +319,12 @@ export function DeletePostModal(props: ModerationModalProps) {
   );
 }
 
-function DeletePostForm({ count, isSubmitting, onClose, onConfirm }: ModerationModalProps) {
+export function DeletePostForm({
+  count,
+  isSubmitting,
+  onClose,
+  onConfirm,
+}: Omit<ModerationModalProps, "open">) {
   const [reason, setReason] = useState("");
   const [notifyAuthor, setNotifyAuthor] = useState(true);
 

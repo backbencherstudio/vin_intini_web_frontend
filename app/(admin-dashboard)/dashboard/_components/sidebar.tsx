@@ -30,21 +30,27 @@ import {
 import logo from "@/public/logo.png";
 
 import { SidebarData } from "./Dashboard-sidebar";
+import { useSidebarHighlight } from "./sidebarHighlight";
 
 const matchesRoute = (pathname: string, href?: string) =>
   Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
 
+const groupContains = (pathname: string, item: (typeof SidebarData)[number]) =>
+  Boolean(
+    item.children?.some((child) => matchesRoute(pathname, child.href)) ||
+      item.matchPaths?.some((path) => matchesRoute(pathname, path))
+  );
+
 export default function DashboardSidebar() {
   const pathname = usePathname();
   const { state, isMobile, setOpenMobile } = useSidebar();
+  const highlightedHref = useSidebarHighlight(pathname);
 
   const [openMenus, setOpenMenus] = useState<string[]>([]);
 
   // Keep only the submenu containing the current route open.
   useEffect(() => {
-    const activeGroup = SidebarData.find((item) =>
-      item.children?.some((child) => matchesRoute(pathname, child.href))
-    );
+    const activeGroup = SidebarData.find((item) => groupContains(pathname, item));
 
     setOpenMenus(activeGroup ? [activeGroup.id] : []);
   }, [pathname]);
@@ -112,9 +118,7 @@ export default function DashboardSidebar() {
                   (item.id === "dashboard"
                     ? pathname === item.href
                     : matchesRoute(pathname, item.href)) ||
-                  item.children?.some((child) =>
-                    matchesRoute(pathname, child.href)
-                  );
+                  groupContains(pathname, item);
 
                 return (
                   <React.Fragment key={item.id}>
@@ -165,7 +169,7 @@ export default function DashboardSidebar() {
                         <div className="relative min-h-0 space-y-1 overflow-hidden pl-4 before:absolute before:bottom-5 before:left-1 before:top-0 before:w-px before:bg-gray-200 before:content-['']">
                           {item.children?.map((child) => {
                             const ChildIcon = child.icon;
-                            const active = matchesRoute(pathname, child.href);
+                            const active = matchesRoute(pathname, child.href) || child.href === highlightedHref;
 
                             return (
                               <SidebarMenuItem

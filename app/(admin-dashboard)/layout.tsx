@@ -8,6 +8,7 @@ import Cookies from "js-cookie";
 import DashboardSidebar from "./dashboard/_components/sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import TopHeader from "./dashboard/_components/Top-Header";
+import AdminInspectorProvider from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorProvider";
 
 export default function DashboardLayout({
   children,
@@ -66,7 +67,9 @@ export default function DashboardLayout({
 
         {/* Page Content */}
         <main className="flex-1 w-full overflow-auto px-4 py-6 md:px-6 md:py-8">
-          <div className="admin-dashboard-content w-full">{children}</div>
+          <div className="admin-dashboard-content w-full">
+            <AdminInspectorProvider>{children}</AdminInspectorProvider>
+          </div>
         </main>
       </div>
     </SidebarProvider>

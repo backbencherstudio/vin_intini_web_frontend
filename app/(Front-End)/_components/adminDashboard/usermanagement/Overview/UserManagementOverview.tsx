@@ -1,8 +1,8 @@
 "use client";
 
-import AdminUserDetailsPanel from "@/app/(Front-End)/_components/adminDashboard/usermanagement/AdminUserDetailsPanel";
+import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
+import { adminUserProfileHref } from "@/app/(Front-End)/_components/adminDashboard/usermanagement/userDetails/UserIdentity";
 import DataTable, { type Column } from "@/components/reusable/dashboard/AdminTable";
-import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import StatusToggle from "@/components/reusable/dashboard/StatusToggle";
 import CustomTitleDescription from "@/components/reusable/dashboard/CustomTitleDes";
 import AdminFilterPopover from "@/components/reusable/dashboard/AdminFilterPopover";
@@ -80,7 +80,7 @@ export default function UserManagementOverview() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<UserStatus>("all");
   const [sort, setSort] = useState("default");
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const inspector = useAdminInspector();
 
   // Overview stats query
   const {
@@ -172,7 +172,11 @@ export default function UserManagementOverview() {
       header: "User",
       accessor: "full_name",
       cell: (user) => (
-        <span className="flex min-w-44 items-center gap-2.5 font-medium text-gray-900">
+        <Link
+          href={adminUserProfileHref(user.id)}
+          title="Open full profile"
+          className="group flex min-w-44 items-center gap-2.5 font-medium text-gray-900"
+        >
           <Image
             src={user.profile_image_url || userPlaceholder}
             alt={`${user.full_name} avatar`}
@@ -180,13 +184,13 @@ export default function UserManagementOverview() {
             height={32}
             className="h-8 w-8 shrink-0 rounded-full object-cover border border-gray-200"
           />
-          <div className="flex flex-col min-w-0">
-            <span className="max-w-48 truncate text-sm font-semibold text-gray-900">
+          <span className="flex flex-col min-w-0">
+            <span className="max-w-48 truncate text-sm font-semibold text-gray-900 group-hover:text-[#04A1B7] group-hover:underline">
               {user.full_name}
             </span>
             <span className="max-w-48 truncate text-xs text-gray-500">{user.email}</span>
-          </div>
-        </span>
+          </span>
+        </Link>
       ),
     },
     {
@@ -668,7 +672,7 @@ export default function UserManagementOverview() {
             <DataTable
               columns={columns}
               data={users}
-              onView={(user) => setSelectedUserId(user.id)}
+              onView={(user) => inspector.openUser(user.id)}
             />
 
             {/* Empty State */}
@@ -704,16 +708,6 @@ export default function UserManagementOverview() {
           </div>
         )}
       </div>
-
-      {/* User Details Modal */}
-      <CustomModal
-        open={selectedUserId !== null}
-        onOpenChange={(open) => !open && setSelectedUserId(null)}
-        title="User details"
-        size="xl"
-      >
-        {selectedUserId !== null && <AdminUserDetailsPanel userId={selectedUserId} />}
-      </CustomModal>
     </div>
   );
 }

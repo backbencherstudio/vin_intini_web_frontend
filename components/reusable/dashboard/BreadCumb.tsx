@@ -11,6 +11,7 @@ const routeNames: Record<string, string> = {
   "user-management": "User Management",
   overview: "Overview",
   "basic-user": "Basic Users",
+  users: "User Details",
 
   "cleaner-request": "Cleaner Request",
   booking: "Bookings",

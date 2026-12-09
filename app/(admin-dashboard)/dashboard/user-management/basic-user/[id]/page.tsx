@@ -1,11 +1,7 @@
-import AdminUserDetailsPanel from "@/app/(Front-End)/_components/adminDashboard/usermanagement/AdminUserDetailsPanel";
+import { redirect } from "next/navigation";
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+/** Legacy URL — user records now live at /dashboard/user-management/users/{id}. */
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
-  return <AdminUserDetailsPanel userId={id} />;
+  redirect(`/dashboard/user-management/users/${encodeURIComponent(id)}`);
 }
