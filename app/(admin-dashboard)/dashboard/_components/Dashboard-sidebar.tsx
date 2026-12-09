@@ -17,6 +17,7 @@ import {
   Building2,
   MapPin,
   FileText,
+  Newspaper,
 } from "lucide-react";
 import { LuChartNoAxesColumn } from "react-icons/lu";
 import { MdOutlineDashboardCustomize } from "react-icons/md";
@@ -86,6 +87,13 @@ export const SidebarData: SidebarItem[] = [
         icon: Flag,
       },
     ],
+  },
+
+  {
+    id: "post-management",
+    name: "Post Management",
+    href: "/dashboard/post-management",
+    icon: Newspaper,
   },
 
   {

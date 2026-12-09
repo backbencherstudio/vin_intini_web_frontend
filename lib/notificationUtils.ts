@@ -37,6 +37,19 @@ export type NotificationDataType = {
   group_name?: string | null;
   invitation_id?: number | string | null;
   conversation_id?: number | string | null;
+  // PostModeratedNotification (admin hid / restored / removed a post)
+  moderation_action?: "hidden" | "restored" | "deleted" | null;
+  reason?: string | null;
+  post_preview?: {
+    excerpt?: string | null;
+    thumbnail_url?: string | null;
+    media_count?: number;
+    media_kind?: "photo" | "video" | null;
+    post_type?: "user" | "group" | "company";
+    context_name?: string | null;
+    created_at?: string | null;
+    created_at_formatted?: string | null;
+  } | null;
 };
 
 export type NotificationItem = {
@@ -157,6 +170,18 @@ export function resolveNotificationHref(
       return `/mu/products/${data.product_id}`;
     }
     return "/mu/products";
+  }
+
+  // 5b. Admin post moderation. Hidden posts open in the owner-only review page;
+  // removed posts no longer exist, so keep the author on the notifications page.
+  if (rawType === "PostModeratedNotification") {
+    if (data?.moderation_action === "restored" && data?.post_id) {
+      return data.action_url || `/mu/post/${data.post_id}`;
+    }
+    if (data?.moderation_action === "hidden" && data?.post_id) {
+      return `/mu/moderated-posts?post=${data.post_id}`;
+    }
+    return "/mu/notification";
   }
 
   // 6. Post / Comment interactions

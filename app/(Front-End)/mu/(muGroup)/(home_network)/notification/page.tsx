@@ -38,6 +38,56 @@ function cleanText(text?: string | null): string {
     .replace(/\(full_time\)/gi, "(Full-time)");
 }
 
+/**
+ * Shows which post an admin moderated, so the author can recognise it even
+ * after it has been hidden or removed.
+ */
+function PostModerationDetails({ data }: { data: NotificationItem["data"] }) {
+  const preview = data?.post_preview;
+  const mediaLabel = preview?.media_count
+    ? `${preview.media_count} ${preview.media_kind === "video" ? "media file" : "photo"}${preview.media_count > 1 ? "s" : ""}`
+    : null;
+  const meta = [
+    preview?.created_at_formatted ? `Posted ${preview.created_at_formatted}` : null,
+    preview?.context_name
+      ? `${preview.post_type === "company" ? "on" : "in"} ${preview.context_name}`
+      : null,
+    mediaLabel,
+  ].filter(Boolean);
+
+  return (
+    <div className="mt-2 space-y-2">
+      {preview && (preview.excerpt || preview.thumbnail_url || meta.length > 0) && (
+        <div className="flex max-w-md items-center gap-3 rounded-lg border border-borderColor/70 bg-white p-2">
+          {preview.thumbnail_url && (
+            <Image
+              src={preview.thumbnail_url}
+              alt="Your post"
+              width={48}
+              height={48}
+              unoptimized
+              className="h-12 w-12 shrink-0 rounded-md object-cover"
+            />
+          )}
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-xs text-headerColor">
+              {preview.excerpt || (
+                <span className="italic text-descriptionColor">
+                  {preview.media_kind === "video" ? "Video post" : preview.media_kind === "photo" ? "Photo post" : "Post"} without a caption
+                </span>
+              )}
+            </p>
+            {meta.length > 0 && (
+              <p className="mt-0.5 truncate text-[11px] text-descriptionColor">{meta.join(" · ")}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
 function NotificationPage() {
   const router = useRouter();
   const { data, isLoading } = useGetNotificationsQuery("notifications");
@@ -271,6 +321,10 @@ function NotificationPage() {
                           : cleanText(item?.data?.message)}
                       </span>
                     </p>
+
+                    {rawType === "PostModeratedNotification" && (
+                      <PostModerationDetails data={item.data} />
+                    )}
 
                     {isJobRejected &&
                       (item?.data?.rejection_reason || item?.data?.description) && (
