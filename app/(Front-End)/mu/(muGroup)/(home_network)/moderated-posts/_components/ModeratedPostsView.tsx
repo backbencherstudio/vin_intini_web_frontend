@@ -2,15 +2,16 @@
 
 import {
   type ModeratedPost,
+  useAppealModeratedPostMutation,
   useGetMyModeratedPostQuery,
   useGetMyModeratedPostsQuery,
 } from "@/feature/slice/post/moderatedPostSlice";
 import { formatContentForDisplay } from "@/lib/utils";
 import { CommentIcon, LikeIcon } from "@/public/svgIcons/Icons";
-import { Building2, EyeOff, Info, Lock, ShieldCheck, UsersRound } from "lucide-react";
+import { Building2, EyeOff, Info, Lock, Scale, ShieldCheck, UsersRound } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 
 /**
  * Owner-only view of posts that Trust & Safety has hidden. The author can see
@@ -202,15 +203,114 @@ function ModeratedPostCard({ post, highlighted = false }: { post: ModeratedPost;
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borderColor/70 bg-slate-50 px-4 py-2.5 text-xs text-descriptionColor">
-        <span className="inline-flex items-center gap-1.5">
-          <Lock className="h-3.5 w-3.5" />
-          Only you can see this post
-        </span>
-        <Link href="/mu/contact-us" className="font-medium text-primaryColor hover:underline">
-          Think this is a mistake? Contact support
-        </Link>
-      </div>
+      <AppealSection post={post} />
     </article>
+  );
+}
+
+/**
+ * One appeal per takedown: the author explains why the decision is wrong and
+ * a moderator re-reviews it. Shows the appeal's status once filed.
+ */
+function AppealSection({ post }: { post: ModeratedPost }) {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [appeal, { isLoading }] = useAppealModeratedPostMutation();
+  const tooShort = message.trim().length < 10;
+
+  const submit = async () => {
+    try {
+      const res = await appeal({ id: post.id, message: message.trim() }).unwrap();
+      toast.success(res.message);
+      setOpen(false);
+      setMessage("");
+    } catch (error) {
+      const msg = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(msg || "Could not send your appeal. Please try again.");
+    }
+  };
+
+  const filed = post.appeal;
+
+  return (
+    <div className="border-t border-borderColor/70 bg-slate-50 px-4 py-3 text-sm">
+      {filed ? (
+        <div className="space-y-1.5">
+          <p className="flex flex-wrap items-center gap-2 font-medium text-headerColor">
+            <Scale className="h-4 w-4 text-primaryColor" />
+            {filed.status === "pending" && "Appeal under review"}
+            {filed.status === "rejected" && "Appeal reviewed — the decision stays"}
+            {filed.status === "approved" && "Appeal approved"}
+            <span className="text-xs font-normal text-descriptionColor">
+              {filed.status === "pending" ? `Sent ${filed.submitted_at_formatted ?? ""}` : filed.decided_at_formatted}
+            </span>
+          </p>
+          <p className="text-xs text-descriptionColor">
+            <span className="font-medium">Your appeal:</span> {filed.message}
+          </p>
+          {filed.response && (
+            <p className="text-xs text-descriptionColor">
+              <span className="font-medium">Moderator response:</span> {filed.response}
+            </p>
+          )}
+          {filed.status === "pending" && (
+            <p className="text-xs text-descriptionColor">We&apos;ll notify you as soon as a moderator has reviewed it.</p>
+          )}
+        </div>
+      ) : open ? (
+        <div className="space-y-2">
+          <label htmlFor={`appeal-${post.id}`} className="block font-medium text-headerColor">
+            Why should this decision be reviewed?
+          </label>
+          <textarea
+            id={`appeal-${post.id}`}
+            rows={3}
+            maxLength={1000}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Explain why your post follows the Community Guidelines…"
+            className="w-full rounded-lg border border-borderColor bg-white p-2.5 text-sm outline-none focus:border-primaryColor focus:ring-2 focus:ring-primaryColor/15"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-descriptionColor">
+              {tooShort ? "At least 10 characters." : `${message.trim().length}/1000`} · You can appeal each decision once.
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => setOpen(false)}
+                className="rounded-lg border border-borderColor bg-white px-3 py-1.5 text-xs font-medium text-headerColor hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isLoading || tooShort}
+                onClick={() => void submit()}
+                className="rounded-lg bg-primaryColor px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {isLoading ? "Sending…" : "Send appeal"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-descriptionColor">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5" />
+            Only you can see this post
+          </span>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-1.5 font-semibold text-primaryColor hover:underline cursor-pointer"
+          >
+            <Scale className="h-3.5 w-3.5" />
+            Think this is a mistake? Request a review
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

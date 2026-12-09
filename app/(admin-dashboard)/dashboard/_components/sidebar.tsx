@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Cookies from "js-cookie";
 import { useLogoutMutation } from "@/feature/slice/auth/authSlice";
+import { useGetAdminAppealsQuery, useGetAdminUserReportsQuery } from "@/feature/slice/admin/reports/adminReportApi";
 import { clearToken } from "@/lib/token";
 import {
   ChevronDown,
@@ -35,6 +36,15 @@ import { useSidebarHighlight } from "./sidebarHighlight";
 const matchesRoute = (pathname: string, href?: string) =>
   Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
 
+const MODERATION_QUEUE_HREF = "/dashboard/user-management/user-reports";
+
+/** Reports + appeals waiting for a moderator; refreshed every minute. */
+function useModerationQueueCount(): number {
+  const { data: reports } = useGetAdminUserReportsQuery({ status: "open", per_page: 1 }, { pollingInterval: 60_000 });
+  const { data: appeals } = useGetAdminAppealsQuery({ status: "pending", per_page: 1 }, { pollingInterval: 60_000 });
+  return (reports?.summary?.open_reports ?? 0) + (appeals?.summary.pending ?? 0);
+}
+
 const groupContains = (pathname: string, item: (typeof SidebarData)[number]) =>
   Boolean(
     item.children?.some((child) => matchesRoute(pathname, child.href)) ||
@@ -45,6 +55,7 @@ export default function DashboardSidebar() {
   const pathname = usePathname();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const highlightedHref = useSidebarHighlight(pathname);
+  const moderationCount = useModerationQueueCount();
 
   const [openMenus, setOpenMenus] = useState<string[]>([]);
 
@@ -193,6 +204,14 @@ export default function DashboardSidebar() {
                                   >
                                     <ChildIcon className="h-3.5 w-3.5" />
                                     <span className="text-headerColor text-[17px] font-normal leading-[24px] tracking-[0.08px]">{child.name}</span>
+                                    {child.href === MODERATION_QUEUE_HREF && moderationCount > 0 && (
+                                      <span
+                                        className="ml-auto rounded-full bg-amber-500 px-1.5 text-[11px] font-bold leading-5 text-white"
+                                        title={`${moderationCount} reports and appeals need a decision`}
+                                      >
+                                        {moderationCount > 99 ? "99+" : moderationCount}
+                                      </span>
+                                    )}
                                   </Link>
                                 </SidebarMenuButton>
                               </SidebarMenuItem>

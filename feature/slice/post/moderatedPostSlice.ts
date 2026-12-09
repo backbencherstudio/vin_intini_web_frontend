@@ -14,6 +14,18 @@ export interface ModeratedPost {
   hidden_at_formatted: string | null;
   created_at: string | null;
   created_at_formatted: string | null;
+  /** The author's appeal against the current takedown, if they filed one. */
+  appeal: ModerationAppeal | null;
+}
+
+export interface ModerationAppeal {
+  id: number;
+  status: "pending" | "approved" | "rejected";
+  message: string;
+  /** Moderator's reply, shown once the appeal is decided. */
+  response: string | null;
+  submitted_at_formatted: string | null;
+  decided_at_formatted: string | null;
 }
 
 export interface ModeratedPostsResponse {
@@ -44,9 +56,21 @@ const moderatedPostApi = baseApiSlice.injectEndpoints({
       query: (id) => `/my-moderated-posts/${id}`,
       providesTags: ["Post"],
     }),
+    appealModeratedPost: builder.mutation<
+      { success: boolean; message: string; data: ModerationAppeal },
+      { id: number; message: string }
+    >({
+      query: ({ id, message }) => ({
+        url: `/my-moderated-posts/${id}/appeal`,
+        method: "POST",
+        body: { message },
+      }),
+      invalidatesTags: ["Post"],
+    }),
   }),
 });
 
-export const { useGetMyModeratedPostsQuery, useGetMyModeratedPostQuery } = moderatedPostApi;
+export const { useGetMyModeratedPostsQuery, useGetMyModeratedPostQuery, useAppealModeratedPostMutation } =
+  moderatedPostApi;
 
 export default moderatedPostApi;

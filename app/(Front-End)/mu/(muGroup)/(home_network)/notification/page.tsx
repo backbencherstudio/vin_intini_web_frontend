@@ -326,6 +326,12 @@ function NotificationPage() {
                       <PostModerationDetails data={item.data} />
                     )}
 
+                    {rawType === "AppealDecidedNotification" && item?.data?.description && (
+                      <p className="mt-1 text-xs text-descriptionColor">
+                        <span className="font-medium">Moderator response:</span> {cleanText(item.data.description)}
+                      </p>
+                    )}
+
                     {isJobRejected &&
                       (item?.data?.rejection_reason || item?.data?.description) && (
                         <p className="text-xs text-rose-600 mt-1 font-medium">

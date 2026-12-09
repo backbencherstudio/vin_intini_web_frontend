@@ -138,6 +138,8 @@ export interface AdminUserDetails extends User {
   about?: string | null;
   cover_image_url?: string | null;
   email_verified_at?: string | null;
+  /** Why the account was suspended (shown to the member by email and at sign-in). */
+  suspension_reason?: string | null;
   is_deleted?: boolean;
   deleted_at?: string | null;
   is_admin?: boolean;

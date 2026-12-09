@@ -8,7 +8,9 @@ export type ReportableEntityType =
   | "publication"
   | "industry"
   | "message"
-  | "industry_message";
+  | "industry_message"
+  | "comment"
+  | "reply";
 
 export type ReportReasonValue =
   | "spam"
@@ -42,8 +44,34 @@ export interface SubmitReportResponse {
   };
 }
 
+/** A report the signed-in member filed, as shown on "My reports". */
+export interface MyReport {
+  id: number;
+  type: ReportableEntityType;
+  type_label: string;
+  target_title: string | null;
+  reason: ReportReasonValue;
+  reason_label: string;
+  details: string | null;
+  state: "in_review" | "closed";
+  outcome: "action_taken" | "resolved" | "no_violation" | null;
+  submitted_at: string | null;
+  submitted_at_formatted: string | null;
+  decided_at_formatted: string | null;
+}
+
+export interface MyReportsResponse {
+  success: boolean;
+  data: MyReport[];
+  pagination: { current_page: number; per_page: number; total: number; last_page: number };
+}
+
 export const reportSlice = baseApiSlice.injectEndpoints({
   endpoints: (builder) => ({
+    getMyReports: builder.query<MyReportsResponse, { page?: number; per_page?: number } | void>({
+      query: (params) => ({ url: "/my-reports", params: params ? { ...params } : undefined }),
+      providesTags: ["Safety"],
+    }),
     submitReport: builder.mutation<SubmitReportResponse, SubmitReportPayload>({
       query: (body) => ({
         url: "/reports",
@@ -60,4 +88,4 @@ export const reportSlice = baseApiSlice.injectEndpoints({
   }),
 });
 
-export const { useSubmitReportMutation } = reportSlice;
+export const { useSubmitReportMutation, useGetMyReportsQuery } = reportSlice;

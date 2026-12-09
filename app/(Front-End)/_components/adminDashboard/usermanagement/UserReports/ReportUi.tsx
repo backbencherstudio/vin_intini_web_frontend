@@ -11,7 +11,9 @@ import type {
 } from "@/feature/slice/admin/reports/adminReportApi";
 import emptyImage from "@/public/empty_user.jpg";
 import {
+  AlertTriangle,
   BookOpen,
+  MessageSquare,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -47,7 +49,22 @@ const ENTITY_STYLE_MAP: Record<string, { badge: string; Icon: React.ComponentTyp
   industry: { badge: "bg-sky-50 text-sky-700 border-sky-200", Icon: Building2 },
   message: { badge: "bg-amber-50 text-amber-700 border-amber-200", Icon: MessageSquareWarning },
   industry_message: { badge: "bg-orange-50 text-orange-700 border-orange-200", Icon: MessageSquareWarning },
+  comment: { badge: "bg-teal-50 text-teal-700 border-teal-200", Icon: MessageSquare },
+  reply: { badge: "bg-teal-50 text-teal-700 border-teal-200", Icon: MessageSquare },
 };
+
+/** Marks reports whose reason can cause real-world harm (reviewed first). */
+export function PriorityBadge() {
+  return (
+    <span
+      title="Harassment, hate speech and scams are reviewed first"
+      className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700"
+    >
+      <AlertTriangle className="h-3 w-3" />
+      High priority
+    </span>
+  );
+}
 
 export const MODERATION_ACTION_LABELS: Record<string, string> = {
   remove_content: "Content Removed",
@@ -178,8 +195,14 @@ export function TargetPreviewCard({
   const inspector = useAdminInspector();
   if (!preview) return null;
 
-  const kind = REPORT_TARGET_KIND[preview.type];
+  // Comments and replies are reviewed in the context of their post.
+  const isCommentLike = preview.type === "comment" || preview.type === "reply";
+  const kind = isCommentLike ? (preview.post_id ? "post" : undefined) : REPORT_TARGET_KIND[preview.type];
   const openTarget = () => {
+    if (isCommentLike) {
+      if (preview.post_id) inspector.openPost(preview.post_id);
+      return;
+    }
     if (!kind || !preview.id) return;
     const open = {
       user: inspector.openUser,
@@ -237,7 +260,7 @@ export function TargetPreviewCard({
             }}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#04A1B7] transition-colors hover:border-[#04A1B7] cursor-pointer"
           >
-            View {kind === "company" ? "company" : kind === "user" ? "profile" : kind}
+            {isCommentLike ? "View on post" : `View ${kind === "company" ? "company" : kind === "user" ? "profile" : kind}`}
             <ChevronRight className="h-3 w-3" />
           </button>
         )}

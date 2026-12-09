@@ -7,6 +7,7 @@ import {
   type AdminUserReport,
   type UserReportStatus,
   useDeleteAdminUserReportMutation,
+  useGetAdminAppealsQuery,
   useGetAdminUserReportsQuery,
   useUpdateAdminUserReportStatusMutation,
 } from "@/feature/slice/admin/reports/adminReportApi";
@@ -17,16 +18,20 @@ import {
   EntityTypeBadge,
   MODERATION_ACTION_LABELS,
   ParticipantCell,
+  PriorityBadge,
   ReasonBadge,
   ReportStatusBadge as StatusBadge,
   TargetPreviewCard,
 } from "./ReportUi";
+import AppealsQueue from "./AppealsQueue";
 
 const PAGE_SIZE = 20;
 
 const ENTITY_TYPE_TABS = [
   { id: "all", label: "All Types" },
   { id: "post", label: "Posts" },
+  { id: "comment", label: "Comments" },
+  { id: "reply", label: "Replies" },
   { id: "job", label: "Jobs" },
   { id: "product", label: "Products" },
   { id: "publication", label: "Publications" },
@@ -99,6 +104,10 @@ export default function UserReportsManagement() {
     by_type: {},
   };
 
+  const [view, setView] = useState<"reports" | "appeals">("reports");
+  const { data: appealsData } = useGetAdminAppealsQuery({ status: "pending", per_page: 1 });
+  const appealsPending = appealsData?.summary.pending ?? 0;
+
   const openCount =
     summary.open_reports ?? summary.pending_reports + summary.reviewed_reports;
 
@@ -162,6 +171,35 @@ export default function UserReportsManagement() {
         </button>
       </div>
 
+      <div role="tablist" className="flex items-center gap-1 border-b border-gray-200">
+        {(
+          [
+            { id: "reports", label: "Reports", count: openCount },
+            { id: "appeals", label: "Appeals", count: appealsPending },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={view === tab.id}
+            onClick={() => setView(tab.id)}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
+              view === tab.id ? "border-[#04A1B7] text-[#04A1B7]" : "border-transparent text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            {tab.label}
+            {tab.count > 0 && (
+              <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800">{tab.count}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {view === "appeals" ? (
+        <AppealsQueue />
+      ) : (
+      <>
       {/* Interactive KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <button
@@ -511,6 +549,7 @@ export default function UserReportsManagement() {
 
                     <td className="px-4 py-3.5 max-w-[240px]">
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        {row.is_high_priority && <PriorityBadge />}
                         <ReasonBadge
                           reason={row.reason}
                           label={row.reason_label}
@@ -579,7 +618,7 @@ export default function UserReportsManagement() {
                         </button>
                         <button
                           type="button"
-                          title="Delete report"
+                          title="Archive report"
                           onClick={() => setConfirmDeleteReport(row)}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer"
                         >
@@ -611,22 +650,26 @@ export default function UserReportsManagement() {
         </div>
       </div>
 
-      {/* Delete Report Confirmation Modal */}
+      </>
+      )}
+
+      {/* Archive Report Confirmation Modal */}
       <CustomModal
         open={Boolean(confirmDeleteReport)}
         onOpenChange={(open) => {
           if (!open) setConfirmDeleteReport(null);
         }}
-        title="Delete Safety Report?"
+        title="Archive this report?"
         size="xsm"
       >
         <div className="space-y-4 pt-1 text-sm">
           <p className="text-gray-600">
-            Are you sure you want to permanently delete report{" "}
+            Report{" "}
             <span className="font-semibold text-gray-900">
               #{confirmDeleteReport?.id}
-            </span>
-            ? This action cannot be undone.
+            </span>{" "}
+            will be removed from the queue. It stays in the moderation archive and audit log — use this for
+            duplicates or test reports, not to decide a report.
           </p>
           <div className="flex justify-end gap-2">
             <button
@@ -642,7 +685,7 @@ export default function UserReportsManagement() {
               onClick={() => void handleConfirmDelete()}
               className="rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 cursor-pointer disabled:opacity-50"
             >
-              {isDeleting ? "Deleting…" : "Delete Report"}
+              {isDeleting ? "Archiving…" : "Archive report"}
             </button>
           </div>
         </div>

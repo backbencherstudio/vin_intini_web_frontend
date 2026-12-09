@@ -134,7 +134,9 @@ export type ReportableEntityType =
   | "publication"
   | "industry"
   | "message"
-  | "industry_message";
+  | "industry_message"
+  | "comment"
+  | "reply";
 
 export type ModerationActionType =
   | "none"
@@ -187,6 +189,8 @@ export interface ReportTargetPreview {
   image_url?: string | null;
   status?: string | null;
   public_url?: string | null;
+  /** Comments and replies: the post they belong to. */
+  post_id?: number | null;
 }
 
 export interface AdminUserReport {
@@ -197,6 +201,8 @@ export interface AdminUserReport {
   reportable_id: number | null;
   reason: UserReportReason | string;
   reason_label: string;
+  /** Harassment, hate speech and scams are reviewed first. */
+  is_high_priority?: boolean;
   details: string | null;
   status: UserReportStatus;
   moderation_action?: ModerationActionType | string | null;
@@ -225,6 +231,7 @@ export interface UserReportsSummary {
   total_reports: number;
   /** Pending + reviewed: everything waiting for a decision. */
   open_reports?: number;
+  high_priority_open?: number;
   pending_reports: number;
   reviewed_reports: number;
   resolved_reports: number;
@@ -538,10 +545,55 @@ export const adminReportApi = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: ["userReports"],
     }),
+    getAdminAppeals: builder.query<AdminAppealsResponse, { status?: AppealStatusFilter; page?: number; per_page?: number } | void>({
+      query: (params) => ({ url: "/admin/user-manage/appeals", params: params ? { ...params } : undefined }),
+      providesTags: ["userReports"],
+    }),
+    decideAdminAppeal: builder.mutation<
+      { success: boolean; message: string; data: AdminAppeal },
+      { id: number; decision: "approve" | "reject"; note?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/user-manage/appeals/${id}/decide`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["userReports", "adminPosts", "Post", "User"],
+    }),
   }),
 });
 
+export type AppealStatusFilter = "pending" | "approved" | "rejected" | "all";
+
+/** A member's request to re-review a takedown (currently hidden posts). */
+export interface AdminAppeal {
+  id: number;
+  status: "pending" | "approved" | "rejected";
+  message: string;
+  admin_note: string | null;
+  submitted_at_formatted: string | null;
+  decided_at_formatted: string | null;
+  reviewer: string | null;
+  member: ReportParticipantSummary | null;
+  post: {
+    id: number;
+    excerpt: string;
+    is_hidden: boolean;
+    hidden_reason: string | null;
+    hidden_at_formatted: string | null;
+  } | null;
+}
+
+export interface AdminAppealsResponse {
+  success: boolean;
+  summary: { pending: number; approved: number; rejected: number };
+  data: AdminAppeal[];
+  pagination: AdminPagination;
+}
+
 export const {
+  useGetAdminAppealsQuery,
+  useDecideAdminAppealMutation,
   useGetInstitutionReportsQuery,
   useCreateInstitutionMutation,
   useUpdateInstitutionStatusMutation,

@@ -17,6 +17,7 @@ import {
   EntityTypeBadge,
   MODERATION_ACTION_LABELS,
   ParticipantCell,
+  PriorityBadge,
   ReasonBadge,
   ReportStatusBadge,
   TargetPreviewCard,
@@ -116,12 +117,19 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
       status: "resolved",
     },
   ];
+  // Posts are hidden (reversible, appealable); comments and replies are deleted.
+  const removeVerb = report.reportable_type === "post" ? "Hide" : report.reportable_type === "comment" || report.reportable_type === "reply" ? "Delete" : "Remove";
+  const removeEffect =
+    report.reportable_type === "post"
+      ? "Hide the post from everyone. It can be restored, and the author can appeal."
+      : `Take the ${target} down.`;
+
   if (canRemoveTarget) {
     outcomes.push({
       id: "remove",
-      title: `Remove the ${target}`,
-      description: `Take the ${target} down and resolve the report. Your note is used as the removal reason.${closesRelated}`,
-      cta: `Remove ${target}`,
+      title: `${removeVerb} the ${target}`,
+      description: `${removeEffect} The owner is told why, using your note.${closesRelated}`,
+      cta: `${removeVerb} ${target}`,
       status: "resolved",
       action: "remove_content",
       destructive: true,
@@ -132,9 +140,9 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
       canRemoveTarget
         ? {
             id: "remove_suspend",
-            title: `Remove the ${target} and suspend ${ownerName}`,
-            description: `Take the ${target} down, sign ${ownerName} out of every device and block sign-in until reactivated.${closesRelated}`,
-            cta: "Remove & suspend",
+            title: `${removeVerb} the ${target} and suspend ${ownerName}`,
+            description: `${removeEffect} Also sign ${ownerName} out of every device and block sign-in until reactivated. They are emailed the reason.${closesRelated}`,
+            cta: `${removeVerb} & suspend`,
             status: "resolved",
             action: "remove_content_and_suspend_owner",
             destructive: true,
@@ -142,7 +150,7 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
         : {
             id: "suspend",
             title: `Suspend ${ownerName}`,
-            description: `Sign ${ownerName} out of every device and block sign-in until reactivated.`,
+            description: `Sign ${ownerName} out of every device and block sign-in until reactivated. They are emailed the reason (your note).`,
             cta: "Suspend account",
             status: "resolved",
             action: "suspend_owner",
@@ -177,6 +185,7 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
         {/* Summary line */}
         <div className="flex flex-wrap items-center gap-2">
           {!report.target_preview && <EntityTypeBadge type={report.reportable_type} label={report.reportable_label} />}
+          {report.is_high_priority && <PriorityBadge />}
           <ReasonBadge reason={report.reason} label={report.reason_label} />
           <ReportStatusBadge status={report.status} />
           {Number(report.total_reports_on_target ?? 1) > 1 && (
@@ -317,6 +326,9 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
                 );
               })}
             </fieldset>
+            <p className="mt-2 text-xs text-gray-500">
+              The reporter is told the outcome (never your note or who decided). Every decision is recorded in the audit log.
+            </p>
           </Section>
         )}
 

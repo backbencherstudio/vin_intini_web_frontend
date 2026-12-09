@@ -48,12 +48,12 @@ const userApi = baseApiSlice.injectEndpoints({
     }),
     toggleUserSuspend: builder.mutation<
       ToggleUserSuspendResponse,
-      { userId: number; is_suspended: boolean }
+      { userId: number; is_suspended: boolean; reason?: string }
     >({
-      query: ({ userId, is_suspended }) => ({
+      query: ({ userId, is_suspended, reason }) => ({
         url: `/admin/user-manage/users/${userId}/toggle-suspend`,
         method: "POST",
-        body: { is_suspended },
+        body: { is_suspended, ...(reason ? { reason } : {}) },
       }),
       // Report rows show the owner's suspension state, so refresh them too.
       invalidatesTags: ["User", "userReports"],

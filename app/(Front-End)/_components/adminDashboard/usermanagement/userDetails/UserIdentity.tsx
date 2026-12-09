@@ -114,15 +114,21 @@ export function SuspendControl({
   align?: "start" | "end";
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState("");
   const [toggleSuspend, { isLoading }] = useToggleUserSuspendMutation();
 
   if (user.is_admin || user.is_deleted) return null;
 
   const handleToggle = async () => {
     try {
-      const res = await toggleSuspend({ userId: user.id, is_suspended: !user.is_suspended }).unwrap();
+      const res = await toggleSuspend({
+        userId: user.id,
+        is_suspended: !user.is_suspended,
+        reason: user.is_suspended ? undefined : reason.trim() || undefined,
+      }).unwrap();
       toast.success(res.message);
       setConfirming(false);
+      setReason("");
     } catch (error) {
       const message = (error as { data?: { message?: string } })?.data?.message;
       toast.error(message || "Failed to update the account status.");
@@ -156,9 +162,20 @@ export function SuspendControl({
     >
       <p className="leading-5">
         {user.is_suspended
-          ? "Reactivate this account? The member will be able to sign in again."
+          ? "Reactivate this account? The member will be able to sign in again and is emailed."
           : "Suspend this account? The member is signed out of every device and cannot sign in until reactivated."}
       </p>
+      {!user.is_suspended && (
+        <textarea
+          rows={2}
+          maxLength={1000}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          aria-label="Suspension reason"
+          placeholder="Reason (emailed to the member and shown at sign-in)"
+          className="mt-2 w-full rounded-md border border-red-200 bg-white p-2 text-xs text-gray-800 outline-none focus:border-red-300 focus:ring-2 focus:ring-red-100"
+        />
+      )}
       <div className="mt-2.5 flex justify-end gap-1.5">
         <button
           type="button"
@@ -201,7 +218,10 @@ export function StatusBanners({ user, compact = false }: { user: AdminUserDetail
       {!user.is_deleted && user.is_suspended && (
         <div className={`${base} border-red-200 bg-red-50 text-red-800`}>
           <Ban className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>This account is suspended{user.suspended_at ? ` since ${user.suspended_at}` : ""}. The member cannot sign in.</p>
+          <p>
+            This account is suspended{user.suspended_at ? ` since ${user.suspended_at}` : ""}. The member cannot sign in.
+            {user.suspension_reason ? ` Reason: “${user.suspension_reason}”` : ""}
+          </p>
         </div>
       )}
       {user.deletion_request && !user.is_deleted && (

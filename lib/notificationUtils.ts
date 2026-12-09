@@ -193,6 +193,18 @@ export function resolveNotificationHref(
     return data?.action_url || "/mu/notification";
   }
 
+  // 5d. Trust & Safety: outcome of a report the user filed, the decision on
+  // their appeal, or a takedown of their publication / company page / message.
+  if (rawType === "ReportOutcomeNotification") {
+    return "/mu/my-reports";
+  }
+  if (rawType === "AppealDecidedNotification") {
+    return data?.action_url || "/mu/moderated-posts";
+  }
+  if (rawType === "ContentModeratedNotification") {
+    return "/mu/notification";
+  }
+
   // 6. Post / Comment interactions
   if (
     rawType === "NewPostCreatedNotification" ||

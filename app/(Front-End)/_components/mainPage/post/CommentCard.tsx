@@ -1,8 +1,11 @@
+import ReportDialog from "@/components/reusable/ReportDialog";
 import {
   useCommentLikePostMutation,
   useReplyToggleLikeByIdMutation,
 } from "@/feature/slice/post/likeSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { formatPostDate } from "@/lib/utils";
+import { Flag } from "lucide-react";
 import emptyImage from "@/public/empty_user.jpg";
 import { DeleteIcon } from "@/public/svgIcons/Icons";
 import Image from "next/image";
@@ -51,6 +54,13 @@ export default function CommentRow({
   const [commentReplyDeleteOpen, setCommentReplyDeleteOpen] = useState(false);
   const [replyLikeListOpen, setReplyLikeListOpen] = useState(false);
   const [replyToggleLikeById] = useReplyToggleLikeByIdMutation();
+  const [reportOpen, setReportOpen] = useState(false);
+  const { data: currentProfileData } = useGetUserProfileQuery("profile");
+  const currentUserId = currentProfileData?.user?.id;
+  // Anyone can report someone else's comment or reply; never their own.
+  const canReport = Boolean(
+    item?.id && item?.user?.id && currentUserId && Number(currentUserId) !== Number(item.user.id),
+  );
   const [isLiked, setIsLiked] = useState(Boolean(item?.liked_by_me));
   const likedByMe = Boolean(item?.liked_by_me);
   const likesCount = Math.max(
@@ -287,6 +297,20 @@ export default function CommentRow({
               </button>
             </>
           )}
+          {canReport && (
+            <>
+              <span className="text-headerColor/45">|</span>
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                aria-label="Report comment"
+                title="Report comment"
+                className="cursor-pointer text-descriptionColor hover:text-redColor"
+              >
+                <Flag className="w-4 h-4" />
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <div className="text-descriptionColor flex items-center gap-3 text-sm font-semibold mt-4 pl-10">
@@ -335,7 +359,33 @@ export default function CommentRow({
               </button>
             </>
           )}
+          {canReport && (
+            <>
+              <span className="text-headerColor/45">|</span>
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                aria-label="Report reply"
+                title="Report reply"
+                className="cursor-pointer text-descriptionColor hover:text-redColor"
+              >
+                <Flag className="w-4 h-4" />
+              </button>
+            </>
+          )}
         </div>
+      )}
+      {reportOpen && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType={depth > 0 ? "reply" : "comment"}
+          reportableId={item.id}
+          targetTitle={`${depth > 0 ? "Reply" : "Comment"} by ${item?.user?.name ?? "a member"}`}
+          targetSubtitle={String(item?.comment || item?.reply || "").replace(/<[^>]*>/g, "").slice(0, 100) || undefined}
+          ownerName={item?.user?.name}
+          canBlockOwner
+        />
       )}
       {likeListOpen && (
         <CommentLikeList

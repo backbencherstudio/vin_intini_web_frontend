@@ -26,7 +26,7 @@ import {
 } from "@/public/svgIcons/Icons";
 import type { ComponentType } from "react";
 import { HiOutlineBuildingOffice2 } from "react-icons/hi2";
-import { LuShoppingBag } from "react-icons/lu";
+import { LuEyeOff, LuFlag, LuShoppingBag } from "react-icons/lu";
 
 export type MenuItem = {
   label: string;
@@ -163,6 +163,16 @@ export const settingsMenuItems: MenuItem[] = [
     label: "Billing History",
     slug: "/mu/settings/billing-history",
     icon: BillingIcon,
+  },
+  {
+    label: "My Reports",
+    slug: "/mu/my-reports",
+    icon: LuFlag,
+  },
+  {
+    label: "Hidden Posts",
+    slug: "/mu/moderated-posts",
+    icon: LuEyeOff,
   },
 ];
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -8,6 +9,8 @@ import {
   FileText,
   Flag,
   BookOpen,
+  CheckCircle2,
+  MessageSquare,
   MessageSquareWarning,
   Package,
   ShieldAlert,
@@ -166,6 +169,8 @@ const REASON_ORDER_BY_TYPE: Record<ReportableEntityType, ReportReasonValue[]> = 
     "impersonation",
     "other",
   ],
+  comment: ["harassment", "hate_speech", "spam", "misinformation", "inappropriate", "scam", "other"],
+  reply: ["harassment", "hate_speech", "spam", "misinformation", "inappropriate", "scam", "other"],
 };
 
 const TYPE_META: Record<
@@ -180,6 +185,8 @@ const TYPE_META: Record<
   industry: { label: "Company / Industry", Icon: Building2 },
   message: { label: "Direct Message", Icon: MessageSquareWarning },
   industry_message: { label: "Company Message", Icon: MessageSquareWarning },
+  comment: { label: "Comment", Icon: MessageSquare },
+  reply: { label: "Reply", Icon: MessageSquare },
 };
 
 export function ReportDialog({
@@ -205,6 +212,8 @@ export function ReportDialog({
   );
   const [details, setDetails] = useState("");
   const [alsoBlock, setAlsoBlock] = useState(false);
+  // After a successful submit the dialog shows a confirmation instead of the form.
+  const [submitted, setSubmitted] = useState<{ blocked: boolean } | null>(null);
 
   const effectiveReason = useMemo(
     () =>
@@ -219,10 +228,14 @@ export function ReportDialog({
   const meta = TYPE_META[reportableType] ?? TYPE_META.user;
   const TypeIcon = meta.Icon;
 
+  const detailsRequired = effectiveReason === "other";
+  const detailsMissing = detailsRequired && details.trim().length === 0;
+
   const resetForm = () => {
     setReason(orderedReasons[0]?.value ?? "spam");
     setDetails("");
     setAlsoBlock(false);
+    setSubmitted(null);
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -234,7 +247,7 @@ export function ReportDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reportableId) return;
+    if (!reportableId || detailsMissing) return;
 
     try {
       const response = await submitReport({
@@ -247,12 +260,8 @@ export function ReportDialog({
         also_block: canBlockOwner ? alsoBlock : undefined,
       }).unwrap();
 
-      toast.success(
-        response?.message || "Report submitted. Thank you for helping keep Mind Unite safe.",
-      );
       onSuccess?.(response.data);
-      resetForm();
-      onOpenChange(false);
+      setSubmitted({ blocked: Boolean(response?.data?.blocked) });
     } catch (error: unknown) {
       const errObj = error as {
         data?: { message?: string };
@@ -311,6 +320,35 @@ export function ReportDialog({
           )}
         </DialogHeader>
 
+        {submitted ? (
+          <div className="flex flex-col items-center px-6 py-8 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-6 w-6" />
+            </span>
+            <h3 className="mt-3 text-base font-semibold text-slate-900">Thanks for letting us know</h3>
+            <p className="mt-1 max-w-sm text-sm text-slate-600">
+              Our Trust &amp; Safety team will review this {meta.label.toLowerCase()}. We&apos;ll notify you when
+              there&apos;s an outcome — the person you reported won&apos;t know it was you.
+              {submitted.blocked && ownerName ? ` You've also blocked ${ownerName}.` : ""}
+            </p>
+            <div className="mt-5 flex gap-2.5">
+              <Link
+                href="/mu/my-reports"
+                onClick={() => handleOpenChange(false)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                View my reports
+              </Link>
+              <button
+                type="button"
+                onClick={() => handleOpenChange(false)}
+                className="rounded-lg bg-[#04a1b7] px-5 py-2 text-sm font-semibold text-white hover:bg-[#038a9d] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             <div>
@@ -362,8 +400,10 @@ export function ReportDialog({
                   htmlFor="report-details-input"
                   className="text-xs font-semibold text-slate-700"
                 >
-                  Additional context{" "}
-                  <span className="font-normal text-slate-400">(optional)</span>
+                  {detailsRequired ? "Describe the problem" : "Additional context"}{" "}
+                  <span className={`font-normal ${detailsRequired ? "text-red-500" : "text-slate-400"}`}>
+                    {detailsRequired ? "(required)" : "(optional)"}
+                  </span>
                 </label>
                 <span className="text-[11px] text-slate-400">
                   {details.length}/1000
@@ -412,13 +452,15 @@ export function ReportDialog({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || detailsMissing}
+              title={detailsMissing ? "Describe the problem to submit" : undefined}
               className="inline-flex items-center gap-2 rounded-lg bg-[#04a1b7] px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#038a9d] transition-colors disabled:opacity-60 cursor-pointer"
             >
               {isLoading ? "Submitting..." : "Submit Report"}
             </button>
           </div>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
