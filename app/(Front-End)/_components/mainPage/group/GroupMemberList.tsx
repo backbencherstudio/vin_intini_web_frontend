@@ -68,7 +68,7 @@ const GroupMemberList = ({ groupId }: { groupId: string }) => {
         </div>
 
         {/* Action Button */}
-        {data?.data?.is_current_user_member && (
+        {data?.data?.is_current_user_member && !data?.data?.moderation?.is_suspended && (
           <button
             type="button"
             onClick={() => setIsInviteOpen(true)}

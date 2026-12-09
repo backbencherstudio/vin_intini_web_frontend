@@ -15,6 +15,7 @@ import {
   Package,
   ShieldAlert,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import {
   Dialog,
@@ -171,6 +172,7 @@ const REASON_ORDER_BY_TYPE: Record<ReportableEntityType, ReportReasonValue[]> = 
   ],
   comment: ["harassment", "hate_speech", "spam", "misinformation", "inappropriate", "scam", "other"],
   reply: ["harassment", "hate_speech", "spam", "misinformation", "inappropriate", "scam", "other"],
+  group: ["hate_speech", "harassment", "scam", "spam", "misinformation", "inappropriate", "impersonation", "other"],
 };
 
 const TYPE_META: Record<
@@ -187,6 +189,7 @@ const TYPE_META: Record<
   industry_message: { label: "Company Message", Icon: MessageSquareWarning },
   comment: { label: "Comment", Icon: MessageSquare },
   reply: { label: "Reply", Icon: MessageSquare },
+  group: { label: "Group", Icon: UsersRound },
 };
 
 export function ReportDialog({

@@ -326,6 +326,12 @@ function NotificationPage() {
                       <PostModerationDetails data={item.data} />
                     )}
 
+                    {rawType === "GroupModerationNotification" && item?.data?.reason && (
+                      <p className="mt-1 text-xs font-medium text-rose-600">
+                        Reason: <span className="font-normal">{cleanText(item.data.reason)}</span>
+                      </p>
+                    )}
+
                     {rawType === "AppealDecidedNotification" && item?.data?.description && (
                       <p className="mt-1 text-xs text-descriptionColor">
                         <span className="font-medium">Moderator response:</span> {cleanText(item.data.description)}

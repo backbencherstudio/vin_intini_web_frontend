@@ -25,7 +25,7 @@ function GroupPostCreateSection({ groupId }: { groupId: string }) {
   });
   return (
     <div>
-      {groupData?.data?.is_current_user_member && (
+      {groupData?.data?.is_current_user_member && !groupData?.data?.moderation?.is_suspended && (
         <div className="rounded-md border border-borderColor bg-[#f6f7f8] p-4">
           <div className="flex items-start gap-3">
             <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full">

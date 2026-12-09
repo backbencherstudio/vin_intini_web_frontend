@@ -204,6 +204,10 @@ export function resolveNotificationHref(
   if (rawType === "ContentModeratedNotification") {
     return "/mu/notification";
   }
+  // Group suspended or restored: the creator can still open it and read why.
+  if (rawType === "GroupModerationNotification") {
+    return data?.action_url || (data?.group_id ? `/mu/my-network/group/${data.group_id}` : "/mu/notification");
+  }
 
   // 6. Post / Comment interactions
   if (

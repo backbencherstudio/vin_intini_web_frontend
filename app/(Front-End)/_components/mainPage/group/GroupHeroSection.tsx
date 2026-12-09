@@ -18,7 +18,8 @@ import {
 import Error from "@/components/reusable/Error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
-import { Expand, Globe, Loader2, Lock, Pencil } from "lucide-react";
+import ReportDialog from "@/components/reusable/ReportDialog";
+import { Expand, Flag, Globe, Loader2, Lock, Pencil, ShieldAlert } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -43,6 +44,7 @@ function GroupHeroSection({
   const [isleaved, setILeaved] = useState(false);
   const [isNotify, setIsNotify] = useState(false);
   const [isEdite, setIsEdite] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [heroCoverPreview, setHeroCoverPreview] = useState<string | null>(null);
   const [heroLogoPreview, setHeroLogoPreview] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<"cover_photo" | "logo" | null>(
@@ -63,10 +65,19 @@ function GroupHeroSection({
   const groupData = data?.data?.group;
 
   const isMember = Boolean(data?.data?.is_current_user_member);
+  // A suspended group is frozen: nobody can edit it until it is restored.
+  const isSuspendedGroup = Boolean((data?.data?.moderation as { is_suspended?: boolean } | undefined)?.is_suspended);
   const IsAdmin =
-    Boolean(data?.data?.is_current_user_admin) ||
-    groupData?.creator?.id === myData?.user?.id;
+    !isSuspendedGroup &&
+    (Boolean(data?.data?.is_current_user_admin) ||
+      groupData?.creator?.id === myData?.user?.id);
   const isPrivate = groupData?.type === "private";
+  const isCreator = Boolean(myData?.user?.id) && groupData?.creator?.id === myData?.user?.id;
+  // Only the creator can still open a suspended group; they are shown why.
+  const moderation = data?.data?.moderation as
+    | { is_suspended?: boolean; suspension_reason?: string | null }
+    | undefined;
+  const isSuspended = Boolean(moderation?.is_suspended);
   const displayName = groupData?.name || "Group Name";
   const displayCoverSrc = heroCoverPreview ?? groupData?.cover_photo_url ?? null;
   const displayLogoSrc = heroLogoPreview ?? groupData?.logo_url ?? null;
@@ -159,6 +170,24 @@ function GroupHeroSection({
 
   return (
     <section>
+      {isSuspended && (
+        <div role="status" className="mb-3 flex gap-3 rounded-md border border-red-200 bg-red-50 p-3.5 text-sm text-red-900">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+          <div>
+            <p className="font-semibold">This group has been suspended by Mind Unite Trust &amp; Safety</p>
+            <p className="mt-0.5 text-red-800">
+              It is hidden from members together with its posts. Nobody can join, post, invite or edit it until it is restored.
+              {moderation?.suspension_reason ? (
+                <>
+                  {" "}
+                  <span className="font-medium">Reason:</span> {moderation.suspension_reason}
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1 text-xs text-red-700">If you believe this is a mistake, please contact support.</p>
+          </div>
+        </div>
+      )}
       <div className="relative h-36 sm:h-44 md:h-48 w-full bg-linear-to-r rounded-md from-cyan-100 to-blue-200">
         {isLoading ? (
           <Skeleton className="w-full h-full bg-gray-200 rounded-md" />
@@ -256,7 +285,7 @@ function GroupHeroSection({
               </button>
             )}
           </div>
-          {data?.data?.is_current_user_member && (
+          {data?.data?.is_current_user_member && !isSuspendedGroup && (
             <div className="flex items-center gap-4 sm:gap-6 pt-2">
               <button
                 type="button"
@@ -352,6 +381,7 @@ function GroupHeroSection({
                 </button>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2">
               {/* Join Group for non-members */}
               {!isMember && (
                 isPrivate ? (
@@ -388,6 +418,18 @@ function GroupHeroSection({
                   </button>
                 )
               )}
+              {!isCreator && groupData?.id && (
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  title="Report this group"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-borderColor bg-white px-3.5 py-1.5 text-sm font-medium text-descriptionColor hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  Report
+                </button>
+              )}
+              </div>
             </div>
           </>
         )}
@@ -407,6 +449,17 @@ function GroupHeroSection({
           hasCustomCover={Boolean(groupData?.cover_photo_url)}
           profileLabel="Group Logo"
           coverLabel="Cover Photo"
+        />
+      )}
+      {reportOpen && groupData?.id && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          reportableType="group"
+          reportableId={groupData.id}
+          targetTitle={groupData.name}
+          targetSubtitle={isPrivate ? "Private group" : "Public group"}
+          ownerName={groupData?.creator ? `${groupData.creator.first_name ?? ""} ${groupData.creator.last_name ?? ""}`.trim() || undefined : undefined}
         />
       )}
       {isEdite && (

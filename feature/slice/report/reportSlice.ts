@@ -10,7 +10,8 @@ export type ReportableEntityType =
   | "message"
   | "industry_message"
   | "comment"
-  | "reply";
+  | "reply"
+  | "group";
 
 export type ReportReasonValue =
   | "spam"

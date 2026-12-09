@@ -511,6 +511,7 @@ function ReportTargetLink({ type, id, label }: { type: string | null; id: number
     product: inspector.openProduct,
     publication: inspector.openPublication,
     company: inspector.openCompany,
+    group: inspector.openGroup,
   }[kind];
 
   return (

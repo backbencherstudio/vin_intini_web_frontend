@@ -4,13 +4,15 @@ import {
   type AdminUserReport,
   type ModerationActionType,
   type UserReportStatus,
+  useAssignAdminUserReportMutation,
   useGetAdminUserReportDetailsQuery,
   useGetAdminUserReportsQuery,
+  useGetReportModeratorsQuery,
   useUpdateAdminUserReportNoteMutation,
   useUpdateAdminUserReportStatusMutation,
 } from "@/feature/slice/admin/reports/adminReportApi";
 import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
-import { AlertTriangle, Ban, CheckCircle2, ChevronRight, Eye, MessageSquareText, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, ChevronRight, Eye, MessageSquareText, RotateCcw, UserCheck, XCircle } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -117,12 +119,22 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
       status: "resolved",
     },
   ];
-  // Posts are hidden (reversible, appealable); comments and replies are deleted.
-  const removeVerb = report.reportable_type === "post" ? "Hide" : report.reportable_type === "comment" || report.reportable_type === "reply" ? "Delete" : "Remove";
+  // Posts are hidden (reversible, appealable), groups suspended (reversible); comments and replies are deleted.
+  const isGroup = report.reportable_type === "group";
+  const removeVerb =
+    report.reportable_type === "post"
+      ? "Hide"
+      : isGroup
+        ? "Suspend"
+        : report.reportable_type === "comment" || report.reportable_type === "reply"
+          ? "Delete"
+          : "Remove";
   const removeEffect =
     report.reportable_type === "post"
       ? "Hide the post from everyone. It can be restored, and the author can appeal."
-      : `Take the ${target} down.`;
+      : isGroup
+        ? "Hide the group and all its posts from members; nobody can join or post. It can be restored from Group Management."
+        : `Take the ${target} down.`;
 
   if (canRemoveTarget) {
     outcomes.push({
@@ -140,9 +152,9 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
       canRemoveTarget
         ? {
             id: "remove_suspend",
-            title: `${removeVerb} the ${target} and suspend ${ownerName}`,
+            title: isGroup ? `Suspend the group and ${ownerName}'s account` : `${removeVerb} the ${target} and suspend ${ownerName}`,
             description: `${removeEffect} Also sign ${ownerName} out of every device and block sign-in until reactivated. They are emailed the reason.${closesRelated}`,
-            cta: `${removeVerb} & suspend`,
+            cta: isGroup ? "Suspend group & account" : `${removeVerb} & suspend`,
             status: "resolved",
             action: "remove_content_and_suspend_owner",
             destructive: true,
@@ -196,6 +208,8 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
           )}
           <span className="ml-auto text-xs text-gray-500">Submitted {report.created_at_formatted}</span>
         </div>
+
+        <AssigneeControl report={report} />
 
         {/* Outcome of a closed report */}
         {!isOpen && (
@@ -407,6 +421,60 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
             <NextInQueue currentId={report.id} />
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Who owns the report. Taking a report stops two moderators from working on
+ * it at once; "Assigned to me" in the queue lists everything someone took.
+ */
+function AssigneeControl({ report }: { report: AdminUserReport }) {
+  const { data } = useGetReportModeratorsQuery();
+  const [assign, { isLoading }] = useAssignAdminUserReportMutation();
+  const currentAdminId = data?.current_moderator_id ?? null;
+  const moderators = data?.data ?? [];
+  const assigneeId = report.assignee?.id ?? null;
+
+  const change = async (nextId: number | null) => {
+    try {
+      const res = await assign({ id: report.id, assignee_id: nextId }).unwrap();
+      toast.success(res.message);
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not change the assignment."));
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-100 bg-gray-50/70 px-3 py-2 text-xs">
+      <UserCheck className="h-3.5 w-3.5 text-gray-400" />
+      <span className="text-gray-600">{report.assignee ? `Assigned to ${report.assignee.name}` : "Not assigned to anyone"}</span>
+      <div className="ml-auto flex items-center gap-2">
+        {currentAdminId && assigneeId !== currentAdminId && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => void change(currentAdminId)}
+            className="font-semibold text-[#04A1B7] hover:underline disabled:opacity-50 cursor-pointer"
+          >
+            Assign to me
+          </button>
+        )}
+        <select
+          aria-label="Assign report to a moderator"
+          disabled={isLoading}
+          value={assigneeId === null ? "" : String(assigneeId)}
+          onChange={(e) => void change(e.target.value === "" ? null : Number(e.target.value))}
+          className="h-7 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-[#04A1B7] cursor-pointer"
+        >
+          <option value="">Unassigned</option>
+          {moderators.map((moderator) => (
+            <option key={moderator.id} value={String(moderator.id)}>
+              {moderator.name}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   );

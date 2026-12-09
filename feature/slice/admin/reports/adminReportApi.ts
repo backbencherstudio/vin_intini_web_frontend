@@ -136,7 +136,8 @@ export type ReportableEntityType =
   | "message"
   | "industry_message"
   | "comment"
-  | "reply";
+  | "reply"
+  | "group";
 
 export type ModerationActionType =
   | "none"
@@ -218,6 +219,9 @@ export interface AdminUserReport {
   reporter: ReportParticipantSummary | null;
   reported_user: ReportParticipantSummary | null;
   reviewer: { id: number; name: string } | null;
+  /** Moderator who owns the report, if any. */
+  assignee?: ReportAssignee | null;
+  assigned_at?: string | null;
   reviewed_at: string | null;
   reviewed_at_formatted: string | null;
   created_at: string | null;
@@ -237,8 +241,25 @@ export interface UserReportsSummary {
   resolved_reports: number;
   dismissed_reports: number;
   today_reports: number;
+  assigned_to_me_open?: number;
+  unassigned_open?: number;
   by_type?: Record<string, number>;
 }
+
+export interface ReportAssignee {
+  id: number;
+  name: string;
+  profile_image_url?: string | null;
+}
+
+export interface ReportModerator extends ReportAssignee {
+  email?: string | null;
+}
+
+/** "me", "unassigned" or a moderator id. */
+export type ReportAssignmentFilter = "all" | "me" | "unassigned" | `${number}`;
+
+export type ReportBulkAction = "resolve" | "dismiss" | "assign";
 
 export interface UserReportsResponse {
   success: boolean;
@@ -253,6 +274,7 @@ export interface GetUserReportsParams {
   status?: string;
   reason?: string;
   reportable_type?: string;
+  assigned?: ReportAssignmentFilter;
   page?: number;
   per_page?: number;
 }
@@ -522,7 +544,33 @@ export const adminReportApi = baseApiSlice.injectEndpoints({
         body,
       }),
       // A decision can take content down or suspend its owner, so refresh every affected view.
-      invalidatesTags: ["userReports", "User", "adminPosts", "Post", "adminJobs", "adminProducts", "publication", "partner"],
+      invalidatesTags: ["userReports", "User", "adminPosts", "Post", "adminJobs", "adminProducts", "publication", "partner", "adminGroups"],
+    }),
+    getReportModerators: builder.query<{ success: boolean; data: ReportModerator[]; current_moderator_id: number | null }, void>({
+      query: () => "/admin/user-manage/reports/moderators",
+      keepUnusedDataFor: 600,
+    }),
+    assignAdminUserReport: builder.mutation<
+      { success: boolean; message: string; data: { id: number; assignee: ReportAssignee | null; assigned_at: string | null } },
+      { id: number; assignee_id: number | null }
+    >({
+      query: ({ id, assignee_id }) => ({
+        url: `/admin/user-manage/reports/${id}/assign`,
+        method: "POST",
+        body: { assignee_id },
+      }),
+      invalidatesTags: ["userReports"],
+    }),
+    bulkAdminUserReports: builder.mutation<
+      { success: boolean; message: string; updated: number; skipped: number },
+      { ids: number[]; action: ReportBulkAction; assignee_id?: number | null; admin_note?: string }
+    >({
+      query: (body) => ({
+        url: "/admin/user-manage/reports/bulk",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["userReports"],
     }),
     updateAdminUserReportNote: builder.mutation<
       { success: boolean; message: string; data: { id: number; admin_note: string | null } },
@@ -623,4 +671,7 @@ export const {
   useUpdateAdminUserReportStatusMutation,
   useUpdateAdminUserReportNoteMutation,
   useDeleteAdminUserReportMutation,
+  useGetReportModeratorsQuery,
+  useAssignAdminUserReportMutation,
+  useBulkAdminUserReportsMutation,
 } = adminReportApi;

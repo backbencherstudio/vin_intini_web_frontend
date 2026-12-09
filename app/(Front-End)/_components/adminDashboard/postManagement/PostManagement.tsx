@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
@@ -88,6 +89,13 @@ type PendingAction =
   | null;
 
 export default function PostManagement() {
+  // "Review this group's posts" from Group Management links here with ?group_id=.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const groupIdParam = Number(searchParams.get("group_id"));
+  const groupFilter = Number.isInteger(groupIdParam) && groupIdParam > 0 ? groupIdParam : null;
+  const clearGroupFilter = () => router.replace(pathname);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
@@ -122,6 +130,7 @@ export default function PostManagement() {
     reported: reportedFilter === "all" ? undefined : reportedFilter,
     date_from: dateFrom || undefined,
     date_to: dateTo || undefined,
+    group_id: groupFilter ?? undefined,
     sort,
     page,
     per_page: pageSize,
@@ -364,6 +373,21 @@ export default function PostManagement() {
           </button>
         ))}
       </div>
+
+      {groupFilter !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#04A1B7]/30 bg-[#04A1B7]/5 px-3.5 py-2 text-sm">
+          <span className="text-gray-700">
+            Showing only posts shared in <span className="font-semibold text-gray-900">group #{groupFilter}</span>, including hidden ones.
+          </span>
+          <button
+            type="button"
+            onClick={clearGroupFilter}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#04A1B7] hover:underline cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" /> Show all posts
+          </button>
+        </div>
+      )}
 
       {/* Type pills */}
       <div className="flex flex-wrap items-center gap-2">

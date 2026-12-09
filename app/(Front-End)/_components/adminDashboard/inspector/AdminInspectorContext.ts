@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-export type InspectorKind = "user" | "post" | "report" | "job" | "product" | "publication" | "company";
+export type InspectorKind = "user" | "post" | "report" | "job" | "product" | "publication" | "company" | "group";
 
 export type InspectorView = { kind: InspectorKind; id: number };
 
@@ -25,6 +25,8 @@ export interface AdminInspectorApi {
   openPublication: (id: number) => void;
   /** Company (industry) page details with pause / resume control. */
   openCompany: (id: number) => void;
+  /** Member-created group with members and the suspend / restore control. */
+  openGroup: (id: number) => void;
   /** Go back one step; closes the inspector when on the first view. */
   back: () => void;
   /** Close the inspector entirely (e.g. when leaving for a full page). */
@@ -39,6 +41,7 @@ export const REPORT_TARGET_KIND: Record<string, InspectorKind | undefined> = {
   product: "product",
   publication: "publication",
   industry: "company",
+  group: "group",
 };
 
 export const AdminInspectorContext = createContext<AdminInspectorApi | null>(null);

@@ -5,14 +5,17 @@ import AdminPagination from "@/components/reusable/dashboard/AdminPagination";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import {
   type AdminUserReport,
+  type ReportAssignmentFilter,
   type UserReportStatus,
+  useBulkAdminUserReportsMutation,
   useDeleteAdminUserReportMutation,
+  useGetReportModeratorsQuery,
   useGetAdminAppealsQuery,
   useGetAdminUserReportsQuery,
   useUpdateAdminUserReportStatusMutation,
 } from "@/feature/slice/admin/reports/adminReportApi";
-import { AlertTriangle, Ban, CheckCircle2, Clock, Eye, Flag, MessageSquareText, RefreshCw, Search, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { AlertTriangle, Ban, CheckCircle2, Clock, Eye, Flag, MessageSquareText, RefreshCw, Search, ShieldAlert, ShieldCheck, Trash2, UserCheck, X, XCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
   EntityTypeBadge,
@@ -37,6 +40,7 @@ const ENTITY_TYPE_TABS = [
   { id: "publication", label: "Publications" },
   { id: "user", label: "Profiles" },
   { id: "industry", label: "Companies" },
+  { id: "group", label: "Groups" },
   { id: "message", label: "Direct Chats" },
   { id: "industry_message", label: "Company Chats" },
 ] as const;
@@ -60,6 +64,8 @@ export default function UserReportsManagement() {
   const [statusFilter, setStatusFilter] = useState<string>("open");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [reasonFilter, setReasonFilter] = useState<string>("all");
+  const [assignedFilter, setAssignedFilter] = useState<ReportAssignmentFilter>("all");
+  const [rawSelectedIds, setSelectedIds] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
@@ -81,6 +87,7 @@ export default function UserReportsManagement() {
       status: statusFilter === "all" ? undefined : statusFilter,
       reportable_type: typeFilter === "all" ? undefined : typeFilter,
       reason: reasonFilter === "all" ? undefined : reasonFilter,
+      assigned: assignedFilter === "all" ? undefined : assignedFilter,
       page,
       per_page: pageSize,
     });
@@ -90,7 +97,13 @@ export default function UserReportsManagement() {
   const [deleteReport, { isLoading: isDeleting }] =
     useDeleteAdminUserReportMutation();
 
-  const reports = data?.data ?? [];
+  const reports = useMemo(() => data?.data ?? [], [data]);
+  // Selections only make sense for rows currently on screen.
+  const selectedIds = rawSelectedIds.filter((id) => reports.some((report) => report.id === id));
+  const allOnPageSelected = reports.length > 0 && reports.every((report) => selectedIds.includes(report.id));
+  const toggleSelect = (id: number) =>
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  const toggleSelectAll = () => setSelectedIds(allOnPageSelected ? [] : reports.map((report) => report.id));
   const pagination = data?.pagination;
   const totalReports = pagination?.total ?? reports.length;
   const totalPages = pagination?.last_page ?? 1;
@@ -153,7 +166,7 @@ export default function UserReportsManagement() {
             )}
           </div>
           <p className="mt-1 text-sm text-gray-500">
-            Central moderation queue for reported posts, jobs, products,
+            Central moderation queue for reported posts, comments, groups, jobs, products,
             publications, profiles, companies, and chat messages.
           </p>
         </div>
@@ -430,8 +443,22 @@ export default function UserReportsManagement() {
               </option>
             ))}
           </select>
+
+          <AssignmentFilter
+            value={assignedFilter}
+            mine={summary.assigned_to_me_open ?? 0}
+            unassigned={summary.unassigned_open ?? 0}
+            onChange={(value) => {
+              setAssignedFilter(value);
+              setPage(1);
+            }}
+          />
         </div>
       </div>
+
+      {selectedIds.length > 0 && (
+        <BulkActionBar ids={selectedIds} onDone={() => setSelectedIds([])} />
+      )}
 
       {/* Reports Table */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xs">
@@ -439,6 +466,16 @@ export default function UserReportsManagement() {
           <table className="w-full min-w-[980px] border-collapse text-left">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50/80 text-[11px] font-semibold tracking-wider text-gray-500 uppercase">
+                <th className="w-10 px-4 py-3.5">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all reports on this page"
+                    checked={allOnPageSelected}
+                    onChange={toggleSelectAll}
+                    disabled={reports.length === 0}
+                    className="h-4 w-4 cursor-pointer accent-[#04A1B7]"
+                  />
+                </th>
                 <th className="px-4 py-3.5 w-14">SL</th>
                 <th className="px-4 py-3.5">Reported Target</th>
                 <th className="px-4 py-3.5">Owner / Account</th>
@@ -453,7 +490,7 @@ export default function UserReportsManagement() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i}>
-                    <td colSpan={8} className="px-4 py-4">
+                    <td colSpan={9} className="px-4 py-4">
                       <div className="h-10 w-full animate-pulse rounded-lg bg-gray-100" />
                     </td>
                   </tr>
@@ -461,7 +498,7 @@ export default function UserReportsManagement() {
               ) : isError ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-6 py-12 text-center text-sm text-red-500"
                   >
                     Could not load safety reports. Please try refreshing.
@@ -469,7 +506,7 @@ export default function UserReportsManagement() {
                 </tr>
               ) : reports.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-14 text-center">
+                  <td colSpan={9} className="px-6 py-14 text-center">
                     <div className="mx-auto flex max-w-sm flex-col items-center gap-2 text-gray-400">
                       <ShieldCheck className="h-10 w-10 text-teal-500/60" />
                       <p className="text-sm font-semibold text-gray-700">
@@ -488,9 +525,18 @@ export default function UserReportsManagement() {
                     key={row.id}
                     onClick={() => handleOpenReview(row)}
                     className={`cursor-pointer transition-colors hover:bg-gray-50/80 ${
-                      row.status === "pending" ? "bg-amber-50/15" : ""
+                      selectedIds.includes(row.id) ? "bg-[#04A1B7]/5" : row.status === "pending" ? "bg-amber-50/15" : ""
                     }`}
                   >
+                    <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select report #${row.id}`}
+                        checked={selectedIds.includes(row.id)}
+                        onChange={() => toggleSelect(row.id)}
+                        className="h-4 w-4 cursor-pointer accent-[#04A1B7]"
+                      />
+                    </td>
                     <td className="px-4 py-3.5 text-xs font-medium text-gray-500">
                       {row.sl_no}
                     </td>
@@ -588,6 +634,12 @@ export default function UserReportsManagement() {
                             {MODERATION_ACTION_LABELS[row.moderation_action]}
                           </p>
                         )}
+                      {row.assignee && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-gray-500" title="Assigned moderator">
+                          <UserCheck className="h-2.5 w-2.5" />
+                          {row.assignee.name}
+                        </p>
+                      )}
                     </td>
 
                     <td
@@ -690,6 +742,161 @@ export default function UserReportsManagement() {
           </div>
         </div>
       </CustomModal>
+    </div>
+  );
+}
+
+function AssignmentFilter({
+  value,
+  mine,
+  unassigned,
+  onChange,
+}: {
+  value: ReportAssignmentFilter;
+  mine: number;
+  unassigned: number;
+  onChange: (value: ReportAssignmentFilter) => void;
+}) {
+  const { data } = useGetReportModeratorsQuery();
+  const moderators = data?.data ?? [];
+
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as ReportAssignmentFilter)}
+      aria-label="Filter by assigned moderator"
+      className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 outline-none focus:border-[#04A1B7]"
+    >
+      <option value="all">Any moderator</option>
+      <option value="me">Assigned to me{mine > 0 ? ` (${mine} open)` : ""}</option>
+      <option value="unassigned">Unassigned{unassigned > 0 ? ` (${unassigned} open)` : ""}</option>
+      {moderators.length > 1 &&
+        moderators.map((moderator) => (
+          <option key={moderator.id} value={String(moderator.id)}>
+            {moderator.name}
+          </option>
+        ))}
+    </select>
+  );
+}
+
+/**
+ * Decide or assign many reports at once. Bulk decisions never remove content
+ * or suspend anyone — those need a look at each item — and every reporter is
+ * still told the outcome. Already-decided reports are skipped.
+ */
+function BulkActionBar({ ids, onDone }: { ids: number[]; onDone: () => void }) {
+  const [pending, setPending] = useState<"resolve" | "dismiss" | null>(null);
+  const [note, setNote] = useState("");
+  const [bulk, { isLoading }] = useBulkAdminUserReportsMutation();
+  const { data: moderatorsData } = useGetReportModeratorsQuery();
+  const moderators = moderatorsData?.data ?? [];
+
+  const run = async (body: Parameters<typeof bulk>[0]) => {
+    try {
+      const res = await bulk(body).unwrap();
+      toast.success(res.message);
+      setPending(null);
+      setNote("");
+      onDone();
+    } catch (error) {
+      toast.error((error as { data?: { message?: string } })?.data?.message || "Bulk action failed.");
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-[#04A1B7]/30 bg-[#04A1B7]/5 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold text-gray-900">
+          {ids.length} report{ids.length === 1 ? "" : "s"} selected
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Assign selected reports"
+            disabled={isLoading}
+            value=""
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === "") return;
+              void run({ ids, action: "assign", assignee_id: value === "none" ? null : Number(value) });
+            }}
+            className="h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-700 outline-none focus:border-[#04A1B7] cursor-pointer"
+          >
+            <option value="">Assign to…</option>
+            {moderators.map((moderator) => (
+              <option key={moderator.id} value={String(moderator.id)}>
+                {moderator.name}
+              </option>
+            ))}
+            <option value="none">Remove assignment</option>
+          </select>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => setPending("resolve")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#038A9D] hover:bg-teal-50 disabled:opacity-50 cursor-pointer"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" /> Resolve
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => setPending("dismiss")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+          >
+            <XCircle className="h-3.5 w-3.5" /> Dismiss
+          </button>
+          <button
+            type="button"
+            onClick={onDone}
+            className="rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-800 cursor-pointer"
+          >
+            Clear selection
+          </button>
+        </div>
+      </div>
+
+      {pending && (
+        <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
+          <p className="text-xs font-semibold text-gray-800">
+            {pending === "dismiss"
+              ? `Dismiss ${ids.length} report${ids.length === 1 ? "" : "s"}: no violation found.`
+              : `Resolve ${ids.length} report${ids.length === 1 ? "" : "s"} without removing anything.`}
+          </p>
+          <p className="mt-0.5 text-[11px] text-gray-500">
+            Each reporter is told the outcome. Nothing is taken down and nobody is suspended — open a report on its own for that.
+            Reports that were already decided are left unchanged.
+          </p>
+          <textarea
+            rows={2}
+            maxLength={2000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Internal note (optional, not shown to members)"
+            className="mt-2 w-full rounded-md border border-gray-200 p-2 text-sm outline-none focus:border-[#04A1B7] focus:ring-2 focus:ring-[#04A1B7]/15"
+          />
+          <div className="mt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => setPending(null)}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => void run({ ids, action: pending, admin_note: note.trim() || undefined })}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer ${
+                pending === "dismiss" ? "bg-gray-700 hover:bg-gray-800" : "bg-[#04A1B7] hover:bg-[#038A9D]"
+              }`}
+            >
+              {isLoading ? "Saving…" : pending === "dismiss" ? "Dismiss reports" : "Resolve reports"}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

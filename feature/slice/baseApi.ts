@@ -214,6 +214,7 @@ export const baseApiSlice = createApi({
     "userReports",
     "Safety",
     "adminPosts",
+    "adminGroups",
   ],
 });
 

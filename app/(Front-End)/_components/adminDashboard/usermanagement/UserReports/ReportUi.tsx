@@ -23,6 +23,7 @@ import {
   MessageSquareWarning,
   Package,
   UserRound,
+  UsersRound,
   XCircle,
 } from "lucide-react";
 import Image from "next/image";
@@ -51,6 +52,7 @@ const ENTITY_STYLE_MAP: Record<string, { badge: string; Icon: React.ComponentTyp
   industry_message: { badge: "bg-orange-50 text-orange-700 border-orange-200", Icon: MessageSquareWarning },
   comment: { badge: "bg-teal-50 text-teal-700 border-teal-200", Icon: MessageSquare },
   reply: { badge: "bg-teal-50 text-teal-700 border-teal-200", Icon: MessageSquare },
+  group: { badge: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200", Icon: UsersRound },
 };
 
 /** Marks reports whose reason can cause real-world harm (reviewed first). */
@@ -212,6 +214,7 @@ export function TargetPreviewCard({
       product: inspector.openProduct,
       publication: inspector.openPublication,
       company: inspector.openCompany,
+      group: inspector.openGroup,
     }[kind];
     open(preview.id);
   };

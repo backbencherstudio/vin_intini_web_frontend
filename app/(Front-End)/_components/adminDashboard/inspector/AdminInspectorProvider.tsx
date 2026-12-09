@@ -25,6 +25,7 @@ import {
   ProductInspectorView,
   PublicationInspectorView,
 } from "./ContentInspectorViews";
+import GroupInspectorView from "./GroupInspectorView";
 
 const VIEW_LABEL: Record<InspectorKind, (id: number) => string> = {
   user: () => "User quick view",
@@ -34,6 +35,7 @@ const VIEW_LABEL: Record<InspectorKind, (id: number) => string> = {
   product: (id) => `Product #${id}`,
   publication: (id) => `Publication #${id}`,
   company: (id) => `Company #${id}`,
+  group: (id) => `Group #${id}`,
 };
 const viewLabel = (view: InspectorView) => VIEW_LABEL[view.kind](view.id);
 
@@ -45,6 +47,7 @@ const VIEW_SIZE = {
   product: "lg",
   publication: "lg",
   company: "lg",
+  group: "lg",
 } as const satisfies Record<InspectorKind, string>;
 
 /**
@@ -81,6 +84,7 @@ export default function AdminInspectorProvider({ children }: { children: React.R
       openProduct: (id) => update((views) => pushView(views, { kind: "product", id })),
       openPublication: (id) => update((views) => pushView(views, { kind: "publication", id })),
       openCompany: (id) => update((views) => pushView(views, { kind: "company", id })),
+      openGroup: (id) => update((views) => pushView(views, { kind: "group", id })),
       back: () => update((views) => views.slice(0, -1)),
       close: () => update(() => []),
     }),
@@ -144,6 +148,7 @@ export default function AdminInspectorProvider({ children }: { children: React.R
             {view.kind === "product" && <ProductInspectorView productId={view.id} />}
             {view.kind === "publication" && <PublicationInspectorView publicationId={view.id} />}
             {view.kind === "company" && <CompanyInspectorView companyId={view.id} />}
+            {view.kind === "group" && <GroupInspectorView groupId={view.id} />}
             {view.kind === "post" && (
               <PostInspectorView
                 postId={view.id}

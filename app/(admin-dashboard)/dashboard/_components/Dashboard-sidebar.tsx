@@ -18,6 +18,7 @@ import {
   MapPin,
   FileText,
   Newspaper,
+  UsersRound,
 } from "lucide-react";
 import { LuChartNoAxesColumn } from "react-icons/lu";
 import { MdOutlineDashboardCustomize } from "react-icons/md";
@@ -97,6 +98,13 @@ export const SidebarData: SidebarItem[] = [
     name: "Post Management",
     href: "/dashboard/post-management",
     icon: Newspaper,
+  },
+
+  {
+    id: "group-management",
+    name: "Group Management",
+    href: "/dashboard/group-management",
+    icon: UsersRound,
   },
 
   {
