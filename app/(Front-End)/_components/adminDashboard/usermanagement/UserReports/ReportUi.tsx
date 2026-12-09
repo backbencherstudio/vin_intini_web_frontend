@@ -1,6 +1,9 @@
 "use client";
 
-import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
+import {
+  REPORT_TARGET_KIND,
+  useAdminInspector,
+} from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
 import type {
   ReportParticipantSummary,
   ReportTargetPreview,
@@ -21,6 +24,7 @@ import {
   XCircle,
 } from "lucide-react";
 import Image from "next/image";
+import { SafeImage } from "../userDetails/UserDetailsUi";
 
 const REASON_BADGE_MAP: Record<string, string> = {
   harassment: "bg-red-50 text-red-700 border-red-200",
@@ -120,14 +124,12 @@ export function ParticipantCell({
 
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gray-200 bg-gray-100">
-        <Image
-          src={person.profile_image_url || emptyImage}
+      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gray-200 bg-gray-100">
+        <SafeImage
+          src={person.profile_image_url}
           alt={person.name || "User"}
-          width={36}
-          height={36}
-          unoptimized={Boolean(person.profile_image_url)}
-          className="h-full w-full object-cover"
+          className="object-cover"
+          fallback={<Image src={emptyImage} alt="" fill sizes="36px" className="object-cover" />}
         />
       </div>
       <div className="min-w-0">
@@ -162,8 +164,9 @@ export function ParticipantCell({
 }
 
 /**
- * The reported item. Posts open in the admin inspector; other member-facing
- * pages (/mu/…) are not reachable from the admin session, so no link is shown.
+ * The reported item. Posts, jobs, products, publications, companies and
+ * profiles open in the admin inspector (member-facing /mu pages are not
+ * reachable from the admin session). Messages are shown as evidence instead.
  */
 export function TargetPreviewCard({
   preview,
@@ -172,17 +175,37 @@ export function TargetPreviewCard({
   preview?: ReportTargetPreview | null;
   compact?: boolean;
 }) {
-  const { openPost } = useAdminInspector();
+  const inspector = useAdminInspector();
   if (!preview) return null;
 
-  const canOpenPost = preview.type === "post" && preview.id && preview.exists && !preview.is_removed;
+  const kind = REPORT_TARGET_KIND[preview.type];
+  const openTarget = () => {
+    if (!kind || !preview.id) return;
+    const open = {
+      user: inspector.openUser,
+      post: inspector.openPost,
+      report: inspector.openReport,
+      job: inspector.openJob,
+      product: inspector.openProduct,
+      publication: inspector.openPublication,
+      company: inspector.openCompany,
+    }[kind];
+    open(preview.id);
+  };
+  // Hidden posts stay viewable to admins; a deleted post no longer has a record to open.
+  const canOpen = Boolean(kind && preview.id && preview.exists);
 
   return (
     <div className={`rounded-xl border border-slate-200/90 bg-slate-50/70 ${compact ? "p-2.5" : "p-3.5"}`}>
       <div className="flex items-start gap-3">
         {preview.image_url && (
-          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <Image src={preview.image_url} alt={preview.title} width={48} height={48} unoptimized className="h-full w-full object-cover" />
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-300">
+            <SafeImage
+              src={preview.image_url}
+              alt={preview.title}
+              className="object-cover"
+              fallback={<FileText className="h-5 w-5" />}
+            />
           </div>
         )}
         <div className="min-w-0 flex-1">
@@ -205,16 +228,16 @@ export function TargetPreviewCard({
             <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">{preview.excerpt}</p>
           )}
         </div>
-        {canOpenPost && (
+        {canOpen && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              openPost(preview.id as number);
+              openTarget();
             }}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#04A1B7] transition-colors hover:border-[#04A1B7] cursor-pointer"
           >
-            Open post
+            View {kind === "company" ? "company" : kind === "user" ? "profile" : kind}
             <ChevronRight className="h-3 w-3" />
           </button>
         )}

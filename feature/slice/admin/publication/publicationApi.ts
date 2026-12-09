@@ -41,7 +41,7 @@ const publicationApi = baseApiSlice.injectEndpoints({
         url: `/admin/publications/${id}/toggle-status`,
         method: "POST",
       }),
-      invalidatesTags: ["publication"],
+      invalidatesTags: ["publication", "userReports"],
     }),
 
     deletePublication: builder.mutation<

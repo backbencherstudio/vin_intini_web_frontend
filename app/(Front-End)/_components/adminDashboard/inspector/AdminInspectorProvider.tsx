@@ -18,12 +18,34 @@ import { ArrowLeft, ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { AdminInspectorContext, type AdminInspectorApi, type InspectorView } from "./AdminInspectorContext";
+import { AdminInspectorContext, type AdminInspectorApi, type InspectorKind, type InspectorView } from "./AdminInspectorContext";
+import {
+  CompanyInspectorView,
+  JobInspectorView,
+  ProductInspectorView,
+  PublicationInspectorView,
+} from "./ContentInspectorViews";
 
-const viewLabel = (view: InspectorView) =>
-  view.kind === "user" ? "User quick view" : view.kind === "post" ? `Post #${view.id}` : `Report #${view.id}`;
+const VIEW_LABEL: Record<InspectorKind, (id: number) => string> = {
+  user: () => "User quick view",
+  post: (id) => `Post #${id}`,
+  report: (id) => `Report #${id}`,
+  job: (id) => `Job posting #${id}`,
+  product: (id) => `Product #${id}`,
+  publication: (id) => `Publication #${id}`,
+  company: (id) => `Company #${id}`,
+};
+const viewLabel = (view: InspectorView) => VIEW_LABEL[view.kind](view.id);
 
-const VIEW_SIZE = { user: "md", post: "xl", report: "lg" } as const;
+const VIEW_SIZE = {
+  user: "md",
+  post: "xl",
+  report: "lg",
+  job: "lg",
+  product: "lg",
+  publication: "lg",
+  company: "lg",
+} as const satisfies Record<InspectorKind, string>;
 
 /**
  * One modal for inspecting users and posts anywhere in the admin dashboard.
@@ -49,7 +71,16 @@ export default function AdminInspectorProvider({ children }: { children: React.R
     () => ({
       openUser: (id) => update((views) => pushView(views, { kind: "user", id })),
       openPost: (id) => update((views) => pushView(views, { kind: "post", id })),
-      openReport: (id) => update((views) => pushView(views, { kind: "report", id })),
+      openReport: (id, options) =>
+        update((views) =>
+          options?.replace && views.at(-1)?.kind === "report"
+            ? pushView(views.slice(0, -1), { kind: "report", id })
+            : pushView(views, { kind: "report", id }),
+        ),
+      openJob: (id) => update((views) => pushView(views, { kind: "job", id })),
+      openProduct: (id) => update((views) => pushView(views, { kind: "product", id })),
+      openPublication: (id) => update((views) => pushView(views, { kind: "publication", id })),
+      openCompany: (id) => update((views) => pushView(views, { kind: "company", id })),
       back: () => update((views) => views.slice(0, -1)),
       close: () => update(() => []),
     }),
@@ -107,11 +138,13 @@ export default function AdminInspectorProvider({ children }: { children: React.R
 
         {stack.map((view, index) => (
           <div key={`${view.kind}-${view.id}`} hidden={index !== stack.length - 1}>
-            {view.kind === "user" ? (
-              <AdminUserQuickView userId={view.id} />
-            ) : view.kind === "report" ? (
-              <ReportReviewPanel reportId={view.id} />
-            ) : (
+            {view.kind === "user" && <AdminUserQuickView userId={view.id} />}
+            {view.kind === "report" && <ReportReviewPanel reportId={view.id} />}
+            {view.kind === "job" && <JobInspectorView jobId={view.id} />}
+            {view.kind === "product" && <ProductInspectorView productId={view.id} />}
+            {view.kind === "publication" && <PublicationInspectorView publicationId={view.id} />}
+            {view.kind === "company" && <CompanyInspectorView companyId={view.id} />}
+            {view.kind === "post" && (
               <PostInspectorView
                 postId={view.id}
                 onDeleted={() => update((views) => views.filter((item) => !(item.kind === "post" && item.id === view.id)))}

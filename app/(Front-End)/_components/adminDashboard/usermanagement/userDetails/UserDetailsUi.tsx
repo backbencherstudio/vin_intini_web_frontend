@@ -39,6 +39,27 @@ export const deviceLabel = (...parts: (string | null | undefined)[]) => {
 /** Location text, or null when it is missing / "Unknown". */
 export const knownLocation = (value: string | null | undefined) => (isKnown(value) ? value : null);
 
+/**
+ * `fill` image that shows `fallback` when there is no URL or the file fails to
+ * load (uploads missing on the server render as broken images otherwise).
+ * The parent must be `relative` and sized.
+ */
+export function SafeImage({
+  src,
+  alt,
+  className,
+  fallback,
+}: {
+  src?: string | null;
+  alt: string;
+  className?: string;
+  fallback: React.ReactNode;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) return <>{fallback}</>;
+  return <Image src={src} alt={alt} fill unoptimized className={className} onError={() => setFailedSrc(src)} />;
+}
+
 export function Card({
   title,
   icon,

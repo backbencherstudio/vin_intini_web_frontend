@@ -1,5 +1,6 @@
 import baseApiSlice from "../../baseApi";
 import type {
+  GetPartnerDetailResponse,
   GetPartnersParams,
   GetPartnersResponse,
   TogglePartnerPauseResponse,
@@ -16,6 +17,10 @@ const partnerApi = baseApiSlice.injectEndpoints({
       }),
       providesTags: ["partner"],
     }),
+    getAdminPartnerById: builder.query<GetPartnerDetailResponse, number | string>({
+      query: (id) => ({ url: `/admin/partners/${id}`, method: "GET" }),
+      providesTags: ["partner"],
+    }),
     toggleAdminPartnerPause: builder.mutation<
       TogglePartnerPauseResponse,
       { id: number | string; is_paused: boolean }
@@ -25,13 +30,15 @@ const partnerApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body: { is_paused },
       }),
-      invalidatesTags: ["partner"],
+      // A paused company shows as removed on its reports.
+      invalidatesTags: ["partner", "userReports"],
     }),
   }),
 });
 
 export const {
   useGetAdminPartnersQuery,
+  useGetAdminPartnerByIdQuery,
   useToggleAdminPartnerPauseMutation,
 } = partnerApi;
 

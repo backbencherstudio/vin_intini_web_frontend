@@ -77,3 +77,23 @@ export interface TogglePartnerPauseResponse {
     updated_at: string;
   };
 }
+
+export interface PartnerDetail extends Partner {
+  address: string | null;
+  cover_image_url: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
+  counts: {
+    jobs: number;
+    products: number;
+    publications: number;
+    followers: number;
+    reports: number;
+  };
+}
+
+export interface GetPartnerDetailResponse {
+  success: boolean;
+  message: string;
+  data: PartnerDetail;
+}

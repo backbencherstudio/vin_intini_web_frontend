@@ -12,9 +12,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  ExternalLink,
   Eye,
-  FileDown,
   FileText,
   Heart,
   Layers,
@@ -59,50 +57,14 @@ import {
   PUBLICATION_FILTER_STATUS_OPTIONS,
   PUBLICATION_FOCUS_OPTIONS,
   getPublicationCategoryLabel,
-  getPublicationStatusBadgeClasses,
   getPublicationStatusLabel,
   isPublicationLiveStatus,
-  parsePublicationFocusList,
 } from "@/lib/publicationStatus";
 import CreatePublicationModal from "./CreatePublicationModal";
+import PublicationDetailView from "./PublicationDetailView";
 import userIcon from "@/public/images/admin/parterner.png";
 
 const PAGE_SIZE = 15;
-
-function htmlToText(value?: string | null) {
-  if (!value) return "";
-
-  const decoded = value.replace(
-    /&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,
-    (entity, code: string) => {
-      if (code[0] === "#") {
-        const point = code[1]?.toLowerCase() === "x"
-          ? Number.parseInt(code.slice(2), 16)
-          : Number.parseInt(code.slice(1), 10);
-        return Number.isFinite(point) ? String.fromCodePoint(point) : entity;
-      }
-      const namedEntities: Record<string, string> = {
-        amp: "&",
-        lt: "<",
-        gt: ">",
-        quot: '"',
-        apos: "'",
-        nbsp: " ",
-      };
-      return namedEntities[code.toLowerCase()] ?? entity;
-    },
-  );
-
-  return decoded
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<br\s*\/?\s*>/gi, "\n")
-    .replace(/<li\b[^>]*>/gi, "• ")
-    .replace(/<\/(p|div|li|h[1-6]|blockquote|tr)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 export default function PublicationsManagement({
   initialNetwork = "all",
@@ -762,230 +724,8 @@ export default function PublicationsManagement({
 
       {/* View Publication Details Modal */}
       {selectedPublication && (
-        <CustomModal
-          open={viewModalOpen}
-          onOpenChange={setViewModalOpen}
-          title="Publication Details"
-          size="lg"
-        >
-          <div className="space-y-6 p-2 text-sm">
-            {/* Header / ID & Status */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
-              <div>
-                <span className="font-mono text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded border">
-                  {selectedPublication.publication_id}
-                </span>
-                <h2 className="mt-1.5 text-lg font-bold text-gray-900">
-                  {selectedPublication.title}
-                </h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${getPublicationStatusBadgeClasses(
-                    selectedPublication.status,
-                  )}`}
-                >
-                  {getPublicationStatusLabel(selectedPublication.status)}
-                </span>
-                <span className="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full capitalize">
-                  {selectedPublication.network_type}
-                </span>
-              </div>
-            </div>
-
-            {/* Abstract */}
-            <div>
-              <h4 className="font-semibold text-gray-900 mb-1">
-                Short Abstract
-              </h4>
-              <p className="text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-200 leading-relaxed text-xs sm:text-sm">
-                {htmlToText(selectedPublication.short_abstract || selectedPublication.abstract) ||
-                  "No abstract provided."}
-              </p>
-            </div>
-
-            {/* Meta Grid */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-              <div>
-                <span className="text-xs font-medium text-gray-400">
-                  Publication Category
-                </span>
-                <p className="font-medium text-gray-800">
-                  {selectedPublication.publication_type_label ||
-                    getPublicationCategoryLabel(selectedPublication.publication_type)}
-                </p>
-              </div>
-
-              {(() => {
-                const focusItems = parsePublicationFocusList(
-                  selectedPublication.publication_focus,
-                  selectedPublication.publication_focuses,
-                );
-                if (focusItems.length === 0) return null;
-                return (
-                  <div className="col-span-2">
-                    <span className="text-xs font-medium text-gray-400 block mb-1">
-                      Publication Focus Areas
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {focusItems.map((focus) => (
-                        <span
-                          key={focus}
-                          className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-gray-800"
-                        >
-                          {focus}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              <div>
-                <span className="text-xs font-medium text-gray-400">
-                  Authors
-                </span>
-                <p className="font-medium text-gray-800">
-                  {selectedPublication.authors?.join(", ") || "-"}
-                </p>
-              </div>
-
-              <div>
-                <span className="text-xs font-medium text-gray-400">
-                  Published Date
-                </span>
-                <p className="font-medium text-gray-800">
-                  {selectedPublication.created_at || "-"}
-                </p>
-              </div>
-
-              <div>
-                <span className="text-xs font-medium text-gray-400">Total Views</span>
-                <p className="font-medium text-gray-800 flex items-center gap-1 tabular-nums">
-                  <Eye className="h-3.5 w-3.5 text-blue-500" />
-                  {(selectedPublication.views_count ?? 0).toLocaleString()}
-                </p>
-              </div>
-
-              <div>
-                <span className="text-xs font-medium text-gray-400">Unique Views</span>
-                <p className="font-medium text-gray-800 flex items-center gap-1 tabular-nums">
-                  <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                  {(selectedPublication.unique_views_count ?? 0).toLocaleString()}
-                </p>
-              </div>
-
-
-              <div>
-                <span className="text-xs font-medium text-gray-400">
-                  Information Confirmed
-                </span>
-                <p className="font-medium text-gray-800">
-                  {selectedPublication.information_confirmed ? "Yes" : "No"}
-                </p>
-              </div>
-            </div>
-
-            {/* Creator Information */}
-            {selectedPublication.creator && (
-              <div className="rounded-xl border border-gray-200 bg-slate-50/50 p-4">
-                <h4 className="font-semibold text-gray-900 mb-3 text-xs uppercase tracking-wider text-gray-500">
-                  Submitted By (Creator)
-                </h4>
-                <div className="flex items-center gap-3">
-                  <Image
-                    src={
-                      selectedPublication.creator.profile_image_url || userIcon
-                    }
-                    alt={
-                      selectedPublication.creator.name ||
-                      selectedPublication.creator.full_name ||
-                      "Creator"
-                    }
-                    width={40}
-                    height={40}
-                    className="h-10 w-10 rounded-full object-cover border border-gray-200"
-                  />
-                  <div>
-                    <h5 className="font-semibold text-gray-900">
-                      {selectedPublication.creator.name ||
-                        selectedPublication.creator.full_name}
-                    </h5>
-                    <p className="text-xs text-gray-500">
-                      {selectedPublication.creator.email}
-                      {selectedPublication.creator.tier && (
-                        <span className="ml-2 rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium text-purple-700 capitalize">
-                          {selectedPublication.creator.tier.replace("_", " ")}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Industry Profile if present */}
-            {selectedPublication.industry && (
-              <div className="rounded-xl border border-gray-200 bg-slate-50/50 p-4">
-                <h4 className="font-semibold text-gray-900 mb-3 text-xs uppercase tracking-wider text-gray-500">
-                  Associated Industry / Company
-                </h4>
-                <div className="flex items-center gap-3">
-                  {selectedPublication.industry.logo_url && (
-                    <Image
-                      src={selectedPublication.industry.logo_url}
-                      alt={selectedPublication.industry.name}
-                      width={36}
-                      height={36}
-                      className="h-9 w-9 rounded object-cover border border-gray-200"
-                    />
-                  )}
-                  <div>
-                    <h5 className="font-semibold text-gray-900">
-                      {selectedPublication.industry.name}
-                    </h5>
-                    {selectedPublication.industry.website && (
-                      <a
-                        href={selectedPublication.industry.website}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-primaryColor hover:underline"
-                      >
-                        {selectedPublication.industry.website}
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Links and Attachments */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              {selectedPublication.attachment_url && (
-                <a
-                  href={selectedPublication.attachment_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-primaryColor px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  <FileDown className="h-4 w-4" />
-                  Download PDF Attachment
-                </a>
-              )}
-
-              {selectedPublication.website_url && (
-                <a
-                  href={selectedPublication.website_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Visit Publication Website
-                </a>
-              )}
-            </div>
-          </div>
+        <CustomModal open={viewModalOpen} onOpenChange={setViewModalOpen} title="Publication Details" size="lg">
+          <PublicationDetailView publicationId={selectedPublication.id} initialPublication={selectedPublication} />
         </CustomModal>
       )}
 

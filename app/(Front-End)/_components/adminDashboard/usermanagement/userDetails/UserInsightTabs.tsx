@@ -1,6 +1,9 @@
 "use client";
 
-import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
+import {
+  REPORT_TARGET_KIND,
+  useAdminInspector,
+} from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
 import { useGetAdminUserInsightsQuery } from "@/feature/slice/admin/user-management";
 import type {
   AdminUserDetails,
@@ -493,6 +496,35 @@ export function NetworkTab({ user }: { user: AdminUserDetails }) {
 /* Trust & Safety                                                     */
 /* ------------------------------------------------------------------ */
 
+/** "Product #221" — opens the reported item in the inspector when it has an admin view. */
+function ReportTargetLink({ type, id, label }: { type: string | null; id: number | null; label: string }) {
+  const inspector = useAdminInspector();
+  const kind = type ? REPORT_TARGET_KIND[type] : undefined;
+  const text = `${label}${id ? ` #${id}` : ""}`;
+
+  if (!kind || !id || kind === "report") return <span className="text-gray-600">{text}</span>;
+
+  const open = {
+    user: inspector.openUser,
+    post: inspector.openPost,
+    job: inspector.openJob,
+    product: inspector.openProduct,
+    publication: inspector.openPublication,
+    company: inspector.openCompany,
+  }[kind];
+
+  return (
+    <button
+      type="button"
+      onClick={() => open(id)}
+      title={`View this ${label.toLowerCase()}`}
+      className="text-[#04A1B7] hover:underline cursor-pointer"
+    >
+      {text}
+    </button>
+  );
+}
+
 export function TrustSafetyTab({ user }: { user: AdminUserDetails }) {
   const counts = user.counts ?? {};
   const moderation = user.moderation;
@@ -562,10 +594,7 @@ export function TrustSafetyTab({ user }: { user: AdminUserDetails }) {
               <p className="flex flex-wrap items-center gap-1.5 text-gray-900">
                 <span className="font-semibold">{report.reason}</span>
                 <span className="text-gray-400">·</span>
-                <span className="text-gray-600">
-                  {report.target_label}
-                  {report.target_id ? ` #${report.target_id}` : ""}
-                </span>
+                <ReportTargetLink type={report.target_type} id={report.target_id} label={report.target_label} />
                 <span className="text-xs text-gray-400">· Report #{report.id}</span>
               </p>
               {report.details && <p className="line-clamp-2 text-gray-700">“{report.details}”</p>}

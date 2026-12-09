@@ -206,6 +206,8 @@ export interface AdminUserReport {
   is_blocked_by_reporter: boolean;
   total_reports_against: number;
   total_reports_on_target?: number;
+  /** Other undecided reports about the same item (detail endpoint only). */
+  open_related_reports?: number;
   target_preview?: ReportTargetPreview | null;
   reporter: ReportParticipantSummary | null;
   reported_user: ReportParticipantSummary | null;
@@ -221,6 +223,8 @@ export interface AdminUserReport {
 
 export interface UserReportsSummary {
   total_reports: number;
+  /** Pending + reviewed: everything waiting for a decision. */
+  open_reports?: number;
   pending_reports: number;
   reviewed_reports: number;
   resolved_reports: number;
@@ -510,7 +514,8 @@ export const adminReportApi = baseApiSlice.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["userReports", "User"],
+      // A decision can take content down or suspend its owner, so refresh every affected view.
+      invalidatesTags: ["userReports", "User", "adminPosts", "Post", "adminJobs", "adminProducts", "publication", "partner"],
     }),
     updateAdminUserReportNote: builder.mutation<
       { success: boolean; message: string; data: { id: number; admin_note: string | null } },

@@ -44,6 +44,30 @@ interface AdminJobViewModalProps {
   isUpdatingStatus?: boolean;
 }
 
+interface AdminJobDetailViewProps {
+  jobId: number;
+  /** Row data shown while the full record loads. */
+  initialJob?: AdminJobItem | null;
+  /** Omit to show the listing read-only (no reject / restore controls). */
+  onReject?: (job: AdminJobItem) => void;
+  onToggleStatus?: (job: AdminJobItem, newStatus: string) => void;
+  onEdit?: (job: AdminJobItem) => void;
+  isUpdatingStatus?: boolean;
+  /** Called before leaving the view (e.g. to edit); also shows a Close button. */
+  onClose?: () => void;
+}
+
+/** Job posting details in a modal — used by the Job Management page. */
+export default function AdminJobViewModal({ job, open, onOpenChange, ...actions }: AdminJobViewModalProps) {
+  return (
+    <CustomModal open={open && Boolean(job)} onOpenChange={onOpenChange} title="Job Posting Details" size="lg">
+      {job && open && (
+        <AdminJobDetailView jobId={job.id} initialJob={job} onClose={() => onOpenChange(false)} {...actions} />
+      )}
+    </CustomModal>
+  );
+}
+
 const BASE_JOB_STATUS_OPTIONS: StatusOption[] = [
   { value: "published", label: "Active" },
   { value: "paused", label: "Paused" },
@@ -52,24 +76,45 @@ const BASE_JOB_STATUS_OPTIONS: StatusOption[] = [
   { value: "expired", label: "Expired" },
 ];
 
-export default function AdminJobViewModal({
-  job,
-  open,
-  onOpenChange,
+/**
+ * Full job posting record without a modal wrapper, so it can be shown inside
+ * the admin inspector (e.g. when reviewing a report against the job).
+ */
+export function AdminJobDetailView({
+  jobId,
+  initialJob = null,
   onReject,
   onToggleStatus,
   onEdit,
   isUpdatingStatus = false,
-}: AdminJobViewModalProps) {
-  const { data: detailData, isLoading: isDetailLoading } = useGetAdminJobByIdQuery(
-    job?.id ?? 0,
-    { skip: !job?.id || !open }
-  );
+  onClose,
+}: AdminJobDetailViewProps) {
+  const { data: detailData, isLoading, isError } = useGetAdminJobByIdQuery(jobId, { skip: !jobId });
 
-  const activeJob = detailData?.data ?? job;
+  const activeJob = detailData?.data ?? initialJob;
   const appStats = detailData?.application_stats;
+  const leaveTo = (action?: (job: AdminJobItem) => void) => {
+    if (!activeJob || !action) return;
+    onClose?.();
+    action(activeJob);
+  };
 
-  if (!activeJob) return null;
+  if (!activeJob) {
+    if (isLoading) {
+      return (
+        <div className="space-y-4 py-2" aria-busy="true">
+          <div className="h-16 animate-pulse rounded-2xl bg-gray-100" />
+          <div className="h-32 animate-pulse rounded-2xl bg-gray-100" />
+          <div className="h-40 animate-pulse rounded-2xl bg-gray-100" />
+        </div>
+      );
+    }
+    return (
+      <p role="alert" className="py-10 text-center text-sm text-red-600">
+        {isError ? "This job posting could not be loaded — it may have been deleted." : "Job posting not found."}
+      </p>
+    );
+  }
 
   const effectiveStatus = getEffectiveJobStatus(
     activeJob.status,
@@ -174,13 +219,7 @@ export default function AdminJobViewModal({
   })();
 
   return (
-    <CustomModal
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Job Posting Details"
-      size="lg"
-    >
-      <div className="space-y-6 max-h-[80vh] overflow-y-auto px-1 py-2">
+      <div className="space-y-6 px-1 py-2">
         {/* Rejection Banner */}
         {isRejected && (
           <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/90 p-4 text-red-900 shadow-sm">
@@ -218,10 +257,7 @@ export default function AdminJobViewModal({
             {onEdit && (
               <button
                 type="button"
-                onClick={() => {
-                  onOpenChange(false);
-                  onEdit(activeJob);
-                }}
+                onClick={() => leaveTo(onEdit)}
                 className="shrink-0 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-amber-700 transition-colors cursor-pointer"
               >
                 Complete & Publish
@@ -255,16 +291,15 @@ export default function AdminJobViewModal({
                 {effectiveStatus === "draft" ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      onOpenChange(false);
-                      onEdit?.(activeJob);
-                    }}
+                    onClick={() => leaveTo(onEdit)}
                     title="Draft job - Click to complete and publish"
                     className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-[#FEF6E6] px-3 py-1 text-xs font-semibold text-[#d97706] hover:bg-amber-100/90 transition-colors cursor-pointer shadow-2xs"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-[#d97706] shrink-0" />
                     Draft
                   </button>
+                ) : !onToggleStatus ? (
+                  getStatusBadge(effectiveStatus)
                 ) : (
                   <CommonStatusDropdown
                     value={effectiveStatus}
@@ -295,10 +330,7 @@ export default function AdminJobViewModal({
             {onEdit && (
               <button
                 type="button"
-                onClick={() => {
-                  onOpenChange(false);
-                  onEdit(activeJob);
-                }}
+                onClick={() => leaveTo(onEdit)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#04A1B7] bg-white px-3 py-2 text-xs font-semibold text-[#04A1B7] shadow-2xs transition hover:bg-cyan-50 cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -547,7 +579,7 @@ export default function AdminJobViewModal({
         {/* Footer Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
           <div className="flex items-center gap-2">
-            {isRejected && (
+            {isRejected && onToggleStatus && (
               <CustomButton
                 type="button"
                 variant="primary"
@@ -558,7 +590,7 @@ export default function AdminJobViewModal({
                 Restore & Publish
               </CustomButton>
             )}
-            {!isRejected && (
+            {!isRejected && onReject && (
               <CustomButton
                 type="button"
                 variant="destructive"
@@ -574,26 +606,20 @@ export default function AdminJobViewModal({
               <CustomButton
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  onOpenChange(false);
-                  onEdit(activeJob);
-                }}
+                onClick={() => leaveTo(onEdit)}
               >
                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
                 Edit Job
               </CustomButton>
             )}
-            <CustomButton
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-            >
-              Close
-            </CustomButton>
+            {onClose && (
+              <CustomButton type="button" variant="ghost" onClick={onClose}>
+                Close
+              </CustomButton>
+            )}
           </div>
         </div>
       </div>
-    </CustomModal>
   );
 }
 

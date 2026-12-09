@@ -5,10 +5,12 @@ import {
   type ModerationActionType,
   type UserReportStatus,
   useGetAdminUserReportDetailsQuery,
+  useGetAdminUserReportsQuery,
   useUpdateAdminUserReportNoteMutation,
   useUpdateAdminUserReportStatusMutation,
 } from "@/feature/slice/admin/reports/adminReportApi";
-import { AlertTriangle, Ban, CheckCircle2, Eye, MessageSquareText, RotateCcw, XCircle } from "lucide-react";
+import { useAdminInspector } from "@/app/(Front-End)/_components/adminDashboard/inspector/AdminInspectorContext";
+import { AlertTriangle, Ban, CheckCircle2, ChevronRight, Eye, MessageSquareText, RotateCcw, XCircle } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -94,6 +96,9 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
   const canSuspendOwner = Boolean(owner && !owner.is_suspended && !owner.is_deleted);
   const target = (report.target_preview?.type_label || report.reportable_label || "content").toLowerCase();
   const noteChanged = note.trim() !== (report.admin_note ?? "");
+  const related = report.open_related_reports ?? 0;
+  const closesRelated =
+    related > 0 ? ` Also closes ${related} other open report${related === 1 ? "" : "s"} on this ${target}.` : "";
 
   const outcomes: Outcome[] = [
     {
@@ -115,7 +120,7 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
     outcomes.push({
       id: "remove",
       title: `Remove the ${target}`,
-      description: `Take the ${target} down and resolve the report. Your note is used as the removal reason.`,
+      description: `Take the ${target} down and resolve the report. Your note is used as the removal reason.${closesRelated}`,
       cta: `Remove ${target}`,
       status: "resolved",
       action: "remove_content",
@@ -128,7 +133,7 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
         ? {
             id: "remove_suspend",
             title: `Remove the ${target} and suspend ${ownerName}`,
-            description: `Take the ${target} down, sign ${ownerName} out of every device and block sign-in until reactivated.`,
+            description: `Take the ${target} down, sign ${ownerName} out of every device and block sign-in until reactivated.${closesRelated}`,
             cta: "Remove & suspend",
             status: "resolved",
             action: "remove_content_and_suspend_owner",
@@ -378,20 +383,49 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
           </>
         ) : (
           <>
-            <span className="text-xs text-gray-500">This report is closed.</span>
             <button
               type="button"
               disabled={isUpdating}
               onClick={() => void apply("pending")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 hover:border-[#04A1B7]/40 hover:text-[#04A1B7] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reopen report
             </button>
+            <NextInQueue currentId={report.id} />
           </>
         )}
       </div>
     </div>
+  );
+}
+
+/** After a decision: jump straight to the oldest report still waiting in the queue. */
+function NextInQueue({ currentId }: { currentId: number }) {
+  const { openReport } = useAdminInspector();
+  const { data, isFetching } = useGetAdminUserReportsQuery({ status: "open", per_page: 2 });
+  const next = data?.data.find((row) => row.id !== currentId);
+  const remaining = data?.pagination.total ?? 0;
+
+  if (!next) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+        <CheckCircle2 className="h-3.5 w-3.5" />
+        {isFetching ? "Checking the queue…" : "Queue is clear — no open reports."}
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => openReport(next.id, { replace: true })}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-[#04A1B7] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#038A9D] cursor-pointer"
+    >
+      Next open report
+      <span className="rounded-full bg-white/25 px-1.5 text-[10px] font-bold">{remaining.toLocaleString()} left</span>
+      <ChevronRight className="h-3.5 w-3.5" />
+    </button>
   );
 }
 

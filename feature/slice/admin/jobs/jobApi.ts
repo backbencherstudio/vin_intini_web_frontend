@@ -74,7 +74,7 @@ const adminJobsApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: (_res, _err, { id }) => ["adminJobs", { type: "adminJobs", id }, "Job"],
+      invalidatesTags: (_res, _err, { id }) => ["adminJobs", { type: "adminJobs", id }, "Job", "userReports"],
     }),
 
     updateAdminJobStatus: builder.mutation<
@@ -86,7 +86,7 @@ const adminJobsApi = baseApiSlice.injectEndpoints({
         method: "PATCH",
         body: { status },
       }),
-      invalidatesTags: (_res, _err, { id }) => ["adminJobs", { type: "adminJobs", id }, "Job"],
+      invalidatesTags: (_res, _err, { id }) => ["adminJobs", { type: "adminJobs", id }, "Job", "userReports"],
     }),
 
     rejectAdminJob: builder.mutation<
@@ -98,7 +98,7 @@ const adminJobsApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body: { reason },
       }),
-      invalidatesTags: (_res, _err, { id }) => ["adminJobs", { type: "adminJobs", id }, "Job"],
+      invalidatesTags: (_res, _err, { id }) => ["adminJobs", { type: "adminJobs", id }, "Job", "userReports"],
     }),
 
     deleteAdminJob: builder.mutation<{ success: boolean; message: string }, number | string>({

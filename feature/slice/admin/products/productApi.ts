@@ -111,7 +111,7 @@ const adminProductsApi = baseApiSlice.injectEndpoints({
         method: "PATCH",
         body: { status },
       }),
-      invalidatesTags: ["adminProducts", "psychology", "neuroscience", "Advertisement"],
+      invalidatesTags: ["adminProducts", "psychology", "neuroscience", "Advertisement", "userReports"],
     }),
 
     rejectAdminProduct: builder.mutation<
@@ -123,7 +123,7 @@ const adminProductsApi = baseApiSlice.injectEndpoints({
         method: "POST",
         body: { reason },
       }),
-      invalidatesTags: ["adminProducts", "psychology", "neuroscience", "Advertisement"],
+      invalidatesTags: ["adminProducts", "psychology", "neuroscience", "Advertisement", "userReports"],
     }),
 
     deleteAdminProduct: builder.mutation<

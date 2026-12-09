@@ -52,7 +52,7 @@ const REASON_OPTIONS = [
 export default function UserReportsManagement() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("open");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [reasonFilter, setReasonFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -99,6 +99,9 @@ export default function UserReportsManagement() {
     by_type: {},
   };
 
+  const openCount =
+    summary.open_reports ?? summary.pending_reports + summary.reviewed_reports;
+
   // Full review and every moderation decision live in the shared inspector panel.
   const handleOpenReview = (report: AdminUserReport) => inspector.openReport(report.id);
 
@@ -126,7 +129,7 @@ export default function UserReportsManagement() {
 
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -134,9 +137,9 @@ export default function UserReportsManagement() {
             <h1 className="text-xl font-bold text-gray-900 md:text-2xl">
               Trust & Safety Reports
             </h1>
-            {summary.pending_reports > 0 && (
+            {openCount > 0 && (
               <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                {summary.pending_reports} pending
+                {openCount} need a decision
               </span>
             )}
           </div>
@@ -164,11 +167,11 @@ export default function UserReportsManagement() {
         <button
           type="button"
           onClick={() => {
-            setStatusFilter("pending");
+            setStatusFilter("open");
             setPage(1);
           }}
           className={`text-left rounded-xl border p-5 shadow-2xs transition-all hover:shadow-md cursor-pointer ${
-            statusFilter === "pending"
+            statusFilter === "open"
               ? "border-amber-300 bg-amber-50/40 ring-2 ring-amber-200"
               : "border-gray-200 bg-white"
           }`}
@@ -176,13 +179,13 @@ export default function UserReportsManagement() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold tracking-wider text-gray-500 uppercase">
-                Pending Review
+                Needs Decision
               </p>
               <p className="mt-2 text-2xl font-bold text-amber-600">
-                {isLoading ? "…" : summary.pending_reports.toLocaleString()}
+                {isLoading ? "…" : openCount.toLocaleString()}
               </p>
               <p className="mt-1 text-xs text-gray-500">
-                Awaiting moderator triage
+                {summary.pending_reports} new · {summary.reviewed_reports} in review · oldest first
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -343,15 +346,12 @@ export default function UserReportsManagement() {
           <div className="flex items-center rounded-lg border border-gray-200 bg-gray-50 p-1 overflow-x-auto">
             {(
               [
-                { id: "all", label: "All" },
-                {
-                  id: "pending",
-                  label: "Pending",
-                  count: summary.pending_reports,
-                },
+                { id: "open", label: "Open", count: openCount },
+                { id: "pending", label: "Pending" },
                 { id: "reviewed", label: "Reviewed" },
                 { id: "resolved", label: "Resolved" },
                 { id: "dismissed", label: "Dismissed" },
+                { id: "all", label: "All" },
               ] as const
             ).map((tab) => (
               <button
@@ -363,13 +363,13 @@ export default function UserReportsManagement() {
                 }}
                 className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                   statusFilter === tab.id
-                    ? "bg-white text-gray-900 shadow-2xs font-semibold"
-                    : "text-gray-600 hover:text-gray-900"
+                    ? "bg-[#04A1B7] text-white shadow-2xs font-semibold"
+                    : "text-gray-600 hover:bg-white hover:text-gray-900"
                 }`}
               >
                 <span>{tab.label}</span>
                 {"count" in tab && tab.count > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                  <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${statusFilter === tab.id ? "bg-white/25 text-white" : "bg-amber-500 text-white"}`}>
                     {tab.count}
                   </span>
                 )}

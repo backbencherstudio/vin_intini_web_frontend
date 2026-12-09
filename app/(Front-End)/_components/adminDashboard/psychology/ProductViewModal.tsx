@@ -44,26 +44,68 @@ interface ProductViewModalProps {
   onReject?: (product: AdminProductItem) => void;
 }
 
-export default function ProductViewModal({
-  open,
-  onOpenChange,
-  product,
+interface ProductDetailViewProps {
+  productId: number;
+  /** Row data shown while the full record loads. */
+  initialProduct?: AdminProductItem | null;
+  isUpdatingStatus?: boolean;
+  /** Omit any handler to hide that control (read-only review). */
+  onEdit?: (product: AdminProductItem) => void;
+  onToggleStatus?: (product: AdminProductItem, nextStatus: AdminProductStatus) => void;
+  onReject?: (product: AdminProductItem) => void;
+  /** Called before leaving the view (e.g. to edit or reject in another dialog). */
+  onClose?: () => void;
+}
+
+/** Product details in a modal — used by the product management pages. */
+export default function ProductViewModal({ open, onOpenChange, product, ...actions }: ProductViewModalProps) {
+  return (
+    <CustomModal open={open && Boolean(product)} onOpenChange={onOpenChange} size="lg" title="Product Details">
+      {product && open && (
+        <ProductDetailView productId={product.id} initialProduct={product} onClose={() => onOpenChange(false)} {...actions} />
+      )}
+    </CustomModal>
+  );
+}
+
+/**
+ * Full product record without a modal wrapper, so it can be shown inside the
+ * admin inspector (e.g. when reviewing a report against the product).
+ */
+export function ProductDetailView({
+  productId,
+  initialProduct = null,
   isUpdatingStatus = false,
   onEdit,
   onToggleStatus,
   onReject,
-}: ProductViewModalProps) {
-  const { data: detailResponse, isFetching } = useGetAdminProductByIdQuery(
-    product?.id ?? 0,
-    {
-      skip: !open || !product?.id,
-    },
-  );
+  onClose,
+}: ProductDetailViewProps) {
+  const { data: detailResponse, isFetching, isLoading, isError } = useGetAdminProductByIdQuery(productId, {
+    skip: !productId,
+  });
 
-  const activeProduct = detailResponse?.data ?? product;
+  const activeProduct = detailResponse?.data ?? initialProduct;
+  const leaveTo = (action?: (product: AdminProductItem) => void) => {
+    if (!activeProduct || !action) return;
+    onClose?.();
+    action(activeProduct);
+  };
 
   if (!activeProduct) {
-    return null;
+    if (isLoading) {
+      return (
+        <div className="space-y-4 p-3" aria-busy="true">
+          <div className="h-52 animate-pulse rounded-xl bg-gray-100" />
+          <div className="h-32 animate-pulse rounded-xl bg-gray-100" />
+        </div>
+      );
+    }
+    return (
+      <p role="alert" className="py-10 text-center text-sm text-red-600">
+        {isError ? "This product could not be loaded — it may have been deleted." : "Product not found."}
+      </p>
+    );
   }
 
   const statusMeta =
@@ -148,12 +190,6 @@ export default function ProductViewModal({
   ];
 
   return (
-    <CustomModal
-      open={open}
-      onOpenChange={onOpenChange}
-      size="lg"
-      title="Product Details"
-    >
       <div className="space-y-5 p-3">
         {/* Hero Image & Status Summary */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-[260px_1fr]">
@@ -376,10 +412,7 @@ export default function ProductViewModal({
                 variant="outline"
                 size="sm"
                 className="border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                onClick={() => {
-                  onOpenChange(false);
-                  onReject(activeProduct);
-                }}
+                onClick={() => leaveTo(onReject)}
               >
                 <ShieldBan className="h-3.5 w-3.5" />
                 <span>Reject Product</span>
@@ -388,6 +421,7 @@ export default function ProductViewModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onToggleStatus && (
             <CustomButton
               type="button"
               variant="outline"
@@ -407,23 +441,21 @@ export default function ProductViewModal({
                 </>
               )}
             </CustomButton>
+            )}
 
+            {onEdit && (
             <CustomButton
               type="button"
               variant="primary"
               size="sm"
-              onClick={() => {
-                onOpenChange(false);
-                onEdit(activeProduct);
-              }}
+              onClick={() => leaveTo(onEdit)}
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>Edit Product</span>
             </CustomButton>
+            )}
           </div>
         </div>
       </div>
-    </CustomModal>
   );
 }
-
