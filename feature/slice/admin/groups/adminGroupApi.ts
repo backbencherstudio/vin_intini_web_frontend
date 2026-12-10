@@ -115,11 +115,11 @@ const adminGroupApi = baseApiSlice.injectEndpoints({
     suspendAdminGroup: builder.mutation<{ success: boolean; message: string; data: AdminGroup }, { id: number; reason: string }>({
       query: ({ id, reason }) => ({ url: `/admin/groups/${id}/suspend`, method: "POST", body: { reason } }),
       // Suspending settles the group's reports and hides its posts.
-      invalidatesTags: ["adminGroups", "userReports", "adminPosts", "Post"],
+      invalidatesTags: ["adminGroups", "userReports", "adminPosts", "Post", "group"],
     }),
     restoreAdminGroup: builder.mutation<{ success: boolean; message: string; data: AdminGroup }, number>({
       query: (id) => ({ url: `/admin/groups/${id}/restore`, method: "POST" }),
-      invalidatesTags: ["adminGroups", "userReports", "adminPosts", "Post"],
+      invalidatesTags: ["adminGroups", "userReports", "adminPosts", "Post", "group"],
     }),
   }),
 });

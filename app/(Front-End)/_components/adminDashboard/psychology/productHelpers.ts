@@ -1,4 +1,5 @@
 import type { AdminProductStatus } from "@/feature/slice/admin/products";
+import { sanitizeRichHtml } from "@/lib/sanitizeHtml";
 
 export const PRODUCT_STATUS_BADGE_MAP: Record<
   AdminProductStatus,
@@ -44,17 +45,7 @@ export function stripHtmlToText(input?: string | null): string {
 }
 
 export function sanitizeProductHtml(html?: string | null): string {
-  if (!html) return "";
-
-  const cleaned = html
-    .replace(/<(script|style|iframe|object|embed|svg|form|meta|link)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(script|style|iframe|object|embed|svg|form|meta|link)\b[^>]*\/?>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(
-      /(href|src)\s*=\s*(?:"\s*(?:javascript|vbscript|data:text\/html)[^"]*"|'\s*(?:javascript|vbscript|data:text\/html)[^']*')/gi,
-      '$1="#"',
-    )
-    .trim();
+  const cleaned = sanitizeRichHtml(html);
 
   // Wrap plain text paragraphs cleanly if the input has no block HTML tags.
   if (cleaned && !/<[a-z][\s\S]*>/i.test(cleaned)) {

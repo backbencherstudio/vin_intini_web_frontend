@@ -36,7 +36,7 @@ import { useSidebarHighlight } from "./sidebarHighlight";
 const matchesRoute = (pathname: string, href?: string) =>
   Boolean(href && (pathname === href || pathname.startsWith(`${href}/`)));
 
-const MODERATION_QUEUE_HREF = "/dashboard/user-management/user-reports";
+const MODERATION_QUEUE_HREF = "/dashboard/safety-reports";
 
 /** Reports + appeals waiting for a moderator; refreshed every minute. */
 function useModerationQueueCount(): number {
@@ -162,9 +162,24 @@ export default function DashboardSidebar() {
                             : "text-[#374151] hover:bg-gray-50"
                             }`}
                         >
-                          <Link href={item.href!} onClick={() => { if (isMobile) setOpenMobile(false); }}>
+                          <Link href={item.href!} onClick={() => { if (isMobile) setOpenMobile(false); }} className="relative">
                             <Icon className="h-4 w-4" />
                             <span className="text-headerColor text-[17px] font-normal leading-[24px] tracking-[0.08px]">{item.name}</span>
+                            {item.href === MODERATION_QUEUE_HREF && moderationCount > 0 && (
+                              state === "collapsed" && !isMobile ? (
+                                <span
+                                  className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500"
+                                  aria-label={`${moderationCount} reports and appeals need a decision`}
+                                />
+                              ) : (
+                                <span
+                                  className="ml-auto rounded-full bg-amber-500 px-1.5 text-[11px] font-bold leading-5 text-white"
+                                  title={`${moderationCount} reports and appeals need a decision`}
+                                >
+                                  {moderationCount > 99 ? "99+" : moderationCount}
+                                </span>
+                              )
+                            )}
                           </Link>
                         </SidebarMenuButton>
                       )}
@@ -204,14 +219,6 @@ export default function DashboardSidebar() {
                                   >
                                     <ChildIcon className="h-3.5 w-3.5" />
                                     <span className="text-headerColor text-[17px] font-normal leading-[24px] tracking-[0.08px]">{child.name}</span>
-                                    {child.href === MODERATION_QUEUE_HREF && moderationCount > 0 && (
-                                      <span
-                                        className="ml-auto rounded-full bg-amber-500 px-1.5 text-[11px] font-bold leading-5 text-white"
-                                        title={`${moderationCount} reports and appeals need a decision`}
-                                      >
-                                        {moderationCount > 99 ? "99+" : moderationCount}
-                                      </span>
-                                    )}
                                   </Link>
                                 </SidebarMenuButton>
                               </SidebarMenuItem>

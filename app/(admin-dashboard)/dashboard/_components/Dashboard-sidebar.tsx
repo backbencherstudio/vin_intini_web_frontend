@@ -49,6 +49,14 @@ export const SidebarData: SidebarItem[] = [
   },
 
   {
+    // Reports cover posts, jobs, products, groups and profiles, so this is its own section.
+    id: "safety-reports",
+    name: "Safety & Reports",
+    href: "/dashboard/safety-reports",
+    icon: Flag,
+  },
+
+  {
     id: "users",
     name: "Users Management",
     icon: UserManagementIcon,
@@ -83,12 +91,6 @@ export const SidebarData: SidebarItem[] = [
         name: "Leave Request",
         href: "/dashboard/user-management/leave-management",
         icon: ClipboardCheck,
-      },
-      {
-        id: "user-reports",
-        name: "Safety & Reports",
-        href: "/dashboard/user-management/user-reports",
-        icon: Flag,
       },
     ],
   },

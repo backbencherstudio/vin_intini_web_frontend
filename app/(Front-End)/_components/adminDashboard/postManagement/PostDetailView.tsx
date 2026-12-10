@@ -601,7 +601,7 @@ function ReportsTab({ post }: { post: AdminPostDetail }) {
         </div>
       ))}
       <Link
-        href="/dashboard/user-management/user-reports"
+        href="/dashboard/safety-reports"
         className="inline-flex items-center gap-1 text-xs font-semibold text-[#04A1B7] hover:underline"
       >
         Open Trust & Safety queue

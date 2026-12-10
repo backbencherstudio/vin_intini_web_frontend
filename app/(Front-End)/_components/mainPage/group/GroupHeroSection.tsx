@@ -418,7 +418,7 @@ function GroupHeroSection({
                   </button>
                 )
               )}
-              {!isCreator && groupData?.id && (
+              {Boolean(myData?.user?.id) && !isCreator && groupData?.id && (
                 <button
                   type="button"
                   onClick={() => setReportOpen(true)}

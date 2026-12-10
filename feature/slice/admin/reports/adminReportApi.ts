@@ -275,9 +275,13 @@ export interface GetUserReportsParams {
   reason?: string;
   reportable_type?: string;
   assigned?: ReportAssignmentFilter;
+  /** newest (default) · oldest (longest waiting) · priority (harmful reasons first, then oldest). */
+  sort?: ReportSortOrder;
   page?: number;
   per_page?: number;
 }
+
+export type ReportSortOrder = "newest" | "oldest" | "priority";
 
 export const adminReportApi = baseApiSlice.injectEndpoints({
   overrideExisting: true,

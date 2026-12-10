@@ -86,6 +86,9 @@ type Outcome = {
   destructive?: boolean;
 };
 
+/** Matches the backend: a removal or suspension needs a reason of at least this length. */
+const MIN_SANCTION_REASON_LENGTH = 5;
+
 function ReviewBody({ report }: { report: AdminUserReport }) {
   const [note, setNote] = useState(report.admin_note ?? "");
   const [choice, setChoice] = useState<OutcomeId | null>(null);
@@ -95,6 +98,7 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
   const owner = report.reported_user;
   const ownerName = owner?.name ?? "the owner";
   const isOpen = report.status === "pending" || report.status === "reviewed";
+  const isSanction = Boolean(report.moderation_action && report.moderation_action !== "none");
   const canRemoveTarget = report.reportable_type !== "user" && !report.target_preview?.is_removed;
   const canSuspendOwner = Boolean(owner && !owner.is_suspended && !owner.is_deleted);
   const target = (report.target_preview?.type_label || report.reportable_label || "content").toLowerCase();
@@ -171,6 +175,8 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
     );
   }
   const selected = outcomes.find((outcome) => outcome.id === choice) ?? null;
+  // A removal or suspension sends the note to the owner as the reason, so it is required.
+  const needsReason = Boolean(selected?.destructive) && note.trim().length < MIN_SANCTION_REASON_LENGTH;
 
   const apply = async (status: UserReportStatus, action?: ModerationActionType) => {
     try {
@@ -209,7 +215,8 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
           <span className="ml-auto text-xs text-gray-500">Submitted {report.created_at_formatted}</span>
         </div>
 
-        <AssigneeControl report={report} />
+        {/* Assignment only matters while the report still needs a decision. */}
+        {isOpen && <AssigneeControl report={report} />}
 
         {/* Outcome of a closed report */}
         {!isOpen && (
@@ -223,14 +230,25 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
             ) : (
               <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
             )}
-            <p>
-              <span className="font-semibold capitalize">{report.status}</span>
-              {report.moderation_action && MODERATION_ACTION_LABELS[report.moderation_action]
-                ? ` · ${MODERATION_ACTION_LABELS[report.moderation_action]}`
-                : ""}
-              {report.reviewer ? ` — by ${report.reviewer.name}` : ""}
-              {report.reviewed_at_formatted ? ` on ${report.reviewed_at_formatted}` : ""}
-            </p>
+            <div className="min-w-0 space-y-2">
+              <p>
+                <span className="font-semibold capitalize">{report.status}</span>
+                {report.moderation_action && MODERATION_ACTION_LABELS[report.moderation_action]
+                  ? ` · ${MODERATION_ACTION_LABELS[report.moderation_action]}`
+                  : ""}
+                {report.reviewer ? ` — by ${report.reviewer.name}` : ""}
+                {report.reviewed_at_formatted ? ` on ${report.reviewed_at_formatted}` : ""}
+              </p>
+              {/* The decision's reason is a record, not a draft: shown read-only once decided. */}
+              {report.admin_note && (
+                <div className="rounded-md border border-black/5 bg-white/70 px-3 py-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide opacity-70">
+                    {isSanction ? "Reason sent to the owner" : "Moderator note (internal)"}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-gray-800">{report.admin_note}</p>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -346,35 +364,43 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
           </Section>
         )}
 
-        <Section
-          title="Moderator note"
-          aside={
-            noteChanged ? (
-              <button
-                type="button"
-                disabled={isSavingNote}
-                onClick={() => void saveNote()}
-                className="font-semibold text-[#04A1B7] hover:underline disabled:opacity-50 cursor-pointer"
-              >
-                {isSavingNote ? "Saving…" : "Save note only"}
-              </button>
-            ) : undefined
-          }
-        >
-          <textarea
-            aria-label="Moderator note"
-            rows={3}
-            maxLength={2000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={
-              isOpen
-                ? "Why you took this decision. Saved with the decision and used as the removal reason sent to the owner."
-                : "Internal note for this report."
+        {isOpen && (
+          <Section
+            title="Moderator note"
+            aside={
+              noteChanged ? (
+                <button
+                  type="button"
+                  disabled={isSavingNote}
+                  onClick={() => void saveNote()}
+                  className="font-semibold text-[#04A1B7] hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {isSavingNote ? "Saving…" : "Save note only"}
+                </button>
+              ) : undefined
             }
-            className="w-full rounded-lg border border-gray-200 bg-white p-2.5 text-sm text-gray-800 outline-none focus:border-[#04A1B7] focus:ring-2 focus:ring-[#04A1B7]/15"
-          />
-        </Section>
+          >
+            <textarea
+              aria-label="Moderator note"
+              rows={3}
+              maxLength={2000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Why you took this decision. Saved with the decision and used as the removal reason sent to the owner."
+              aria-invalid={needsReason}
+              className={`w-full rounded-lg border bg-white p-2.5 text-sm text-gray-800 outline-none focus:ring-2 ${
+                needsReason
+                  ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+                  : "border-gray-200 focus:border-[#04A1B7] focus:ring-[#04A1B7]/15"
+              }`}
+            />
+            {needsReason && (
+              <p className="mt-1 text-xs font-medium text-red-600">
+                Write the reason for this decision (at least {MIN_SANCTION_REASON_LENGTH} characters). The owner receives it.
+              </p>
+            )}
+          </Section>
+        )}
       </div>
 
       {/* Sticky action bar — always reachable, even on long reports */}
@@ -397,8 +423,9 @@ function ReviewBody({ report }: { report: AdminUserReport }) {
             )}
             <button
               type="button"
-              disabled={!selected || isUpdating}
-              onClick={() => selected && void apply(selected.status, selected.action)}
+              disabled={!selected || isUpdating || needsReason}
+              title={needsReason ? "Write the reason in the moderator note first" : undefined}
+              onClick={() => selected && !needsReason && void apply(selected.status, selected.action)}
               className={`inline-flex min-w-36 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
                 selected?.destructive ? "bg-red-600 hover:bg-red-700" : "bg-[#04A1B7] hover:bg-[#038A9D]"
               }`}
@@ -483,7 +510,7 @@ function AssigneeControl({ report }: { report: AdminUserReport }) {
 /** After a decision: jump straight to the oldest report still waiting in the queue. */
 function NextInQueue({ currentId }: { currentId: number }) {
   const { openReport } = useAdminInspector();
-  const { data, isFetching } = useGetAdminUserReportsQuery({ status: "open", per_page: 2 });
+  const { data, isFetching } = useGetAdminUserReportsQuery({ status: "open", sort: "priority", per_page: 2 });
   const next = data?.data.find((row) => row.id !== currentId);
   const remaining = data?.pagination.total ?? 0;
 

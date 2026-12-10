@@ -12,6 +12,7 @@ const routeNames: Record<string, string> = {
   overview: "Overview",
   "basic-user": "Basic Users",
   users: "User Details",
+  "safety-reports": "Safety & Reports",
 
   "cleaner-request": "Cleaner Request",
   booking: "Bookings",

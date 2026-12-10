@@ -241,9 +241,20 @@ export function ReportDialog({
     setSubmitted(null);
   };
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen && !isLoading) {
+  // Every time the dialog opens it starts from a clean form, even if the
+  // parent closed it without going through handleOpenChange.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
       resetForm();
+    }
+  }
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    // Escape / outside click must not close the dialog while the report is being sent.
+    if (!nextOpen && isLoading) {
+      return;
     }
     onOpenChange(nextOpen);
   };

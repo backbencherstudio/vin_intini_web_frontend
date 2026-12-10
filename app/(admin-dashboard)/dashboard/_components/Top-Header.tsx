@@ -2,7 +2,7 @@
 
 import Breadcrumb from "@/components/reusable/dashboard/BreadCumb";
 import Image from "next/image";
-import { IoMdNotifications } from "react-icons/io";
+import AdminNotificationBell from "./AdminNotificationBell";
 import { Menu, X } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useGetMyProfileQuery } from "@/feature/slice/user/userSlice";
@@ -73,7 +73,7 @@ export default function TopHeader() {
       </div>
 
       <div className="flex items-center justify-center gap-5">
-        <IoMdNotifications className="h-5 w-5 text-gray-600" />
+        <AdminNotificationBell />
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>

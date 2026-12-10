@@ -2,6 +2,17 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        // Safety & Reports moved out of User Management. Old links (including
+        // ones saved in admin notifications) keep working; ?report= and ?tab= pass through.
+        source: "/dashboard/user-management/user-reports",
+        destination: "/dashboard/safety-reports",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

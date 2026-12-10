@@ -249,7 +249,7 @@ function PostAction({ post, meta }: PostCardProps) {
                 post?.id &&
                   !can_edit &&
                   !meta?.is_own_profile &&
-                  (!currentUserId || Number(currentUserId) !== Number(userId)),
+                  (Boolean(currentUserId) && Number(currentUserId) !== Number(userId)),
               ) && (
                 <>
                   {Boolean(can_delete || meta?.is_creator) && (
@@ -287,7 +287,7 @@ function PostAction({ post, meta }: PostCardProps) {
           ownerName={user?.name}
           canBlockOwner={Boolean(
             userId &&
-              (!currentUserId || Number(currentUserId) !== Number(userId)),
+              (Boolean(currentUserId) && Number(currentUserId) !== Number(userId)),
           )}
         />
       )}
