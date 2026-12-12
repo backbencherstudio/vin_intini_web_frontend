@@ -48,6 +48,7 @@ import {
   USERS_LIST_HREF,
   UserAvatar,
 } from "./userDetails/UserIdentity";
+import AccountAccessCard from "./userDetails/AccountAccessCard";
 import ComplimentaryPlanControl from "./userDetails/ComplimentaryPlanControl";
 import {
   ActivityTab,
@@ -201,6 +202,7 @@ export default function AdminUserProfilePage({ userId }: { userId: string }) {
           <PlanCard user={user} />
           <AccountCard user={user} />
           <SignInCard user={user} />
+          <AccountAccessCard user={user} />
         </aside>
 
         <section className="order-1 min-w-0 xl:order-2">

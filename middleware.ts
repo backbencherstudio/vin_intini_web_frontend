@@ -19,6 +19,7 @@ const PUBLIC_PATHS = [
   "/recovery-email",
   "/email-verify-code",
   "/account-recovery",
+  "/confirm-email-change",
 ];
 
 interface JwtPayload {

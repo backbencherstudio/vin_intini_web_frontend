@@ -84,6 +84,16 @@ const authSlice = baseApiSlice.injectEndpoints({
         body: payload,
       }),
     }),
+    confirmEmailChange: builder.mutation<
+      { success: boolean; message: string; data?: { email: string } },
+      string
+    >({
+      query: (token) => ({
+        url: "/account/email-change/confirm",
+        method: "POST",
+        body: { token },
+      }),
+    }),
     resetPassword: builder.mutation({
       query: ({
         email,
@@ -126,4 +136,5 @@ export const {
   useRecoverYourAccountMutation,
   useContactSubmitMutation,
   useDeleteYourAccountMutation,
+  useConfirmEmailChangeMutation,
 } = authSlice;

@@ -18,6 +18,8 @@ export default function Page() {
     handleSubmit,
   } = useForm();
   const [email, setEmail] = useState("");
+  // Set when the page is opened from a reset link support emailed.
+  const [linkToken, setLinkToken] = useState("");
   const [isShowingPassword, setIsShowingPassword] = useState(false);
   const [isShowingConfirmPassword, setIsShowingConfirmPassword] =
     useState(false);
@@ -28,6 +30,16 @@ export default function Page() {
 
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const queryEmail = params.get("email");
+    const queryToken = params.get("token");
+    if (queryEmail && queryToken) {
+      setEmail(queryEmail);
+      setLinkToken(queryToken);
+      // Keep the one-time token out of browser history and referrers.
+      window.history.replaceState(null, "", window.location.pathname);
+      return;
+    }
     const storedEmail = localStorage.getItem("resetEmail");
     if (storedEmail) {
       setEmail(storedEmail);
@@ -35,8 +47,8 @@ export default function Page() {
   }, []);
   const onSubmit = async (data: any) => {
     try {
-      const resetToken = localStorage.getItem("resetToken") || "";
-      const resetOtp = localStorage.getItem("resetOtp") || "";
+      const resetToken = linkToken || localStorage.getItem("resetToken") || "";
+      const resetOtp = linkToken ? "" : localStorage.getItem("resetOtp") || "";
 
       const response = await resetPassword({
         email,
@@ -72,7 +84,14 @@ export default function Page() {
             Reset password
           </h1>
           <p className="mt-2 text-sm text-descriptionColor max-w-75">
-            Change your password
+            {linkToken && email ? (
+              <>
+                Choose a new password for{" "}
+                <span className="font-medium text-headerColor">{email}</span>
+              </>
+            ) : (
+              "Change your password"
+            )}
           </p>
         </div>
 

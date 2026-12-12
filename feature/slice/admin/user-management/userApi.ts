@@ -102,6 +102,43 @@ const userApi = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: ["User"],
     }),
+    // Account recovery. The member finishes every change from their own inbox.
+    sendPasswordResetLink: builder.mutation<
+      { success: boolean; message: string },
+      { userId: number; signOutEverywhere?: boolean }
+    >({
+      query: ({ userId, signOutEverywhere }) => ({
+        url: `/admin/user-manage/users/${userId}/password-reset`,
+        method: "POST",
+        body: { sign_out_everywhere: Boolean(signOutEverywhere) },
+      }),
+      invalidatesTags: ["User"],
+    }),
+    signOutEverywhere: builder.mutation<{ success: boolean; message: string }, number>({
+      query: (userId) => ({
+        url: `/admin/user-manage/users/${userId}/sign-out-everywhere`,
+        method: "POST",
+      }),
+      invalidatesTags: ["User"],
+    }),
+    requestEmailChange: builder.mutation<
+      { success: boolean; message: string },
+      { userId: number; email: string; reason: string }
+    >({
+      query: ({ userId, email, reason }) => ({
+        url: `/admin/user-manage/users/${userId}/email-change`,
+        method: "POST",
+        body: { email, reason },
+      }),
+      invalidatesTags: ["User"],
+    }),
+    cancelEmailChange: builder.mutation<{ success: boolean; message: string }, number>({
+      query: (userId) => ({
+        url: `/admin/user-manage/users/${userId}/email-change`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["User"],
+    }),
     getLeaveRequests: builder.query<
       GetLeaveRequestsResponse,
       GetLeaveRequestsParams | void
@@ -124,6 +161,10 @@ export const {
   useToggleUserSuspendMutation,
   useSendOnboardingReminderMutation,
   useRemoveIncompleteSignupMutation,
+  useSendPasswordResetLinkMutation,
+  useSignOutEverywhereMutation,
+  useRequestEmailChangeMutation,
+  useCancelEmailChangeMutation,
   useGetLeaveRequestsQuery,
   useGetPlatformContentQuery,
   useTransferPlatformContentMutation,

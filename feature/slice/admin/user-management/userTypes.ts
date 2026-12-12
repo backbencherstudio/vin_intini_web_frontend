@@ -152,6 +152,12 @@ export interface UserDetailComment {
   post?: { id: number; description_snippet: string; is_hidden?: boolean } | null;
 }
 
+export interface PendingEmailChange {
+  new_email: string;
+  requested_at: string | null;
+  expires_at: string;
+}
+
 export interface AdminUserDetails extends User {
   about?: string | null;
   cover_image_url?: string | null;
@@ -163,6 +169,10 @@ export interface AdminUserDetails extends User {
   /** True once a closed account has been anonymised after its grace period. */
   is_purged?: boolean;
   is_admin?: boolean;
+  /** False for accounts that only ever signed in with Google. */
+  has_password?: boolean;
+  /** An admin-started email change still waiting for the new address to confirm. */
+  pending_email_change?: PendingEmailChange | null;
   last_login?: {
     at: string | null;
     at_human: string | null;
