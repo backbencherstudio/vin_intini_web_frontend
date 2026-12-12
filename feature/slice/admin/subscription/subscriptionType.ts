@@ -10,7 +10,9 @@ export type PaymentPlatform =
   | "stripe"
   | "app_store"
   | "play_store"
-  | "app_store_other";
+  | "app_store_other"
+  /** Given by an admin without payment. */
+  | "complimentary";
 
 export interface SubscriptionPlan {
   name: string;

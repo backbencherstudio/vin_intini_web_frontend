@@ -28,7 +28,8 @@ const getContrastTextColor = (hex?: string) => {
 
 /**
  * What a member gets without a plan, by feature label (labels come from the plans API).
- * Keep in step with the backend: these are the features no plan check guards.
+ * Keep in step with the backend: Basic members message their connections only (direct
+ * messaging to anyone is paid), and cannot apply to jobs, publish, boost or run a company page.
  */
 const BASIC_PLAN_FEATURES: Record<string, boolean> = {
   "Company Profile": false,
@@ -36,7 +37,7 @@ const BASIC_PLAN_FEATURES: Record<string, boolean> = {
   "Join Collaboration Groups": true,
   "Direct Messaging": false,
   "Posts, Articles, Photos, Videos": true,
-  "Profile Views & Insights": false,
+  "Profile Views & Insights": true,
   "Job Applications (Submit CV/Resume)": false,
   "Job Applications (Receive CV/Resume)": false,
   "Connect with Organizations": true,
@@ -49,7 +50,7 @@ const buildBasicPlan = (plans) => ({
   name: "Basic",
   billing_rate: "0",
   short_description:
-    "Get started for free: build your network, join collaboration groups, share posts and follow organizations.",
+    "Get started for free: build your network, message your connections, join collaboration groups, share posts and follow organizations.",
   features: (plans[0]?.features ?? []).map((item) => ({
     key: item.key,
     value: BASIC_PLAN_FEATURES[item.key] ?? false,

@@ -36,8 +36,13 @@ import { MdDone } from "react-icons/md";
 
 function ProfileConnectionAction({ profileData, userId }: any) {
   const { data: myProfile } = useGetUserProfileQuery("profile");
-  const isProIndustry =
-    myProfile?.user?.tier === "pro_industry" || Boolean(myProfile?.industry);
+  // Direct messaging to members you are not connected with is paid: Premium, Industry Pro
+  // or a company page owner. Basic members message their connections only.
+  const canDirectMessage = Boolean(
+    myProfile?.subscription?.is_subscribed ||
+      myProfile?.industry?.has_company ||
+      myProfile?.industry?.company?.id,
+  );
 
   const [startConversation, { isLoading: isStartingConversation }] =
     useStartConversationMutation();
@@ -186,7 +191,7 @@ function ProfileConnectionAction({ profileData, userId }: any) {
                 onClick={() => handleConnectionAction("remove")}
                 className=" bg-whiteColor!   text-blackColor! border py-2!"
               />
-              {isProIndustry && (
+              {canDirectMessage && (
                 <ButtonReuseable
                   onClick={handleMessageCreate}
                   icon={
@@ -211,7 +216,7 @@ function ProfileConnectionAction({ profileData, userId }: any) {
                 onClick={() => handleConnectionAction("remove")}
                 className="bg-bgColor! text-descriptionColor! py-2!"
               />
-              {isProIndustry && (
+              {canDirectMessage && (
                 <ButtonReuseable
                   onClick={handleMessageCreate}
                   icon={
@@ -231,7 +236,7 @@ function ProfileConnectionAction({ profileData, userId }: any) {
                 onClick={() => handleConnect(userId)}
                 className="bg-primaryColor! py-2!"
               />
-              {isProIndustry && (
+              {canDirectMessage && (
                 <ButtonReuseable
                   onClick={handleMessageCreate}
                   icon={

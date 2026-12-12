@@ -800,7 +800,10 @@ function MessageRoot() {
   const { isDraggingFiles, dropHandlers } = useChatFileDrop({
     disabled:
       Boolean(conversation?.other_user?.is_blocked) ||
-      !Boolean(conversation?.other_user?.is_connected) ||
+      !Boolean(
+        conversation?.other_user?.can_message ??
+          conversation?.other_user?.is_connected,
+      ) ||
       isInitialLoading ||
       isConversationError,
     onFilesDropped: handleFilesDropped,

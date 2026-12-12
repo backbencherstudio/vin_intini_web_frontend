@@ -226,7 +226,11 @@ export interface AdminUserDetails extends User {
   experiences?: UserDetailExperience[];
   educations?: UserDetailEducation[];
   subscription?: {
+    id?: number;
     is_subscribed?: boolean;
+    /** Given by an admin without payment. */
+    is_complimentary?: boolean;
+    grant_note?: string | null;
     plan_name?: string | null;
     plan_type?: string | null;
     billing_rate?: string | number | null;

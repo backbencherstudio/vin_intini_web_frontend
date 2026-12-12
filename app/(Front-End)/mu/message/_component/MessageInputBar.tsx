@@ -380,7 +380,8 @@ export default function MessageInputBar({
     }
   };
 
-  const isConnectedUser = isConnected?.is_connected;
+  // Connected members, or a paid member on either side; Basic members need a connection.
+  const isConnectedUser = isConnected?.can_message ?? isConnected?.is_connected;
   const canSend = Boolean(
     inputValue.trim().length > 0 || attachments.length > 0 || recordingBlob,
   );
@@ -758,8 +759,8 @@ export default function MessageInputBar({
         )
       ) : (
         <div className="text-center text-sm text-gray-500 py-3">
-          You can only send messages to connected users. Please connect with
-          this user to start a conversation.
+          Connect with this member to message them, or upgrade to Premium or
+          Industry Pro to message anyone directly.
         </div>
       )}
     </div>

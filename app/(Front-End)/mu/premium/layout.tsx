@@ -34,6 +34,10 @@ export default function PremiumLayout({
       data?.user?.role?.toLowerCase()?.includes("super-admin")
   );
 
+  const isListPath = pathname === "/mu/premium/publications";
+  const hasOwnPublications = Number(data?.my_publications_count ?? 0) > 0;
+  const isReadOnlyList = isListPath && hasOwnPublications;
+
   useEffect(() => {
     if (isLoading) return;
 
@@ -76,12 +80,15 @@ export default function PremiumLayout({
       return;
     }
 
-    // Rule 2: Non-industry, non-premium users cannot access premium management routes.
-    if (!isPremium && !isAdmin) {
+    // Rule 2: Without a plan, a member may still open their publications list (to see and delete
+    // what they published while subscribed), but not create, edit or boost.
+    if (!isPremium && !isAdmin && !isReadOnlyList) {
       toast.error("Premium subscription required to access this page.");
-      router.replace("/mu/home");
+      router.replace(
+        hasOwnPublications ? "/mu/premium/publications" : "/mu/home",
+      );
     }
-  }, [isLoading, isError, data, isIndustryUser, isPremium, isAdmin, pathname, router]);
+  }, [isLoading, isError, data, isIndustryUser, isPremium, isAdmin, isReadOnlyList, hasOwnPublications, pathname, router]);
 
   // Loading indicator while verifying credentials
   if (isLoading) {
@@ -96,7 +103,7 @@ export default function PremiumLayout({
   }
 
   // Prevent flash of unauthorized content for Industry Pro users
-  if (isIndustryUser || (!isPremium && !isAdmin)) {
+  if (isIndustryUser || (!isPremium && !isAdmin && !isReadOnlyList)) {
     return null;
   }
 

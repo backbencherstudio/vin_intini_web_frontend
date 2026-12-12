@@ -63,6 +63,43 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
       invalidatesTags: ["subscription"],
     }),
 
+    /** Give a member a plan without payment (a guest, a reward). Switched off with switchOffComplimentaryPlan. */
+    grantComplimentaryPlan: builder.mutation<
+      CancelSubscriptionResponse,
+      {
+        userId: number | string;
+        plan_type: "premium" | "industry";
+        ends_at?: string | null;
+        note?: string | null;
+      }
+    >({
+      query: ({ userId, ...body }) => ({
+        url: `/admin/users/${userId}/complimentary-plan`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (_result, _error, { userId }) => [
+        "subscription",
+        { type: "User", id: String(userId) },
+        { type: "User", id: Number(userId) },
+      ],
+    }),
+
+    switchOffComplimentaryPlan: builder.mutation<
+      CancelSubscriptionResponse,
+      { subscriptionId: number | string; userId: number | string }
+    >({
+      query: ({ subscriptionId }) => ({
+        url: `/admin/subscriptions/${subscriptionId}/cancel`,
+        method: "POST",
+      }),
+      invalidatesTags: (_result, _error, { userId }) => [
+        "subscription",
+        { type: "User", id: String(userId) },
+        { type: "User", id: Number(userId) },
+      ],
+    }),
+
     // ============   Transaction  ============
     getTransactionStats: builder.query<
       GetTransactionStatusResponse,
@@ -165,6 +202,8 @@ export const {
   useCancelSubscriptionMutation,
   useGetSubscriptionOverviewQuery,
   useResumeSubscriptionMutation,
+  useGrantComplimentaryPlanMutation,
+  useSwitchOffComplimentaryPlanMutation,
   useGetTransactionStatsQuery,
   useGetTransactionListQuery,
   useGetTransactionDetailQuery,

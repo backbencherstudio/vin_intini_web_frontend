@@ -48,6 +48,14 @@ export default function PublicationPage() {
   const { data: userProfileData } = useGetUserProfileQuery("user");
   const isPremiumPlan = userProfileData?.subscription?.plan_type === "premium";
   const isPremiumView = Boolean(isPremiumPlan || pathname?.includes("/premium"));
+  // After the plan ends: publications stay listed and can be deleted, not edited, boosted or added to.
+  const isAdminUser = Boolean(
+    userProfileData?.user?.role?.toLowerCase()?.includes("admin"),
+  );
+  const canManage =
+    !userProfileData ||
+    isAdminUser ||
+    Boolean(userProfileData?.subscription?.is_subscribed);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -296,7 +304,11 @@ export default function PublicationPage() {
       position: "justify-end",
       width: "205px",
       formatter: (_: any, row: any) => (
-        <PublicationAction ispremium={isPremiumView} row={row} />
+        <PublicationAction
+          ispremium={isPremiumView}
+          row={row}
+          canManage={canManage}
+        />
       ),
     },
   ];
@@ -320,17 +332,30 @@ export default function PublicationPage() {
         <div className="shrink-0 self-start sm:self-auto">
           <Link
             href={
-              isPremiumView
-                ? `/mu/premium/publications/create`
-                : `/mu/publications/create`
+              !canManage
+                ? `/mu/subscription?plan_type=${isPremiumView ? "premium" : "industry"}&billing=monthly`
+                : isPremiumView
+                  ? `/mu/premium/publications/create`
+                  : `/mu/publications/create`
             }
             className="h-10 inline-flex items-center gap-1.5 bg-primaryColor hover:bg-primaryColor/90 text-white px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer shadow-xs active:scale-98"
           >
             <Plus className="w-4 h-4" />
-            <span>Add a New Publication</span>
+            <span>{canManage ? "Add a New Publication" : "Subscribe to publish"}</span>
           </Link>
         </div>
       </div>
+
+      {!canManage && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Your plan has ended. Your publications stay on Mind Unite and you can
+          still delete them, but editing, boosting or adding new ones needs a{" "}
+          {isPremiumView ? "Premium" : "Industry Pro"} plan.
+        </div>
+      )}
 
       {/* Top Stat Cards using CommonStateCard (layout="split") */}
       {isMyPublicationsLoading && !publicationsList.length ? (

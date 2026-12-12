@@ -7,7 +7,9 @@ async function Page({
 }: {
   searchParams: Promise<{ billing?: string; plan_type?: string }>;
 }) {
-  const { billing: billingCycle, plan_type } = await searchParams;
+  const { billing, plan_type } = await searchParams;
+  // The filter shows Monthly selected when the link names no cycle; ask for the same plans.
+  const billingCycle = billing === "yearly" ? "yearly" : "monthly";
 
   const token = await getToken();
   const data = await (async () => {

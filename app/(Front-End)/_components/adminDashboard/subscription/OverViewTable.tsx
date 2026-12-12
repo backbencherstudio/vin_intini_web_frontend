@@ -60,7 +60,7 @@ type SubscriptionRow = {
 /** The confirmation the admin is looking at. */
 type PendingAction = {
   row: SubscriptionRow;
-  kind: "cancel_at_period_end" | "cancel_now" | "revoke" | "resume";
+  kind: "cancel_at_period_end" | "cancel_now" | "revoke" | "resume" | "switch_off";
 };
 
 const ENDED_STATUSES = ["canceled", "cancelled", "expired", "incomplete_expired"];
@@ -69,6 +69,7 @@ const STATUS_OPTIONS = [
   { label: "All Status", value: "default" },
   { label: "Active", value: "active" },
   { label: "Canceling", value: "canceling" },
+  { label: "Complimentary", value: "complimentary" },
   { label: "Past due", value: "past_due" },
   { label: "Incomplete", value: "incomplete" },
   { label: "Trialing", value: "trialing" },
@@ -81,6 +82,7 @@ const PLATFORM_LABEL: Record<PaymentPlatform, string> = {
   app_store: "App Store",
   play_store: "Google Play",
   app_store_other: "App store",
+  complimentary: "Complimentary · free",
 };
 
 const formatTableDate = (value?: string | null) => {
@@ -171,6 +173,7 @@ const renewalCell = (row: SubscriptionRow) => {
 /** Which action a row offers, if any. */
 const rowAction = (row: SubscriptionRow): PendingAction["kind"] | null => {
   if (row.state === "ended") return null;
+  if (row.platform === "complimentary") return "switch_off";
   if (row.platform !== "stripe") return row.state === "canceling" ? null : "revoke";
   if (row.state === "canceling") return "resume";
   if (row.state === "past_due" || row.state === "incomplete") return "cancel_now";
@@ -182,6 +185,7 @@ const ACTION_LABEL: Record<PendingAction["kind"], string> = {
   cancel_now: "Cancel now",
   revoke: "Revoke access",
   resume: "Undo cancel",
+  switch_off: "Switch to Basic",
 };
 
 const confirmCopy = (action: PendingAction) => {
@@ -200,6 +204,13 @@ const confirmCopy = (action: PendingAction) => {
         title: "Cancel this subscription now?",
         body: `${who} has an unpaid invoice. Canceling ends it immediately and stops Stripe from retrying the card. This can't be undone.`,
         confirm: "Cancel now",
+        danger: true,
+      };
+    case "switch_off":
+      return {
+        title: "Switch this member back to Basic?",
+        body: `${row.subscriber} has ${row.plan} for free, given by an admin. Switching it off removes those features immediately and tells them by email. Nothing was charged, so nothing is refunded.`,
+        confirm: "Switch to Basic",
         danger: true,
       };
     case "revoke":

@@ -10,11 +10,16 @@ import PublicationViewModal from "./PublicationViewModal";
 interface PublicationActionProps {
   row: { id: string | number; [key: string]: any };
   ispremium: boolean;
+  /** False once the member's plan has ended: view and delete only. */
+  canManage?: boolean;
 }
+
+const PLAN_ENDED_HINT = "Your plan has ended: subscribe again to edit or boost";
 
 export default function PublicationAction({
   row,
   ispremium,
+  canManage = true,
 }: PublicationActionProps) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [viewModalOpen, setViewModalOpen] = useState(false);
@@ -43,11 +48,15 @@ export default function PublicationAction({
             <Zap className="w-3.5 h-3.5 fill-white text-white shrink-0" />
             <span>Boosted</span>
           </button>
-        ) : isRejected ? (
+        ) : isRejected || !canManage ? (
           <button
             type="button"
             disabled
-            title="Rejected publications cannot be boosted"
+            title={
+              isRejected
+                ? "Rejected publications cannot be boosted"
+                : PLAN_ENDED_HINT
+            }
             className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center gap-1 text-xs font-semibold cursor-not-allowed shrink-0 whitespace-nowrap"
           >
             <Zap className="w-3.5 h-3.5 fill-slate-300 shrink-0" />
@@ -89,11 +98,15 @@ export default function PublicationAction({
         </button>
 
         {/* Edit Button */}
-        {isRejected ? (
+        {isRejected || !canManage ? (
           <button
             type="button"
             disabled
-            title="Rejected by Admin — cannot be edited"
+            title={
+              isRejected
+                ? "Rejected by Admin — cannot be edited"
+                : PLAN_ENDED_HINT
+            }
             className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed flex items-center justify-center shrink-0"
           >
             <Pencil className="w-4 h-4" />

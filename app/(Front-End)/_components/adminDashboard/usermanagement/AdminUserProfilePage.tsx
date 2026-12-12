@@ -48,6 +48,7 @@ import {
   USERS_LIST_HREF,
   UserAvatar,
 } from "./userDetails/UserIdentity";
+import ComplimentaryPlanControl from "./userDetails/ComplimentaryPlanControl";
 import {
   ActivityTab,
   BillingTab,
@@ -408,18 +409,32 @@ function PlanCard({ user }: { user: AdminUserDetails }) {
         {subscribed ? (
           <>
             <Field label="Plan">
-              {subscription?.plan_name || "—"}
-              {subscription?.status && <Pill>{subscription.status}</Pill>}
+              {subscription?.is_complimentary
+                ? (subscription?.plan_name || "—").replace(/\s+(monthly|yearly)$/i, "")
+                : subscription?.plan_name || "—"}
+              {subscription?.is_complimentary ? (
+                <Pill>complimentary</Pill>
+              ) : (
+                subscription?.status && <Pill>{subscription.status}</Pill>
+              )}
             </Field>
-            {subscription?.billing_rate != null && (
-              <Field label="Price">
-                {money(subscription.billing_rate)}
-                {subscription.billing_cycle ? ` / ${subscription.billing_cycle}` : ""}
+            {subscription?.is_complimentary ? (
+              <Field label="Access until">
+                {subscription?.current_period_end ? shortDate(subscription.current_period_end) : "No end date"}
               </Field>
+            ) : (
+              <>
+                {subscription?.billing_rate != null && (
+                  <Field label="Price">
+                    {money(subscription.billing_rate)}
+                    {subscription.billing_cycle ? ` / ${subscription.billing_cycle}` : ""}
+                  </Field>
+                )}
+                <Field label={subscription?.cancel_at_period_end ? "Ends on" : "Renews on"}>
+                  {shortDate(subscription?.current_period_end)}
+                </Field>
+              </>
             )}
-            <Field label={subscription?.cancel_at_period_end ? "Ends on" : "Renews on"}>
-              {shortDate(subscription?.current_period_end)}
-            </Field>
           </>
         ) : (
           <Field label="Subscription">
@@ -427,6 +442,7 @@ function PlanCard({ user }: { user: AdminUserDetails }) {
           </Field>
         )}
       </dl>
+      <ComplimentaryPlanControl user={user} />
     </Card>
   );
 }

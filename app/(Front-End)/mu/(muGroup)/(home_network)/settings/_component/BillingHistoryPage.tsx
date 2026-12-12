@@ -582,14 +582,46 @@ export default function BillingHistoryPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primaryColor/10 px-3 py-1 text-xs font-semibold text-primaryColor">
-                  <span className="h-2 w-2 rounded-full bg-primaryColor animate-pulse" />
-                  {activeSubscription.willRenew ? "Active Subscription" : "Canceling"}
-                </span>
+                {activeSubscription.accessUntil ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3 py-1 text-xs font-semibold text-red-700">
+                    <span className="h-2 w-2 rounded-full bg-red-500" />
+                    Payment failed
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primaryColor/10 px-3 py-1 text-xs font-semibold text-primaryColor">
+                    <span className="h-2 w-2 rounded-full bg-primaryColor animate-pulse" />
+                    {activeSubscription.isComplimentary
+                      ? "Complimentary"
+                      : activeSubscription.willRenew
+                        ? "Active Subscription"
+                        : "Canceling"}
+                  </span>
+                )}
                 <h3 className="text-lg sm:text-xl font-bold text-headerColor">
-                  {activeSubscription.plan?.name || "Premium Plan"}
+                  {activeSubscription.isComplimentary
+                    ? (activeSubscription.plan?.name || "Premium").replace(
+                        /\s+(monthly|yearly)$/i,
+                        "",
+                      )
+                    : activeSubscription.plan?.name || "Premium Plan"}
                 </h3>
               </div>
+              {activeSubscription.isComplimentary ? (
+                <p className="text-sm text-descriptionColor">
+                  Free, from the Mind Unite team •{" "}
+                  {activeSubscription.expiresAt
+                    ? `Access until ${dayjs(activeSubscription.expiresAt).format("MMM DD, YYYY")}`
+                    : "No end date"}
+                </p>
+              ) : activeSubscription.accessUntil ? (
+                <p className="text-sm text-red-700 max-w-xl">
+                  Your last renewal payment didn&apos;t go through. You keep
+                  your benefits until{" "}
+                  {dayjs(activeSubscription.accessUntil).format("MMM DD, YYYY")}{" "}
+                  while we retry your card. Please make sure it has funds and
+                  hasn&apos;t expired, or contact your bank.
+                </p>
+              ) : (
               <p className="text-sm text-descriptionColor">
                 {formatMoney(Number(activeSubscription.plan?.billing_rate ?? 0))} /{" "}
                 {CYCLE_LABEL[activeSubscription.plan?.billing_cycle ?? "monthly"] ??
@@ -604,10 +636,16 @@ export default function BillingHistoryPage() {
                   </>
                 )}
               </p>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
-              {activeSubscription.platform === "revenuecat" ? (
+              {activeSubscription.isComplimentary ? (
+                <p className="max-w-xs text-xs text-descriptionColor sm:text-right">
+                  Given to you at no charge, so there is nothing to pay or
+                  cancel. When it ends, your account returns to Basic.
+                </p>
+              ) : activeSubscription.platform === "revenuecat" ? (
                 <p className="max-w-xs text-xs text-descriptionColor sm:text-right">
                   Billed by{" "}
                   {activeSubscription.store === "PLAY_STORE" ? "Google Play" : "the App Store"}. Manage or

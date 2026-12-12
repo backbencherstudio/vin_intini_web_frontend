@@ -777,7 +777,10 @@ function UserHeaderInfo() {
                       Account Setting
                     </Link>
                   </DropdownMenuItem>
-                  {isPremium && (
+                  {(isPremium ||
+                    (!hasCompany &&
+                      Number(userProfileData?.my_publications_count ?? 0) >
+                        0)) && (
                     <DropdownMenuItem asChild>
                       <Link
                         href={`/mu/premium/publications`}
