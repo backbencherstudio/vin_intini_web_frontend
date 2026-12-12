@@ -1,25 +1,5 @@
-import { AcademicIcon, AdvertizementIcon, BasicUserIcon, CategoryIcon, FacilitesIcon, NeuroscienceIcon, PartnerIcon, PostBaccAdminIcon, PremiumUserIcon, ProUserIcon, ResendenceIcon, SubPlanIcon, SubscriptIcon, SubTranscIcon, UniversitiseIcon, UserManagementIcon } from "@/public/svgIcons/AdminIcon";
-import {
-  List,
-  Brain,
-  Shapes,
-  Settings,
-  Shield,
-  Sparkles,
-  Mail,
-  ClipboardCheck,
-  ClipboardList,
-  Database,
-  Flag,
-  FlaskConical,
-  Pill,
-  Briefcase,
-  Building2,
-  MapPin,
-  FileText,
-  Newspaper,
-  UsersRound,
-} from "lucide-react";
+import { AcademicIcon, AdvertizementIcon, BasicUserIcon, CategoryIcon, FacilitesIcon, NeuroscienceIcon, PartnerIcon, PostBaccAdminIcon, ResendenceIcon, SubPlanIcon, SubscriptIcon, SubTranscIcon, UniversitiseIcon, UserManagementIcon } from "@/public/svgIcons/AdminIcon";
+import { List, Brain, Shapes, Settings, Shield, Sparkles, Mail, ClipboardCheck, ClipboardList, Database, Flag, FlaskConical, Pill, Briefcase, Building2, MapPin, FileText, Newspaper, UsersRound, ArrowRightLeft } from "lucide-react";
 import { LuChartNoAxesColumn } from "react-icons/lu";
 import { MdOutlineDashboardCustomize } from "react-icons/md";
 
@@ -60,7 +40,6 @@ export const SidebarData: SidebarItem[] = [
     id: "users",
     name: "Users Management",
     icon: UserManagementIcon,
-    matchPaths: ["/dashboard/user-management/users"],
     children: [
       {
         id: "users-overview",
@@ -69,28 +48,23 @@ export const SidebarData: SidebarItem[] = [
         icon: LuChartNoAxesColumn,
       },
       {
-        id: "basic-users",
-        name: "Basic Users",
-        href: "/dashboard/user-management/basic-user",
+        // One directory; Basic / Premium / Industry Pro are tabs inside it.
+        id: "users-directory",
+        name: "All Users",
+        href: "/dashboard/user-management/users",
         icon: BasicUserIcon,
       },
       {
-        id: "premium-users",
-        name: "Premium Users",
-        href: "/dashboard/user-management/premium-users",
-        icon: PremiumUserIcon,
-      },
-      {
-        id: "pro-users",
-        name: "Industry Pro Users",
-        href: "/dashboard/user-management/pro-users",
-        icon: ProUserIcon,
-      },
-      {
-        id: "leave-management",
-        name: "Leave Request",
-        href: "/dashboard/user-management/leave-management",
+        id: "deletion-requests",
+        name: "Deletion Requests",
+        href: "/dashboard/user-management/deletion-requests",
         icon: ClipboardCheck,
+      },
+      {
+        id: "content-ownership",
+        name: "Content Ownership",
+        href: "/dashboard/user-management/content-ownership",
+        icon: ArrowRightLeft,
       },
     ],
   },

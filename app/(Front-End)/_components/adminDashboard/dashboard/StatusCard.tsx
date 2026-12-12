@@ -18,7 +18,7 @@ const defaultCardData: StatusCardItem[] = [
     raw_value: 45875,
     percentage: "59.2%",
     direction: "up",
-    link: "/dashboard/user-management/basic-user",
+    link: "/dashboard/user-management/users",
   },
   {
     key: "total_jobs",

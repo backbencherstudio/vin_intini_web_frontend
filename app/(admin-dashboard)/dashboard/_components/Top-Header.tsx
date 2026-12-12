@@ -5,7 +5,7 @@ import Image from "next/image";
 import AdminNotificationBell from "./AdminNotificationBell";
 import { Menu, X } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
-import { useGetMyProfileQuery } from "@/feature/slice/user/userSlice";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { useLogoutMutation } from "@/feature/slice/auth/authSlice";
 import { clearToken } from "@/lib/token";
 import adminProfile from "@/public/images/admin/profile.png";
@@ -30,8 +30,9 @@ import {
 export default function TopHeader() {
   const { openMobile, setOpenMobile } = useSidebar();
 
-  const { data } = useGetMyProfileQuery("");
-  const profile = data?.data;
+  // /me works for every role; /profile is for members only and answers 403 to an admin.
+  const { data } = useGetUserProfileQuery("user");
+  const profile = data?.user;
   const profileName =
     profile?.full_name ||
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||

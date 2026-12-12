@@ -1,6 +1,9 @@
 export type UserTier = "basic" | "premium" | "pro_industry" | string;
 
-export type UserStatus = "active" | "suspended" | "all";
+export type UserStatus = "active" | "suspended" | "deletion_pending" | "incomplete" | "all";
+
+/** Server-side sort orders for the user directory. */
+export type UserSort = "newest" | "oldest" | "name_asc" | "name_desc" | "last_active";
 
 export interface Pagination {
   current_page: number;
@@ -45,10 +48,23 @@ export interface User {
   title: string | null;
   location: string | null;
   profession?: string[] | string | null;
-  status: "active" | "suspended" | string;
+  status: "active" | "suspended" | "deletion_pending" | string;
   is_suspended: boolean;
+  is_deleted?: boolean;
   suspended_at: string | null;
+  suspension_reason?: string | null;
   is_verified: boolean;
+  /** ISO time of the last sign-in, if any. */
+  last_active_at?: string | null;
+  /** Reports against this member still waiting for a decision. */
+  open_reports_against?: number;
+  /** False for people who signed up but never finished their profile. */
+  onboarding_complete?: boolean | null;
+  email_verified?: boolean;
+  /** "email", or the social providers used to sign up (e.g. "google"). */
+  signup_method?: string;
+  /** ISO time an admin last sent an onboarding reminder. */
+  last_reminded_at?: string | null;
   terms_accepted_at: string | null;
   joined_at: string;
   created_at: string;
@@ -142,6 +158,8 @@ export interface AdminUserDetails extends User {
   suspension_reason?: string | null;
   is_deleted?: boolean;
   deleted_at?: string | null;
+  /** True once a closed account has been anonymised after its grace period. */
+  is_purged?: boolean;
   is_admin?: boolean;
   last_login?: {
     at: string | null;
@@ -307,6 +325,8 @@ export interface UserManagementSummary {
   active_users: number;
   suspended_users: number;
   pending_leaves: number;
+  deletion_pending_users?: number;
+  incomplete_users?: number;
   new_this_month?: number;
 }
 
@@ -330,6 +350,7 @@ export interface GetUsersParams {
     type?: UserTier;
     search?: string;
     status?: UserStatus;
+    sort?: UserSort;
     page?: number;
     per_page?: number;
     [key: string]: unknown;
@@ -338,19 +359,28 @@ export interface GetUsersParams {
 
 export interface LeaveRequest {
   sl_no?: number;
-  id: number;
+  /** The request log id, or "user-{id}" for an account closed without one. */
+  id: number | string;
   user_id: number;
   full_name: string;
   email: string;
-  reason: string;
+  reason: string | null;
   request_date: string;
   permanently_delete: string | null;
   remaining_days: string | null;
+  /** Days until permanent deletion; negative once the date has passed. */
+  days_left?: number | null;
+  requested_at_iso?: string | null;
+  permanent_delete_at_iso?: string | null;
 }
+
+export type LeaveRequestSort = "soonest" | "newest" | "oldest";
 
 export interface GetLeaveRequestsResponse {
   success: boolean;
   total_request?: number;
+  /** Accounts past their deletion date, across all pages. */
+  overdue_count?: number;
   data: LeaveRequest[];
   pagination: Pagination;
 }
@@ -360,7 +390,34 @@ export interface GetLeaveRequestsParams {
     page?: number;
     per_page?: number;
     search?: string;
+    sort?: LeaveRequestSort;
     [key: string]: unknown;
   };
 }
 
+
+// ---- Content held by the platform after its owner's account was deleted ----
+export type PlatformContentType = "group" | "company" | "publication";
+
+export interface PlatformContentItem {
+  id: number;
+  type: PlatformContentType;
+  name: string;
+  slug?: string | null;
+  image?: string | null;
+  subtitle?: string | null;
+  status?: string | null;
+  members_count?: number;
+  is_suspended?: boolean;
+  previous_owner: { id: number | null; name: string | null; email: string | null } | null;
+  handed_over_at: string | null;
+  created_at: string | null;
+}
+
+export interface GetPlatformContentResponse {
+  success: boolean;
+  type: PlatformContentType;
+  counts: Record<PlatformContentType, number>;
+  data: PlatformContentItem[];
+  pagination: Pagination;
+}

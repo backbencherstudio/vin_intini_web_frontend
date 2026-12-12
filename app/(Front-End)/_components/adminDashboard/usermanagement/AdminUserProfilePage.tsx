@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useHighlightSidebarItem } from "@/app/(admin-dashboard)/dashboard/_components/sidebarHighlight";
 import {
   BoolChip,
   Card,
@@ -46,6 +45,7 @@ import {
   SuspendControl,
   TierBadge,
   tierListLink,
+  USERS_LIST_HREF,
   UserAvatar,
 } from "./userDetails/UserIdentity";
 import {
@@ -88,8 +88,6 @@ export default function AdminUserProfilePage({ userId }: { userId: string }) {
   };
 
   const user = response?.data;
-  // Highlight the member's list (Basic / Premium / Industry Pro) in the sidebar.
-  useHighlightSidebarItem(pathname, user ? tierListLink(user.tier).href : null);
 
   if (isLoading) return <PageSkeleton />;
 
@@ -106,7 +104,7 @@ export default function AdminUserProfilePage({ userId }: { userId: string }) {
         </p>
         <div className="mt-5 flex justify-center gap-2">
           <Link
-            href="/dashboard/user-management/overview"
+            href={USERS_LIST_HREF}
             className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             Back to users
@@ -127,7 +125,14 @@ export default function AdminUserProfilePage({ userId }: { userId: string }) {
 
   const counts = user.counts ?? {};
   const sum = (...values: (number | undefined)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
-  const list = tierListLink(user.tier);
+  // A closed account has lost its profile, so check that before onboarding.
+  const list = user.is_purged
+    ? { label: "users", href: USERS_LIST_HREF }
+    : user.is_deleted
+      ? { label: "Deletion requests", href: "/dashboard/user-management/deletion-requests" }
+      : user.onboarding_complete === false
+        ? { label: "Incomplete sign-ups", href: `${USERS_LIST_HREF}?status=incomplete` }
+        : tierListLink(user.tier);
 
   const tabs: { id: Tab; label: string; count?: number; alert?: boolean }[] = [
     { id: "overview", label: "Overview" },

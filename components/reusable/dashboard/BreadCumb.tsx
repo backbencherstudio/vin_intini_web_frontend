@@ -10,8 +10,10 @@ const routeNames: Record<string, string> = {
 
   "user-management": "User Management",
   overview: "Overview",
-  "basic-user": "Basic Users",
-  users: "User Details",
+  users: "Users",
+  "user-details": "User Details",
+  "deletion-requests": "Deletion Requests",
+  "content-ownership": "Content Ownership",
   "safety-reports": "Safety & Reports",
 
   "cleaner-request": "Cleaner Request",
@@ -44,6 +46,9 @@ export default function Breadcrumb() {
     .split("/")
     .filter(Boolean)
     .filter((part) => !/^\d+$/.test(part));
+
+  // A member record (/users/123) gets a clickable "Users" crumb and its own last crumb.
+  if (/\/user-management\/users\/\d+/.test(pathname)) parts.push("user-details");
 
   return (
     <div className="flex items-center gap-2 text-sm">

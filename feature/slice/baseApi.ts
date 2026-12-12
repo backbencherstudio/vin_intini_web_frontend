@@ -19,9 +19,20 @@ const rawBaseQuery = fetchBaseQuery({
 
     if (token) headers.set("Authorization", `Bearer ${token}`);
     headers.set("Accept", "application/json");
+    // Lets the API format dates and times in the viewer's own time zone.
+    const timeZone = browserTimeZone();
+    if (timeZone) headers.set("X-Timezone", timeZone);
     return headers;
   },
 });
+
+export function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 let isRedirectingToLogin = false;
 let refreshPromise: Promise<string | null> | null = null;

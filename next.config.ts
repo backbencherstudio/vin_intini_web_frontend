@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
         destination: "/dashboard/safety-reports",
         permanent: true,
       },
+      // User Management: one directory with plan tabs replaced the three per-plan lists.
+      { source: "/dashboard/user-management", destination: "/dashboard/user-management/users", permanent: true },
+      { source: "/dashboard/user-management/basic-user", destination: "/dashboard/user-management/users?tier=basic", permanent: true },
+      { source: "/dashboard/user-management/premium-users", destination: "/dashboard/user-management/users?tier=premium", permanent: true },
+      { source: "/dashboard/user-management/pro-users", destination: "/dashboard/user-management/users?tier=pro_industry", permanent: true },
+      { source: "/dashboard/user-management/leave-management", destination: "/dashboard/user-management/deletion-requests", permanent: true },
     ];
   },
   async headers() {
