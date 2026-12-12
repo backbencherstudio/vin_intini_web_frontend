@@ -346,7 +346,7 @@ export default function UsersDirectory() {
   const hasFilters = Boolean(query) || status !== "all";
   const showingIncomplete = status === "incomplete";
   const statusContext = status === "all" ? null : STATUS_CONTEXT[status];
-  const columnCount = 6;
+  const columnCount = showingIncomplete ? 7 : 6;
 
   const handleReminder = async (user: User) => {
     try {
@@ -633,6 +633,7 @@ export default function UsersDirectory() {
                   <th className="px-4 py-2.5 font-medium">Email</th>
                   <th className="px-4 py-2.5 font-medium">Signed up with</th>
                   <th className="px-4 py-2.5 font-medium">Signed up</th>
+                  <th className="px-4 py-2.5 font-medium">Last sign-in</th>
                   <th className="px-4 py-2.5 font-medium">Last reminder</th>
                   <th className="px-4 py-2.5 font-medium">
                     <span className="sr-only">Actions</span>
@@ -725,6 +726,7 @@ export default function UsersDirectory() {
               ) : showingIncomplete ? (
                 users.map((user) => {
                   const reminded = timeAgo(user.last_reminded_at);
+                  const signedIn = timeAgo(user.last_active_at);
                   const sending = isReminding && remindingId === user.id;
                   return (
                     <tr
@@ -764,6 +766,11 @@ export default function UsersDirectory() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-gray-600">
                         {user.joined_at || "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-gray-600">
+                        {signedIn ?? (
+                          <span className="text-gray-400">Never</span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-gray-600">
                         {reminded ?? (

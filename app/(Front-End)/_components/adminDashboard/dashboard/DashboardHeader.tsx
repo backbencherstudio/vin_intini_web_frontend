@@ -130,7 +130,7 @@ export function AttentionStrip({ items, isLoading }: { items?: AttentionItem[]; 
           Needs your attention
         </h2>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${waiting ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
-          {waiting ? `${waiting} ${waiting === 1 ? "queue" : "queues"} waiting` : "All clear"}
+          {waiting ? `${waiting} ${waiting === 1 ? "area needs" : "areas need"} action` : "All clear"}
         </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
