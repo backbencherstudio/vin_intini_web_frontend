@@ -198,9 +198,9 @@ export default function AdminUserProfilePage({ userId }: { userId: string }) {
       <div className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
         {/* On narrow screens the tab content comes first; the summary follows it. */}
         <aside className="order-2 grid gap-4 md:grid-cols-2 xl:order-1 xl:grid-cols-1" aria-label="Account summary">
+          <PlanCard user={user} />
           <AccountCard user={user} />
           <SignInCard user={user} />
-          <PlanCard user={user} />
         </aside>
 
         <section className="order-1 min-w-0 xl:order-2">
@@ -551,10 +551,46 @@ function OverviewTab({ user, onNavigate }: { user: AdminUserDetails; onNavigate:
 /* Profile                                                            */
 /* ------------------------------------------------------------------ */
 
+/** A labelled row of tags, e.g. a member's interests or skills. */
+function ChipGroup({
+  label,
+  items,
+  empty,
+  accent = false,
+}: {
+  label: string;
+  items: { key: string; name: string }[];
+  empty: string;
+  accent?: boolean;
+}) {
+  return (
+    <div>
+      <p className="text-xs text-gray-500">{label}</p>
+      {items.length ? (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {items.map((item) => (
+            <span
+              key={item.key}
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                accent ? "border-[#04A1B7]/20 bg-[#04A1B7]/5 text-[#038A9D]" : "border-gray-200 bg-gray-50 text-gray-700"
+              }`}
+            >
+              {item.name}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-0.5 text-sm text-gray-400">{empty}</p>
+      )}
+    </div>
+  );
+}
+
 function ProfileTab({ user }: { user: AdminUserDetails }) {
   const profile = user.profile;
   const professions = Array.isArray(profile?.profession) ? profile.profession.join(", ") : profile?.profession;
-  const interests = Array.isArray(profile?.interests) ? profile.interests.join(", ") : null;
+  const interests = Array.isArray(profile?.interests) ? profile.interests.filter(Boolean) : [];
+  const skills = profile?.skills ?? [];
   const privacy = user.privacy;
   const preference = user.job_preference;
   const experiences = user.experiences ?? [];
@@ -566,26 +602,23 @@ function ProfileTab({ user }: { user: AdminUserDetails }) {
         <p className="whitespace-pre-wrap leading-6 text-gray-700">
           {user.about || profile?.about || <span className="text-gray-400">No profile summary provided.</span>}
         </p>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+        {/* Only what members still fill in; education lives in the Education card below. */}
+        <dl className="mt-4 grid gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <MiniField label="Profession" value={professions} />
-          <MiniField label="Highest education" value={profile?.highest_degree} />
-          <MiniField label="Study category" value={profile?.study_category} />
-          <MiniField label="Field of study" value={profile?.field_study} />
-          <MiniField label="Institution" value={profile?.institution} />
-          <MiniField label="Graduation year" value={profile?.graduation_year ? String(profile.graduation_year) : null} />
-          <MiniField label="Current company" value={user.current_company?.name} />
+          {/* As the member set them on their profile; experience and education are listed below. */}
+          <MiniField label="Current company" value={profile?.current_position?.name} />
+          <MiniField label="Current institution" value={profile?.current_institute?.name} />
           <MiniField label="Address" value={[profile?.address, profile?.postal_code].filter(Boolean).join(", ")} />
-          <MiniField label="Interests" value={interests} />
         </dl>
-        {!!profile?.skills?.length && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {profile.skills.map((skill) => (
-              <span key={skill.id} className="rounded-full border border-[#04A1B7]/20 bg-[#04A1B7]/5 px-2.5 py-0.5 text-xs font-medium text-[#038A9D]">
-                {skill.name}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="mt-4 space-y-4 border-t border-gray-100 pt-4">
+          <ChipGroup label="Interests" items={interests.map((name) => ({ key: name, name }))} empty="No interests chosen." />
+          <ChipGroup
+            label="Skills"
+            items={skills.map((skill) => ({ key: String(skill.id), name: skill.name }))}
+            empty="No skills added."
+            accent
+          />
+        </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">

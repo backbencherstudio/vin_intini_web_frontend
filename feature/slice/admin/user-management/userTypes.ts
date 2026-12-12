@@ -23,6 +23,8 @@ export interface UserPlan {
   status: string;
   current_period_end: string;
   cancel_at_period_end: boolean;
+  subscription_id?: number;
+  is_complimentary?: boolean;
 }
 
 export interface UserCompany {

@@ -31,26 +31,19 @@ const errorMessage = (error: unknown, fallback: string) => {
   return firstFieldError || data?.message || fallback;
 };
 
-/**
- * Give a Basic member Premium or Industry Pro without payment (a guest professor, a reward),
- * or switch a complimentary plan off again. Paying members are left alone: their plan is billed.
- */
-export default function ComplimentaryPlanControl({ user }: { user: AdminUserDetails }) {
-  const subscription = user.subscription;
-  const isComplimentary = Boolean(subscription?.is_subscribed && subscription?.is_complimentary);
-  const isPaying = Boolean(subscription?.is_subscribed && !subscription?.is_complimentary);
+/** Who a free-plan dialog acts on. */
+export type FreePlanTarget = { id: number | string; full_name: string };
 
-  const [open, setOpen] = useState(false);
-  const [confirmOff, setConfirmOff] = useState(false);
+/**
+ * Give a Basic member Premium or Industry Pro without payment (a guest professor, a reward).
+ * Used from the user page and from the All users action menu.
+ */
+export function GiveFreePlanDialog({ user, onClose }: { user: FreePlanTarget | null; onClose: () => void }) {
   const [planType, setPlanType] = useState<PlanType>("premium");
   const [duration, setDuration] = useState<Duration>("1");
   const [customDate, setCustomDate] = useState("");
   const [note, setNote] = useState("");
-
   const [grant, { isLoading: isGranting }] = useGrantComplimentaryPlanMutation();
-  const [switchOff, { isLoading: isSwitchingOff }] = useSwitchOffComplimentaryPlanMutation();
-
-  if (isPaying || user.is_suspended) return null;
 
   const tomorrow = dayjs().add(1, "day").format("YYYY-MM-DD");
   const endsAt =
@@ -61,15 +54,16 @@ export default function ComplimentaryPlanControl({ user }: { user: AdminUserDeta
         : dayjs().add(Number(duration), "month").format("YYYY-MM-DD");
   const missingDate = duration === "custom" && !customDate;
 
-  const reset = () => {
+  const close = () => {
     setPlanType("premium");
     setDuration("1");
     setCustomDate("");
     setNote("");
+    onClose();
   };
 
   const submit = async () => {
-    if (missingDate) return;
+    if (!user || missingDate) return;
     try {
       const result = await grant({
         userId: user.id,
@@ -78,64 +72,24 @@ export default function ComplimentaryPlanControl({ user }: { user: AdminUserDeta
         note: note.trim() || null,
       }).unwrap();
       toast.success(result.message || "Plan given.");
-      setOpen(false);
-      reset();
+      close();
     } catch (error) {
       toast.error(errorMessage(error, "Could not give this plan."));
     }
   };
 
-  const turnOff = async () => {
-    if (!subscription?.id) return;
-    try {
-      const result = await switchOff({ subscriptionId: subscription.id, userId: user.id }).unwrap();
-      toast.success(result.message || "Complimentary plan switched off.");
-      setConfirmOff(false);
-    } catch (error) {
-      toast.error(errorMessage(error, "Could not switch this plan off."));
-    }
-  };
-
   return (
-    <div className="pt-3">
-      {isComplimentary ? (
-        <div className="space-y-2">
-          {subscription?.grant_note && (
-            <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
-              <span className="font-medium text-gray-700">Note: </span>
-              {subscription.grant_note}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => setConfirmOff(true)}
-            className="w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-          >
-            Switch back to Basic
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#04A1B7]/40 px-3 py-2 text-sm font-semibold text-[#04A1B7] hover:bg-[#04A1B7]/5 cursor-pointer"
-        >
-          <Gift className="h-4 w-4" />
-          Give a free plan
-        </button>
-      )}
-
       <CustomModal
-        open={open}
+        open={Boolean(user)}
         onOpenChange={(next) => {
-          if (!next && !isGranting) setOpen(false);
+          if (!next && !isGranting) close();
         }}
         title="Give a free plan"
         size="sm"
       >
         <div className="space-y-4 pt-1 text-sm">
           <p className="text-gray-600">
-            <span className="font-semibold text-gray-900">{user.full_name}</span> gets every feature of the plan without
+            <span className="font-semibold text-gray-900">{user?.full_name}</span> gets every feature of the plan without
             paying, and is told by email. Nothing is charged, and you can switch it back to Basic at any time.
           </p>
 
@@ -218,7 +172,7 @@ export default function ComplimentaryPlanControl({ user }: { user: AdminUserDeta
             <button
               type="button"
               disabled={isGranting}
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 cursor-pointer"
             >
               Cancel
@@ -234,26 +188,47 @@ export default function ComplimentaryPlanControl({ user }: { user: AdminUserDeta
           </div>
         </div>
       </CustomModal>
+  );
+}
 
+/** Who a switch-off dialog acts on: their live complimentary subscription. */
+export type SwitchOffTarget = { userId: number | string; subscriptionId: number | string; full_name: string; plan_name?: string | null };
+
+/** End a complimentary plan now; the member goes back to Basic and is told by email. */
+export function SwitchToBasicDialog({ target, onClose }: { target: SwitchOffTarget | null; onClose: () => void }) {
+  const [switchOff, { isLoading: isSwitchingOff }] = useSwitchOffComplimentaryPlanMutation();
+
+  const turnOff = async () => {
+    if (!target) return;
+    try {
+      const result = await switchOff({ subscriptionId: target.subscriptionId, userId: target.userId }).unwrap();
+      toast.success(result.message || "Complimentary plan switched off.");
+      onClose();
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not switch this plan off."));
+    }
+  };
+
+  return (
       <CustomModal
-        open={confirmOff}
+        open={Boolean(target)}
         onOpenChange={(next) => {
-          if (!next && !isSwitchingOff) setConfirmOff(false);
+          if (!next && !isSwitchingOff) onClose();
         }}
         title="Switch back to Basic?"
         size="sm"
       >
         <div className="space-y-4 pt-1 text-sm">
           <p className="text-gray-600">
-            <span className="font-semibold text-gray-900">{user.full_name}</span> loses the{" "}
-            {subscription?.plan_name || "complimentary"} features straight away and is told by email. Their profile and
+            <span className="font-semibold text-gray-900">{target?.full_name}</span> loses the{" "}
+            {target?.plan_name?.replace(/\s+(monthly|yearly)$/i, "") || "complimentary"} features straight away and is told by email. Their profile and
             content stay as they are.
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               disabled={isSwitchingOff}
-              onClick={() => setConfirmOff(false)}
+              onClick={onClose}
               className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 cursor-pointer"
             >
               Keep the plan
@@ -269,6 +244,61 @@ export default function ComplimentaryPlanControl({ user }: { user: AdminUserDeta
           </div>
         </div>
       </CustomModal>
+  );
+}
+
+/**
+ * The free-plan controls on the user page: give a plan to a Basic member, or switch a
+ * complimentary plan off again. Paying members are left alone: their plan is billed.
+ */
+export default function ComplimentaryPlanControl({ user }: { user: AdminUserDetails }) {
+  const subscription = user.subscription;
+  const isComplimentary = Boolean(subscription?.is_subscribed && subscription?.is_complimentary);
+  const isPaying = Boolean(subscription?.is_subscribed && !subscription?.is_complimentary);
+
+  const [open, setOpen] = useState(false);
+  const [confirmOff, setConfirmOff] = useState(false);
+
+  if (isPaying || user.is_suspended) return null;
+
+  return (
+    <div className="pt-3">
+      {isComplimentary ? (
+        <div className="space-y-2">
+          {subscription?.grant_note && (
+            <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+              <span className="font-medium text-gray-700">Note: </span>
+              {subscription.grant_note}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => setConfirmOff(true)}
+            className="w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+          >
+            Switch back to Basic
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#04A1B7]/40 px-3 py-2 text-sm font-semibold text-[#04A1B7] hover:bg-[#04A1B7]/5 cursor-pointer"
+        >
+          <Gift className="h-4 w-4" />
+          Give a free plan
+        </button>
+      )}
+
+      <GiveFreePlanDialog user={open ? user : null} onClose={() => setOpen(false)} />
+      <SwitchToBasicDialog
+        target={
+          confirmOff && subscription?.id
+            ? { userId: user.id, subscriptionId: subscription.id, full_name: user.full_name, plan_name: subscription.plan_name }
+            : null
+        }
+        onClose={() => setConfirmOff(false)}
+      />
     </div>
   );
 }

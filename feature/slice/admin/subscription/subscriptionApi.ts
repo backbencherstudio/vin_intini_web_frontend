@@ -80,6 +80,8 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { userId }) => [
         "subscription",
+        // The All users list caches under the plain "User" tag.
+        "User",
         { type: "User", id: String(userId) },
         { type: "User", id: Number(userId) },
       ],
@@ -95,6 +97,8 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { userId }) => [
         "subscription",
+        // The All users list caches under the plain "User" tag.
+        "User",
         { type: "User", id: String(userId) },
         { type: "User", id: Number(userId) },
       ],

@@ -29,6 +29,7 @@ import {
   Flag,
   Mail,
   MoreHorizontal,
+  Gift,
   RotateCcw,
   SearchIcon,
   SquareArrowOutUpRight,
@@ -47,6 +48,12 @@ import RemoveSignupDialog, {
 import SuspendUserDialog, {
   type SuspendTarget,
 } from "./userDetails/SuspendUserDialog";
+import {
+  GiveFreePlanDialog,
+  SwitchToBasicDialog,
+  type FreePlanTarget,
+  type SwitchOffTarget,
+} from "./userDetails/ComplimentaryPlanControl";
 import { UserAvatar, adminUserProfileHref } from "./userDetails/UserIdentity";
 
 const PAGE_SIZE = 20;
@@ -260,6 +267,11 @@ export default function UsersDirectory() {
   const [removeTarget, setRemoveTarget] = useState<RemoveSignupTarget | null>(
     null,
   );
+  const [freePlanTarget, setFreePlanTarget] = useState<FreePlanTarget | null>(
+    null,
+  );
+  const [switchOffTarget, setSwitchOffTarget] =
+    useState<SwitchOffTarget | null>(null);
   const [sendReminder, { isLoading: isReminding, originalArgs: remindingId }] =
     useSendOnboardingReminderMutation();
   const [isExporting, setIsExporting] = useState(false);
@@ -832,6 +844,12 @@ export default function UsersDirectory() {
                   const openReports = user.open_reports_against ?? 0;
                   const lastActive = timeAgo(user.last_active_at);
                   const tierLabel = TIER_LABEL[user.tier] ?? "Basic";
+                  // Free plans go to members without a paid plan; a paid plan is billed and left alone.
+                  const complimentarySubId = user.plan?.is_complimentary
+                    ? user.plan.subscription_id
+                    : undefined;
+                  const canGiveFreePlan =
+                    !user.plan && !user.is_suspended && !isPendingDeletion;
 
                   return (
                     <tr
@@ -923,6 +941,33 @@ export default function UsersDirectory() {
                             >
                               <Copy className="h-4 w-4" /> Copy email
                             </DropdownMenuItem>
+                            {canGiveFreePlan && (
+                              <DropdownMenuItem
+                                onSelect={() =>
+                                  setFreePlanTarget({
+                                    id: user.id,
+                                    full_name: user.full_name,
+                                  })
+                                }
+                              >
+                                <Gift className="h-4 w-4" /> Give a free plan
+                              </DropdownMenuItem>
+                            )}
+                            {complimentarySubId && (
+                              <DropdownMenuItem
+                                onSelect={() =>
+                                  setSwitchOffTarget({
+                                    userId: user.id,
+                                    subscriptionId: complimentarySubId,
+                                    full_name: user.full_name,
+                                    plan_name: user.plan?.name,
+                                  })
+                                }
+                              >
+                                <Gift className="h-4 w-4" /> Switch back to
+                                Basic
+                              </DropdownMenuItem>
+                            )}
                             {!isPendingDeletion && (
                               <>
                                 <DropdownMenuSeparator />
@@ -984,6 +1029,14 @@ export default function UsersDirectory() {
       <RemoveSignupDialog
         target={removeTarget}
         onClose={() => setRemoveTarget(null)}
+      />
+      <GiveFreePlanDialog
+        user={freePlanTarget}
+        onClose={() => setFreePlanTarget(null)}
+      />
+      <SwitchToBasicDialog
+        target={switchOffTarget}
+        onClose={() => setSwitchOffTarget(null)}
       />
     </div>
   );
