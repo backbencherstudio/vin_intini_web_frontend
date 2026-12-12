@@ -298,7 +298,7 @@ export default function TransactionTable({
 
       return {
         id: t.id,
-        invoiceNumber: t.invoice_number || `INV-${t.id}`,
+        invoiceNumber: t.invoice_number || `MU-${String(t.id).padStart(6, "0")}`,
         transactionId: t.transaction_id || "-",
         type: isBoosting ? "boosting" : "subscription",
         img: t.subscriber?.image || emptyUserImg.src,
@@ -446,9 +446,10 @@ export default function TransactionTable({
               ? row.isCustomBoost
                 ? "orange"
                 : "cyan"
-              : row.planOrPackage === "Premium"
+              : // Plan names carry the cycle ("Premium Monthly", "Industry Pro Yearly").
+                row.planOrPackage?.startsWith("Premium")
                 ? "orange"
-                : row.planOrPackage === "Pro Industry" || row.planOrPackage === "Industry Pro"
+                : row.planOrPackage?.includes("Industry")
                   ? "blue"
                   : row.planOrPackage === "Basic"
                     ? "purple"

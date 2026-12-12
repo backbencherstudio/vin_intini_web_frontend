@@ -223,10 +223,17 @@ export interface Transaction {
   purchased_at: string;
   checkout_session_id?: string | null;
   created_at?: string | null;
+  /** When the money was taken: the invoice date. */
+  paid_at?: string | null;
+  /** The period this payment paid for, as billed (subscriptions). */
+  period_start?: string | null;
+  period_end?: string | null;
+  provider_invoice_id?: string | null;
+  stripe_dashboard_url?: string | null;
   issued_by?: {
     name: string;
     tagline: string;
-    email: string;
+    website?: string;
   };
   line_items?: TransactionInvoiceLineItem[];
 }
