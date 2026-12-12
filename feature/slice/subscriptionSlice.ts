@@ -54,6 +54,13 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: ["subscription", "User"],
     }),
+    resumeSubscription: builder.mutation({
+      query: (subscriptionId: string | number) => ({
+        url: `/subscriptions/${subscriptionId}/resume`,
+        method: "POST",
+      }),
+      invalidatesTags: ["subscription", "User"],
+    }),
   }),
 });
 
@@ -63,5 +70,7 @@ export const {
   useSendSubscriptionOTPRequestMutation,
   useSendSubscriptionConfirmationMutation,
   useGetSubscriptionStatusQuery,
+  useLazyGetSubscriptionStatusQuery,
   useCancelSubscriptionMutation,
+  useResumeSubscriptionMutation,
 } = subscriptionSlice;

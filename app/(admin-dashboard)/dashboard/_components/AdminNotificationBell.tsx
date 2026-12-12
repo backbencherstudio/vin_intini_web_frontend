@@ -13,7 +13,7 @@ import {
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import dayjs from "@/lib/dayjs";
 import { subscribeUserChannel } from "@/lib/userChannel";
-import { AlertTriangle, Bell, Flag, Scale } from "lucide-react";
+import { AlertTriangle, Bell, CreditCard, Flag, Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -51,10 +51,15 @@ export default function AdminNotificationBell() {
       onNotification: (payload: Partial<AdminNotificationData>) => {
         if (payload?.audience !== "admin") return;
 
-        // Refresh the bell; report alerts also refresh the queue and the sidebar badge.
+        // Refresh the bell; report alerts also refresh the queue and the sidebar badge,
+        // billing alerts the subscription and transaction screens.
         dispatch(
           baseApiSlice.util.invalidateTags(
-            payload.report_id || payload.appeal_id ? ["adminNotifications", "userReports"] : ["adminNotifications"],
+            payload.report_id || payload.appeal_id
+              ? ["adminNotifications", "userReports"]
+              : payload.alert_kind === "billing"
+                ? ["adminNotifications", "subscription"]
+                : ["adminNotifications"],
           ),
         );
         toast(payload.title ? `${payload.title}` : "New notification", {
@@ -163,12 +168,18 @@ function AlertRow({ notification, onOpen }: { notification: AdminNotification; o
       ? Scale
       : data.alert_kind === "report"
         ? Flag
-        : Bell;
+        : data.alert_kind === "billing"
+          ? CreditCard
+          : Bell;
   const iconStyle = data.is_high_priority
     ? "bg-red-50 text-red-600"
     : data.alert_kind === "appeal"
       ? "bg-amber-50 text-amber-600"
-      : "bg-[#04A1B7]/10 text-[#04A1B7]";
+      : data.alert_kind === "billing" && data.billing_event === "payment_failed"
+        ? "bg-red-50 text-red-600"
+        : data.alert_kind === "billing"
+          ? "bg-emerald-50 text-emerald-600"
+          : "bg-[#04A1B7]/10 text-[#04A1B7]";
 
   return (
     <button

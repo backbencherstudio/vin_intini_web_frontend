@@ -45,7 +45,11 @@ async function Page({
           <SubscriptionFilter />
         </div>
       </div>
-      <SubscriptionCards plans={plans} billingCycle={billingCycle} />
+      <SubscriptionCards
+        plans={plans}
+        billingCycle={billingCycle}
+        showBasicPlan={!plan_type}
+      />
     </div>
   );
 }

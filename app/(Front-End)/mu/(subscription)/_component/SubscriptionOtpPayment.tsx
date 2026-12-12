@@ -3,9 +3,11 @@ import ButtonReuseable from "@/components/reusable/CustomButton";
 import RootDialog from "@/components/reusable/RootDialog";
 import {
   useGetSubscriptionSinglePlansQuery,
+  useLazyGetSubscriptionStatusQuery,
   useSendSubscriptionConfirmationMutation,
 } from "@/feature/slice/subscriptionSlice";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import { loadStripe } from "@stripe/stripe-js";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -14,6 +16,11 @@ import { PaymentProcessModal } from "./PaymentProcessModal";
 interface FormData {
   otp: string;
 }
+
+const STATUS_POLL_ATTEMPTS = 10;
+const STATUS_POLL_INTERVAL_MS = 2000;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export default function SubscriptionOtpPayment({
   paymentId,
 }: {
@@ -38,13 +45,18 @@ export default function SubscriptionOtpPayment({
     clearErrors,
     formState: { errors },
   } = useForm<FormData>({
-    defaultValues: { otp: "6381" },
+    defaultValues: { otp: "" },
   });
 
-  const [
-    sendSubscriptionConfirmation,
-    { isLoading: isVerifying, isError, isSuccess },
-  ] = useSendSubscriptionConfirmationMutation();
+  const [sendSubscriptionConfirmation, { isLoading: isSending }] =
+    useSendSubscriptionConfirmationMutation();
+  const [fetchSubscriptionStatus] = useLazyGetSubscriptionStatusQuery();
+  const [isConfirmingCard, setIsConfirmingCard] = useState(false);
+  const isVerifying = isSending || isConfirmingCard;
+  const stripePublicKey =
+    planDetails?.stripe_public_key ||
+    planData?.data?.stripe_public_key ||
+    process.env.NEXT_PUBLIC_STRIPE_KEY;
   const {
     data: userProfile,
     isLoading: isUserLoading,
@@ -103,6 +115,57 @@ export default function SubscriptionOtpPayment({
     }
   };
 
+  /**
+   * The bank asked for 3D Secure: show its check, then wait for the server to see the paid
+   * subscription. Throws with a message for the member when the payment does not go through.
+   */
+  const completeCardAuthentication = async (clientSecret: string) => {
+    if (!stripePublicKey) {
+      throw new Error("Payment could not be confirmed. Please try again.");
+    }
+
+    setIsConfirmingCard(true);
+    try {
+      const stripe = await loadStripe(stripePublicKey);
+      if (!stripe) {
+        throw new Error("Payment could not be confirmed. Please try again.");
+      }
+
+      // The processing dialog blocks clicks outside it, which would block the bank's check too.
+      setIsProcessingOpen(false);
+      const { error, paymentIntent } = await stripe
+        .confirmCardPayment(clientSecret)
+        .finally(() => setIsProcessingOpen(true));
+      if (error) {
+        throw new Error(
+          error.message || "Your bank did not approve this payment.",
+        );
+      }
+      if (
+        paymentIntent?.status !== "succeeded" &&
+        paymentIntent?.status !== "processing"
+      ) {
+        throw new Error("Your bank did not approve this payment.");
+      }
+
+      for (let attempt = 0; attempt < STATUS_POLL_ATTEMPTS; attempt++) {
+        const status = await fetchSubscriptionStatus(undefined)
+          .unwrap()
+          .catch(() => null);
+        if (status?.data?.isActive) {
+          return;
+        }
+        await wait(STATUS_POLL_INTERVAL_MS);
+      }
+
+      throw new Error(
+        "Your payment was approved and is still being processed. Please refresh in a minute.",
+      );
+    } finally {
+      setIsConfirmingCard(false);
+    }
+  };
+
   const handlePaymentSubmit = async (data: FormData) => {
     if (data.otp.length !== 4) {
       setError("otp", {
@@ -116,12 +179,17 @@ export default function SubscriptionOtpPayment({
     setIsProcessingOpen(true);
 
     try {
-      await sendSubscriptionConfirmation({
+      const response = await sendSubscriptionConfirmation({
         plan_id: planDetails?.id || Number(paymentId),
         otp: data.otp,
         payment_method: paymentMethodId,
         checkout_type: "stripe",
       }).unwrap();
+
+      const clientSecret = response?.data?.payment_intent_client_secret;
+      if (response?.data?.requires_action && clientSecret) {
+        await completeCardAuthentication(clientSecret);
+      }
 
       if (typeof window !== "undefined") {
         try {
@@ -141,7 +209,10 @@ export default function SubscriptionOtpPayment({
       toast.error("Payment process failed. Please try again.");
 
       setModalStatus("error");
-      const msg = err?.data?.message || "Payment process failed try again!";
+      const msg =
+        err?.data?.message ||
+        err?.message ||
+        "Payment process failed try again!";
       setError("otp", { type: "manual", message: msg });
     }
   };
@@ -371,7 +442,7 @@ export default function SubscriptionOtpPayment({
       <RootDialog
         open={isProcessingOpen}
         setOpen={(nextOpen) => {
-          if (!nextOpen && (isSuccess || isVerified)) {
+          if (!nextOpen && isVerified) {
             if (typeof window !== "undefined") {
               window.location.assign(postPaymentHref);
             }
@@ -384,7 +455,7 @@ export default function SubscriptionOtpPayment({
       >
         <PaymentProcessModal
           status={modalStatus}
-          isSuccess={isSuccess || isVerified}
+          isSuccess={isVerified}
           planType={planType}
           hasCompany={hasCompany}
           onClose={() => setIsProcessingOpen(false)}

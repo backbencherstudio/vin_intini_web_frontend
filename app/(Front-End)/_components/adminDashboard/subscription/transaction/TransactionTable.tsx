@@ -10,6 +10,7 @@ import visaIcon from "@/public/images/admin/visa.png";
 import mastercardIcon from "@/public/images/admin/paypal.png";
 import americanExpressIcon from "@/public/images/admin/american.png";
 import { useMemo, useState } from "react";
+import { format as formatDate } from "date-fns";
 import {
   Building2,
   Copy,
@@ -63,7 +64,7 @@ type TableTransaction = {
   isCustomBoost: boolean;
   amount: string;
   amountSubtext: string | null;
-  status: "Completed" | "Failed" | "Refunded" | "Pending";
+  status: "Completed" | "Failed" | "Refunded" | "Partially refunded" | "Pending";
   paymentMethod: string;
   cardNumber: string;
   date: string;
@@ -90,6 +91,16 @@ const mapCardBrand = (brand?: string | null) => {
   return brand || "-";
 };
 
+/** App store purchases have no card on our side: the store charges the member. */
+const STORE_LABEL: Partial<Record<NonNullable<ApiTransaction["payment_platform"]>, string>> = {
+  app_store: "App Store",
+  play_store: "Google Play",
+  app_store_other: "App store",
+};
+
+/** Dates for the API filter, in the admin's own calendar (toISOString would shift them to UTC). */
+const toApiDate = (value: Date) => formatDate(value, "yyyy-MM-dd");
+
 const mapStatus = (status: string): TableTransaction["status"] => {
   switch (status) {
     case "succeeded":
@@ -97,8 +108,9 @@ const mapStatus = (status: string): TableTransaction["status"] => {
     case "failed":
       return "Failed";
     case "refunded":
-    case "partially_refunded":
       return "Refunded";
+    case "partially_refunded":
+      return "Partially refunded";
     case "pending":
     default:
       return "Pending";
@@ -138,9 +150,8 @@ export default function TransactionTable({
         params.set("boost_package_id", boostPackageFilter);
       if (statusFilter) params.set("status", statusFilter);
       if (search.trim()) params.set("search", search.trim());
-      if (date?.from)
-        params.set("date_from", date.from.toISOString().split("T")[0]);
-      if (date?.to) params.set("date_to", date.to.toISOString().split("T")[0]);
+      if (date?.from) params.set("date_from", toApiDate(date.from));
+      if (date?.to) params.set("date_to", toApiDate(date.to));
 
       const token = await getToken();
       const qs = params.toString();
@@ -205,8 +216,8 @@ export default function TransactionTable({
   if (boostPackageFilter) queryParams.boost_package_id = boostPackageFilter;
   if (statusFilter) queryParams.status = statusFilter;
   if (search.trim()) queryParams.search = search.trim();
-  if (date?.from) queryParams.date_from = date.from.toISOString().split("T")[0];
-  if (date?.to) queryParams.date_to = date.to.toISOString().split("T")[0];
+  if (date?.from) queryParams.date_from = toApiDate(date.from);
+  if (date?.to) queryParams.date_to = toApiDate(date.to);
 
   const {
     data: apiResponse,
@@ -267,13 +278,23 @@ export default function TransactionTable({
           ? `${billingCycle === "yearly" ? "Yearly" : "Monthly"} plan`
           : null;
 
-      const amountSubtext = isBoosting
-        ? boostingDuration > 0
-          ? `${boostingDuration}d boost`
-          : "One-time"
-        : billingCycle
-          ? `/ ${billingCycle === "yearly" ? "year" : "month"}`
-          : null;
+      // A transaction is one payment, so no "/ month" here: say what changed its value instead.
+      const refunded = Number(t.refunded_amount);
+      const chargedLocally =
+        t.original_currency &&
+        t.original_amount &&
+        t.original_currency.toUpperCase() !== (t.currency || "USD").toUpperCase();
+      const amountSubtext =
+        t.status === "partially_refunded" && refunded > 0
+          ? `${formatAmount(t.refunded_amount, t.currency || "USD")} refunded`
+          : chargedLocally
+            ? `Charged ${formatAmount(t.original_amount as string, t.original_currency as string)}`
+            : isBoosting
+              ? "One-time"
+              : null;
+      const storeLabel = t.payment_platform
+        ? STORE_LABEL[t.payment_platform]
+        : undefined;
 
       return {
         id: t.id,
@@ -290,8 +311,8 @@ export default function TransactionTable({
         amount: formatAmount(t.amount, t.currency || "USD"),
         amountSubtext,
         status: mapStatus(t.status),
-        paymentMethod: mapCardBrand(t.card_brand),
-        cardNumber: t.card_last4 ? `****${t.card_last4}` : "-",
+        paymentMethod: storeLabel ?? mapCardBrand(t.card_brand),
+        cardNumber: storeLabel ? "" : t.card_last4 ? `****${t.card_last4}` : "-",
         date: t.purchased_at
           ? new Date(t.purchased_at).toLocaleDateString("en-GB", {
               day: "2-digit",
@@ -418,6 +439,7 @@ export default function TransactionTable({
     {
       header: "Plan / Package",
       cell: (row) => (
+        <div className="flex flex-col items-start gap-1">
         <CustomBadge
           color={
             row.type === "boosting"
@@ -436,6 +458,12 @@ export default function TransactionTable({
         >
           {row.planOrPackage}
         </CustomBadge>
+        {row.planSubtext && (
+          <span className="max-w-[160px] truncate text-[11px] text-[#777980]" title={row.planSubtext}>
+            {row.planSubtext}
+          </span>
+        )}
+        </div>
       ),
     },
     {
@@ -461,7 +489,7 @@ export default function TransactionTable({
             ? "active"
             : row.status === "Failed"
               ? "suspended"
-              : row.status === "Refunded"
+              : row.status === "Refunded" || row.status === "Partially refunded"
                 ? "orange"
                 : "yellow";
 
@@ -520,7 +548,7 @@ export default function TransactionTable({
             />
           )}
           <span className="text-[#0A0A0A] font-medium text-[13px]">
-            {row.cardNumber}
+            {row.cardNumber || row.paymentMethod}
           </span>
         </div>
       ),
@@ -708,7 +736,8 @@ export default function TransactionTable({
                     { label: "Pending", value: "pending" },
                     { label: "Completed", value: "succeeded" },
                     { label: "Failed", value: "failed" },
-                    { label: "Refunded", value: "refunded" },
+                    { label: "Refunded (full or partial)", value: "refunded" },
+                    { label: "Partially refunded", value: "partially_refunded" },
                   ]}
                 />
 

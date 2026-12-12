@@ -1,7 +1,16 @@
 export interface Subscriber {
+  id?: number | null;
   name: string;
+  email?: string | null;
   image: string;
 }
+
+/** Where the member pays: the website (Stripe) or an app store. */
+export type PaymentPlatform =
+  | "stripe"
+  | "app_store"
+  | "play_store"
+  | "app_store_other";
 
 export interface SubscriptionPlan {
   name: string;
@@ -18,7 +27,25 @@ export interface Subscription {
   next_billing_date: string | null;
   days_left: number | null;
   cancel_at_period_end: boolean;
+  canceled_at?: string | null;
+  ends_at?: string | null;
+  platform?: PaymentPlatform;
   joined_at: string;
+}
+
+export interface SubscriptionOverview {
+  active: number;
+  canceling: number;
+  past_due: number;
+  new_this_month: number;
+  ended_this_month: number;
+  mrr: number;
+  currency: string;
+}
+
+export interface GetSubscriptionOverviewResponse {
+  success: boolean;
+  data: SubscriptionOverview;
 }
 
 export interface Pagination {
@@ -183,6 +210,10 @@ export interface Transaction {
   boosting?: TransactionBoosting | null;
   amount: string;
   currency: string;
+  /** What the buyer was charged in their own currency (app store purchases). */
+  original_amount?: string | null;
+  original_currency?: string | null;
+  payment_platform?: PaymentPlatform;
   status: TransactionStatusType;
   card_brand: string | null;
   card_last4: string | null;

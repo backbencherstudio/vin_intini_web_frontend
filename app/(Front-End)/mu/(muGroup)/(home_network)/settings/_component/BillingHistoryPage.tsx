@@ -2,13 +2,24 @@
 
 import DynamicTable from "@/components/reusable/DynamicTable";
 import Pagination from "@/components/reusable/Pagination";
-import { useGetAllBilingHistoryQuery } from "@/feature/slice/settingSlice";
+import {
+  useGetAllBilingHistoryQuery,
+  useLazyGetBillingReceiptQuery,
+} from "@/feature/slice/settingSlice";
 import {
   useGetSubscriptionStatusQuery,
   useCancelSubscriptionMutation,
+  useResumeSubscriptionMutation,
 } from "@/feature/slice/subscriptionSlice";
 import dayjs from "dayjs";
-import { CheckCircle2, CreditCard, Loader2, AlertCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  CreditCard,
+  Loader2,
+  AlertCircle,
+  ExternalLink,
+  Smartphone,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -61,6 +72,11 @@ export interface BillingHistoryItem {
   package?: PackageInfo;
   product?: ProductInfo;
   receipt_url?: string | null;
+  period_start?: string;
+  period_end?: string;
+  payment_platform?: "stripe" | "app_store" | "play_store" | "app_store_other";
+  refunded_amount?: number;
+  has_receipt?: boolean;
   boost_period?: {
     starts_at?: string;
     ends_at?: string;
@@ -118,6 +134,53 @@ const CardBrandIcon = ({
   return <CreditCard className="w-4 h-4 text-grayColor1 shrink-0" />;
 };
 
+const CYCLE_LABEL: Record<string, string> = {
+  monthly: "month",
+  yearly: "year",
+  weekly: "week",
+};
+
+const formatMoney = (amount?: number, currency?: string) => {
+  const value = Number(amount || 0);
+  if (!currency || currency.toLowerCase() === "usd") return `$${value.toFixed(2)}`;
+  return `${value.toFixed(2)} ${currency.toUpperCase()}`;
+};
+
+// One badge for every payment state, so both tabs read the same way.
+const PaymentStatusBadge = ({ row }: { row: BillingHistoryItem }) => {
+  const status = (row.payment_status || row.status || "").toLowerCase();
+  const base =
+    "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap";
+
+  if (status === "succeeded" || status === "paid" || status === "completed") {
+    return (
+      <span className={`${base} border-lightGreenColor bg-lightGreenColor/40 text-lightGreenColor2`}>
+        <CheckCircle2 className="h-3.5 w-3.5" />
+        Paid
+      </span>
+    );
+  }
+  if (status === "refunded" || status === "partially_refunded") {
+    return (
+      <span className={`${base} border-borderColor bg-sectionColor text-descriptionColor`}>
+        {status === "refunded" ? "Refunded" : "Partially refunded"}
+      </span>
+    );
+  }
+  if (status === "failed" || status === "expired" || status === "unpaid") {
+    return (
+      <span className={`${base} border-redColor/30 bg-redColor/10 text-redColor`}>
+        {status === "failed" ? "Failed" : row.status || "Expired"}
+      </span>
+    );
+  }
+  return (
+    <span className={`${base} border-orengeColor/30 bg-orengeColor/10 text-orengeColor capitalize`}>
+      {row.status || "Pending"}
+    </span>
+  );
+};
+
 export default function BillingHistoryPage() {
   const [activeTab, setActiveTab] = useState<"subscription" | "boosting">("subscription");
   const [page, setPage] = useState<number>(1);
@@ -128,6 +191,10 @@ export default function BillingHistoryPage() {
     useGetSubscriptionStatusQuery(undefined);
   const [cancelSubscription, { isLoading: isCancelingSub }] =
     useCancelSubscriptionMutation();
+  const [resumeSubscription, { isLoading: isResumingSub }] =
+    useResumeSubscriptionMutation();
+  const [fetchReceipt] = useLazyGetBillingReceiptQuery();
+  const [openingReceiptId, setOpeningReceiptId] = useState<number | null>(null);
 
   const activeSubscription = statusResponse?.data?.isActive
     ? statusResponse.data
@@ -148,10 +215,44 @@ export default function BillingHistoryPage() {
     }
   };
 
+  const handleResumeSubscription = async () => {
+    const subId =
+      activeSubscription?.id ?? activeSubscription?.subscription_id;
+    if (!subId) return;
+    try {
+      const res = await resumeSubscription(subId).unwrap();
+      toast.success(res?.message || "Your subscription will renew as usual.");
+      refetchStatus();
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to resume subscription.");
+    }
+  };
+
+  const handleOpenReceipt = async (row: BillingHistoryItem) => {
+    // Open the tab inside the click, before the request, or popup blockers stop it.
+    const receiptWindow = window.open("", "_blank");
+    setOpeningReceiptId(row.id);
+    try {
+      const res = await fetchReceipt(row.id).unwrap();
+      if (receiptWindow) {
+        receiptWindow.opener = null;
+        receiptWindow.location.href = res.data.url;
+      } else {
+        window.location.href = res.data.url;
+      }
+    } catch (err: any) {
+      receiptWindow?.close();
+      toast.error(err?.data?.message || "Could not open the receipt.");
+    } finally {
+      setOpeningReceiptId(null);
+    }
+  };
+
+  // The API pages with per_page.
   const { data, isLoading, isError, refetch } = useGetAllBilingHistoryQuery({
     type: activeTab,
     page,
-    limit: pageSize,
+    per_page: pageSize,
   });
 
   const billingList: BillingHistoryItem[] = useMemo(() => {
@@ -185,8 +286,65 @@ export default function BillingHistoryPage() {
     return "-";
   };
 
+  const renderPaymentMethod = (row: BillingHistoryItem) => {
+    if (row.payment_platform && row.payment_platform !== "stripe") {
+      return (
+        <div className="flex items-center gap-2 py-3 px-3 text-sm text-descriptionColor whitespace-nowrap">
+          <Smartphone className="w-4 h-4 text-grayColor1 shrink-0" />
+          {row.payment_method}
+        </div>
+      );
+    }
+    return (
+      <div className="flex items-center gap-2.5 py-3 px-3 text-sm text-descriptionColor whitespace-nowrap">
+        <CardBrandIcon brand={row.card_brand} rawMethod={row.payment_method} />
+        <span className="font-normal text-descriptionColor tracking-wider text-xs sm:text-sm">
+          {getMaskedCardNumber(row)}
+        </span>
+      </div>
+    );
+  };
+
+  const receiptColumn = {
+    label: "Receipt",
+    accessor: "has_receipt",
+    position: "justify-center",
+    width: "90px",
+    formatter: (_: any, row: BillingHistoryItem) => (
+      <div className="flex items-center justify-center py-3 px-3">
+        {row.has_receipt ? (
+          <button
+            type="button"
+            onClick={() => handleOpenReceipt(row)}
+            disabled={openingReceiptId === row.id}
+            aria-label={`Open receipt ${row.invoice_no ?? ""}`}
+            className="inline-flex items-center gap-1 text-sm font-medium text-primaryColor hover:underline disabled:opacity-60 cursor-pointer whitespace-nowrap"
+          >
+            {openingReceiptId === row.id ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ExternalLink className="h-3.5 w-3.5" />
+            )}
+            View
+          </button>
+        ) : (
+          <span
+            className="text-sm text-grayColor1"
+            title={
+              row.payment_platform && row.payment_platform !== "stripe"
+                ? "Your receipt is in your App Store or Google Play account"
+                : undefined
+            }
+          >
+            —
+          </span>
+        )}
+      </div>
+    ),
+  };
+
   // -------------------------------------------------------------
-  // 1. Subscription Columns (Original Design & Format)
+  // 1. Subscription Columns
   // -------------------------------------------------------------
   const subscriptionColumns = [
     {
@@ -204,47 +362,12 @@ export default function BillingHistoryPage() {
       label: "Status",
       accessor: "status",
       position: "justify-center",
-      width: "85px",
-      formatter: (_: any, row: BillingHistoryItem) => {
-        const normalized = (row.status || row.payment_status || "").toLowerCase();
-        const isPaid =
-          normalized === "paid" ||
-          normalized === "succeeded" ||
-          normalized === "completed";
-        const isExpired =
-          normalized === "expired" ||
-          normalized === "failed" ||
-          normalized === "unpaid";
-
-        if (isPaid) {
-          return (
-            <div className="flex items-center justify-center py-3 px-3">
-              <span className="inline-flex items-center gap-1 rounded-full border border-lightGreenColor bg-lightGreenColor/40 px-2.5 py-0.5 text-xs font-semibold text-lightGreenColor2">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Paid
-              </span>
-            </div>
-          );
-        }
-
-        if (isExpired) {
-          return (
-            <div className="flex items-center justify-center py-3 px-3">
-              <span className="inline-flex items-center justify-center rounded-full border border-redColor/30 bg-redColor/10 px-2.5 py-0.5 text-xs font-semibold text-redColor">
-                {row.status || "Expired"}
-              </span>
-            </div>
-          );
-        }
-
-        return (
-          <div className="flex items-center justify-center py-3 px-3">
-            <span className="inline-flex items-center justify-center rounded-full border border-orengeColor/30 bg-orengeColor/10 px-2.5 py-0.5 text-xs font-semibold text-orengeColor capitalize">
-              {row.status || "Pending"}
-            </span>
-          </div>
-        );
-      },
+      width: "110px",
+      formatter: (_: any, row: BillingHistoryItem) => (
+        <div className="flex items-center justify-center py-3 px-3">
+          <PaymentStatusBadge row={row} />
+        </div>
+      ),
     },
     {
       label: "Plan",
@@ -253,14 +376,21 @@ export default function BillingHistoryPage() {
       width: "105px",
       formatter: (_: any, row: BillingHistoryItem) => (
         <div className="flex items-center justify-center py-3 px-3">
-          <span className="inline-flex items-center justify-center rounded-full border border-borderColor bg-sectionColor px-3 py-1 text-xs font-medium text-descriptionColor whitespace-nowrap">
-            {row.plan?.name || row.package?.name || "Premium"}
-          </span>
+          <div className="flex flex-col items-center gap-1">
+            <span className="inline-flex items-center justify-center rounded-full border border-borderColor bg-sectionColor px-3 py-1 text-xs font-medium text-descriptionColor whitespace-nowrap">
+              {row.plan?.name || row.package?.name || "Premium"}
+            </span>
+            {row.plan?.billing_cycle && (
+              <span className="text-[11px] text-grayColor1 capitalize">
+                {row.plan.billing_cycle}
+              </span>
+            )}
+          </div>
         </div>
       ),
     },
     {
-      label: "Issue Date",
+      label: "Paid On",
       accessor: "issue_date",
       position: "justify-start",
       width: "110px",
@@ -279,20 +409,19 @@ export default function BillingHistoryPage() {
       },
     },
     {
-      label: "Due Date",
-      accessor: "due_date",
+      label: "Billing Period",
+      accessor: "period_end",
       position: "justify-start",
-      width: "110px",
-      formatter: (val: string, row: BillingHistoryItem) => {
-        const dateVal = val || row.boost_period?.ends_at;
+      width: "170px",
+      formatter: (_: any, row: BillingHistoryItem) => {
+        const start = row.period_start || row.issue_date;
+        const end = row.period_end || row.due_date;
+        if (!start || !end) return <div className="py-3 px-3 text-sm">-</div>;
+        const sameYear = dayjs(start).year() === dayjs(end).year();
         return (
-          <div className="py-3 px-3 text-left">
-            <p className="text-sm font-medium text-headerColor whitespace-nowrap">
-              {dateVal ? dayjs(dateVal).format("DD MMM YYYY") : "-"}
-            </p>
-            <p className="text-xs text-descriptionColor whitespace-nowrap mt-0.5">
-              {dateVal ? dayjs(dateVal).format("hh:mm A") : ""}
-            </p>
+          <div className="py-3 px-3 text-left text-sm text-headerColor whitespace-nowrap">
+            {dayjs(start).format(sameYear ? "DD MMM" : "DD MMM YYYY")} –{" "}
+            {dayjs(end).format("DD MMM YYYY")}
           </div>
         );
       },
@@ -302,53 +431,27 @@ export default function BillingHistoryPage() {
       accessor: "payment_method",
       position: "justify-start",
       width: "160px",
-      formatter: (_: any, row: BillingHistoryItem) => (
-        <div className="flex items-center gap-2.5 py-3 px-3 text-sm text-descriptionColor whitespace-nowrap">
-          <CardBrandIcon brand={row.card_brand} rawMethod={row.payment_method} />
-          <span className="font-normal text-descriptionColor tracking-wider text-xs sm:text-sm">
-            {getMaskedCardNumber(row)}
-          </span>
-        </div>
-      ),
+      formatter: (_: any, row: BillingHistoryItem) => renderPaymentMethod(row),
     },
     {
       label: "Amount",
       accessor: "amount",
       position: "justify-start",
       width: "120px",
-      formatter: (_: any, row: BillingHistoryItem) => {
-        if (row.amount_formatted) {
-          const parts = row.amount_formatted.split("/");
-          return (
-            <div className="py-3 px-3 text-sm whitespace-nowrap text-left">
-              <span className="font-semibold text-headerColor">
-                {parts[0]?.trim()}
-              </span>
-              {parts[1] && (
-                <span className="text-grayColor1 font-normal">
-                  {" "}
-                  / {parts[1]?.trim()}
-                </span>
-              )}
-            </div>
-          );
-        }
-        const currencySymbol =
-          row.currency?.toLowerCase() === "usd" || !row.currency
-            ? "$"
-            : row.currency;
-        const price = `${currencySymbol}${Number(row.amount || 0).toFixed(2)}`;
-        const period = row.plan?.billing_cycle
-          ? ` / ${row.plan.billing_cycle}`
-          : " / month";
-        return (
-          <div className="py-3 px-3 text-sm whitespace-nowrap text-left">
-            <span className="font-semibold text-headerColor">{price}</span>
-            <span className="text-grayColor1 font-normal">{period}</span>
-          </div>
-        );
-      },
+      formatter: (_: any, row: BillingHistoryItem) => (
+        <div className="py-3 px-3 text-sm whitespace-nowrap text-left">
+          <p className="font-semibold text-headerColor">
+            {formatMoney(row.amount, row.currency)}
+          </p>
+          {Number(row.refunded_amount) > 0 && (
+            <p className="text-xs text-descriptionColor mt-0.5">
+              {formatMoney(row.refunded_amount, row.currency)} refunded
+            </p>
+          )}
+        </div>
+      ),
     },
+    receiptColumn,
   ];
 
   // -------------------------------------------------------------
@@ -370,37 +473,12 @@ export default function BillingHistoryPage() {
       label: "Status",
       accessor: "status",
       position: "justify-center",
-      width: "95px",
-      formatter: (_: any, row: BillingHistoryItem) => {
-        const normalized = (row.status || row.payment_status || "").toLowerCase();
-        const isPaid =
-          normalized === "paid" ||
-          normalized === "succeeded" ||
-          normalized === "completed";
-        const isFailed =
-          normalized === "failed" ||
-          normalized === "expired" ||
-          normalized === "unpaid";
-
-        return (
-          <div className="flex items-center justify-center py-3 px-3">
-            {isPaid ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-lightGreenColor bg-lightGreenColor/40 px-2.5 py-0.5 text-xs font-semibold text-lightGreenColor2">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Paid
-              </span>
-            ) : isFailed ? (
-              <span className="inline-flex items-center justify-center rounded-full border border-redColor/30 bg-redColor/10 px-2.5 py-0.5 text-xs font-semibold text-redColor capitalize">
-                {row.status || row.payment_status || "Failed"}
-              </span>
-            ) : (
-              <span className="inline-flex items-center justify-center rounded-full border border-orengeColor/30 bg-orengeColor/10 px-2.5 py-0.5 text-xs font-semibold text-orengeColor capitalize">
-                {row.status || "Pending"}
-              </span>
-            )}
-          </div>
-        );
-      },
+      width: "110px",
+      formatter: (_: any, row: BillingHistoryItem) => (
+        <div className="flex items-center justify-center py-3 px-3">
+          <PaymentStatusBadge row={row} />
+        </div>
+      ),
     },
     {
       label: "Product ID",
@@ -458,14 +536,7 @@ export default function BillingHistoryPage() {
       accessor: "payment_method",
       position: "justify-start",
       width: "160px",
-      formatter: (_: any, row: BillingHistoryItem) => (
-        <div className="flex items-center gap-2.5 py-3 px-3 text-sm text-descriptionColor whitespace-nowrap">
-          <CardBrandIcon brand={row.card_brand} rawMethod={row.payment_method} />
-          <span className="font-normal text-descriptionColor tracking-wider text-xs sm:text-sm">
-            {getMaskedCardNumber(row)}
-          </span>
-        </div>
-      ),
+      formatter: (_: any, row: BillingHistoryItem) => renderPaymentMethod(row),
     },
     {
       label: "Amount/Duration",
@@ -486,6 +557,7 @@ export default function BillingHistoryPage() {
         );
       },
     },
+    receiptColumn,
   ];
 
   const columns = activeTab === "subscription" ? subscriptionColumns : boostingColumns;
@@ -512,29 +584,38 @@ export default function BillingHistoryPage() {
               <div className="flex items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-primaryColor/10 px-3 py-1 text-xs font-semibold text-primaryColor">
                   <span className="h-2 w-2 rounded-full bg-primaryColor animate-pulse" />
-                  Active Subscription
+                  {activeSubscription.willRenew ? "Active Subscription" : "Canceling"}
                 </span>
                 <h3 className="text-lg sm:text-xl font-bold text-headerColor">
                   {activeSubscription.plan?.name || "Premium Plan"}
                 </h3>
               </div>
               <p className="text-sm text-descriptionColor">
-                ${activeSubscription.plan?.billing_rate ?? "0.00"} /{" "}
-                {activeSubscription.plan?.billing_cycle ?? "month"}
+                {formatMoney(Number(activeSubscription.plan?.billing_rate ?? 0))} /{" "}
+                {CYCLE_LABEL[activeSubscription.plan?.billing_cycle ?? "monthly"] ??
+                  activeSubscription.plan?.billing_cycle}
                 {activeSubscription.expiresAt && (
                   <>
                     {" "}
                     •{" "}
                     {activeSubscription.willRenew
                       ? `Renews on ${dayjs(activeSubscription.expiresAt).format("MMM DD, YYYY")}`
-                      : `Expires on ${dayjs(activeSubscription.expiresAt).format("MMM DD, YYYY")}`}
+                      : `Access ends on ${dayjs(activeSubscription.expiresAt).format("MMM DD, YYYY")}`}
                   </>
                 )}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
-              {activeSubscription.willRenew ? (
+              {activeSubscription.platform === "revenuecat" ? (
+                <p className="max-w-xs text-xs text-descriptionColor sm:text-right">
+                  Billed by{" "}
+                  {activeSubscription.store === "PLAY_STORE" ? "Google Play" : "the App Store"}. Manage or
+                  cancel it in your{" "}
+                  {activeSubscription.store === "PLAY_STORE" ? "Google Play" : "App Store"} subscription
+                  settings.
+                </p>
+              ) : activeSubscription.willRenew ? (
                 <button
                   type="button"
                   onClick={() => setShowCancelModal(true)}
@@ -543,9 +624,19 @@ export default function BillingHistoryPage() {
                   Cancel Subscription
                 </button>
               ) : (
-                <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-700">
-                  Scheduled for cancellation
-                </span>
+                <>
+                  <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-700 whitespace-nowrap">
+                    Won&apos;t renew
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResumeSubscription}
+                    disabled={isResumingSub}
+                    className="rounded-full bg-primaryColor px-4 py-2 text-xs sm:text-sm font-semibold text-whiteColor hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  >
+                    {isResumingSub ? "Resuming..." : "Keep Subscription"}
+                  </button>
+                </>
               )}
             </div>
           </div>

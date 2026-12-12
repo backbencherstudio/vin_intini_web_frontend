@@ -3,7 +3,9 @@ import baseApiSlice from "../../baseApi";
 /** Notification stored for administrators. Reports and appeals are the first kinds; more can be added. */
 export interface AdminNotificationData {
   audience: "admin";
-  alert_kind: "report" | "appeal" | (string & {});
+  alert_kind: "report" | "appeal" | "billing" | (string & {});
+  /** For billing alerts: subscription_started, subscription_canceled, payment_failed, ... */
+  billing_event?: string;
   title: string;
   message: string;
   is_high_priority?: boolean;

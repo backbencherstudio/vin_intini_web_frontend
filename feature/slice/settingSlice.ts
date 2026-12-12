@@ -47,6 +47,14 @@ const settingSlice = baseApiSlice.injectEndpoints({
       },
       providesTags: ["User"],
     }),
+    // Stripe's receipt links are fetched on demand: they are not stored and may change.
+    getBillingReceipt: builder.query<{ success: boolean; data: { url: string } }, number>({
+      query: (transactionId) => ({
+        url: `/billing-history/${transactionId}/receipt`,
+        method: "GET",
+      }),
+      keepUnusedDataFor: 0,
+    }),
   }),
 });
 
@@ -55,4 +63,5 @@ export const {
   useGeneralPrivacySettingUpdateMutation,
   useGetAllStatesQuery,
   useGetAllBilingHistoryQuery,
+  useLazyGetBillingReceiptQuery,
 } = settingSlice;

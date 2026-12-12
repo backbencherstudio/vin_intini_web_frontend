@@ -6,6 +6,7 @@ import {
   GetPlansResponse,
   GetSubscriptionsParams,
   GetSubscriptionsResponse,
+  GetSubscriptionOverviewResponse,
   GetTransactionDetailResponse,
   GetTransactionsParams,
   GetTransactionsResponse,
@@ -30,6 +31,25 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
         params: query,
       }),
       providesTags: ["subscription"],
+    }),
+
+    getSubscriptionOverview: builder.query<GetSubscriptionOverviewResponse, void>({
+      query: () => ({
+        url: "/admin/subscriptions/overview",
+        method: "GET",
+      }),
+      providesTags: ["subscription"],
+    }),
+
+    resumeSubscription: builder.mutation<
+      CancelSubscriptionResponse,
+      { id: number | string }
+    >({
+      query: ({ id }) => ({
+        url: `/admin/subscriptions/${id}/resume`,
+        method: "POST",
+      }),
+      invalidatesTags: ["subscription"],
     }),
 
     cancelSubscription: builder.mutation<
@@ -143,6 +163,8 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
 export const {
   useGetMySubscribersQuery,
   useCancelSubscriptionMutation,
+  useGetSubscriptionOverviewQuery,
+  useResumeSubscriptionMutation,
   useGetTransactionStatsQuery,
   useGetTransactionListQuery,
   useGetTransactionDetailQuery,
