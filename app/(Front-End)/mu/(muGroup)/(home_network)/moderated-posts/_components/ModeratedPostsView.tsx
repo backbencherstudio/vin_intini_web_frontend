@@ -46,7 +46,7 @@ export default function ModeratedPostsView({ focusPostId }: { focusPostId: numbe
       <div className="border-b border-borderColor pb-4">
         <h1 className="text-lg font-semibold sm:text-xl text-headerColor">Hidden posts</h1>
         <p className="mt-1 text-sm leading-6 text-descriptionColor">
-          Posts the Mind Unite Team hid because they go against our Community Guidelines. Only you can see them — they
+          Posts hidden by the Mind Unite Team because they go against our Community Guidelines. Only you can see them — they
           no longer appear on your profile, in the newsfeed, groups or company pages. If you think a decision is
           wrong, you can ask for a review once.
         </p>
