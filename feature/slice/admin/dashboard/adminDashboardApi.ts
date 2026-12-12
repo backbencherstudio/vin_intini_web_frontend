@@ -1,86 +1,134 @@
 import baseApiSlice from "../../baseApi";
 
-export interface StatusCardItem {
+export type DashboardRangeKey = "7d" | "30d" | "90d" | "12m";
+
+export interface DashboardRange {
+  key: DashboardRangeKey;
+  label: string;
+  bucket: "day" | "week" | "month";
+  from: string;
+  to: string;
+  previous_from: string;
+  previous_to: string;
+  timezone: string;
+}
+
+export interface AttentionItem {
   key: string;
-  title: string;
-  value: string;
-  raw_value: number;
-  percentage: string;
-  direction: "up" | "down" | "flat";
-  link?: string | null;
-}
-
-export interface RevenueChartPoint {
-  dateLabel: string;
-  dateStr: string;
-  comparisonDateStr: string;
-  currentPeriod: number;
-  lastPeriod: number;
-  rawCurrentPeriod?: number;
-  rawLastPeriod?: number;
-}
-
-export interface RevenueReportData {
-  totalRevenue: number;
-  growthRate: number;
-  direction: "up" | "down";
-  dateRange: string;
-  chartData: RevenueChartPoint[];
-}
-
-export interface UserGrowthPoint {
-  month: string;
-  users: number;
-  raw_count?: number;
-}
-
-export interface UserGrowthData {
-  totalUsers: number;
-  growthRate: number;
-  direction: "up" | "down";
-  chartData: UserGrowthPoint[];
-}
-
-export interface RevenueBreakdownItem {
-  name: string;
-  percentage: number;
-  amount: number;
-  value: number;
-}
-
-export interface RevenueBreakdownData {
-  total: number;
-  items: RevenueBreakdownItem[];
-}
-
-export interface PendingApprovalItem {
-  title: string;
+  label: string;
   count: number;
+  detail: string;
+  tone: "critical" | "warning" | "info";
   link: string;
 }
 
-export interface RecentActivityItem {
+/** change_pct is null when the previous range had nothing to compare with. */
+export interface TrendKpi {
+  value: number;
+  previous: number;
+  change_pct: number | null;
+}
+
+export interface DashboardKpis {
+  revenue: TrendKpi & { series: number[] };
+  mrr: { value: number; paying_subscriptions: number };
+  new_members: TrendKpi & { series: number[] };
+  active_members: TrendKpi & { share_pct: number };
+  paid_members: { value: number; total_members: number; share_pct: number };
+}
+
+export interface RevenuePoint {
+  label: string;
+  start: string;
+  end: string;
+  subscriptions: number;
+  ads: number;
+}
+
+export interface MemberPoint {
+  label: string;
+  start: string;
+  end: string;
+  new_members: number;
+  total_members: number;
+}
+
+export interface MembershipMix {
+  total: number;
+  basic: number;
+  premium: number;
+  industry: number;
+  complimentary: number;
+  suspended: number;
+}
+
+export interface SubscriptionHealth {
+  active: number;
+  renewing: number;
+  canceling: number;
+  past_due: number;
+  complimentary: number;
+  started: number;
+  ended: number;
+  refunded: number;
+}
+
+export interface ContentStat {
+  key: string;
+  label: string;
+  live: number;
+  added: number;
+  link: string;
+}
+
+export interface DashboardPerson {
+  id: number;
+  name: string;
+  avatar: string | null;
+}
+
+export interface RecentPayment {
+  id: number;
+  member: DashboardPerson | null;
+  kind: "subscription" | "ad";
+  description: string;
+  amount: number;
+  refunded_amount: number;
+  currency: string;
+  status: string;
+  paid_at: string | null;
+}
+
+export interface ActivityEvent {
   id: string;
   type:
-    | "user_registered"
-    | "ad_submitted"
-    | "subscription_purchased"
-    | "publication_created"
-    | "contact_submitted";
+    | "member_joined"
+    | "subscription_paid"
+    | "ad_purchased"
+    | "report_filed"
+    | "publication_added"
+    | "job_posted"
+    | "contact_message";
   title: string;
-  desc: string;
-  time: string;
-  created_at: string;
-  timestamp?: number;
+  detail: string;
+  person: DashboardPerson | null;
+  at: string;
+  link: string;
 }
 
 export interface AdminDashboardData {
-  status_cards: StatusCardItem[];
-  revenue_report: RevenueReportData;
-  user_growth: UserGrowthData;
-  total_revenue_breakdown: RevenueBreakdownData;
-  pending_approvals: PendingApprovalItem[];
-  recent_activities: RecentActivityItem[];
+  range: DashboardRange;
+  generated_at: string;
+  currency: string;
+  attention: AttentionItem[];
+  kpis: DashboardKpis;
+  revenue_trend: RevenuePoint[];
+  member_trend: MemberPoint[];
+  membership: MembershipMix;
+  subscriptions: SubscriptionHealth;
+  content: ContentStat[];
+  recent_payments: RecentPayment[];
+  activity: ActivityEvent[];
 }
 
 export interface AdminDashboardResponse {
@@ -91,15 +139,9 @@ export interface AdminDashboardResponse {
 export const adminDashboardApi = baseApiSlice.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
-    getAdminDashboard: builder.query<
-      AdminDashboardResponse,
-      { date_from?: string; date_to?: string } | void
-    >({
-      query: (params) => ({
-        url: "/admin/dashboard",
-        params: params ? { ...params } : undefined,
-      }),
-      providesTags: ["adminDashboard" as any],
+    getAdminDashboard: builder.query<AdminDashboardResponse, { range: DashboardRangeKey }>({
+      query: ({ range }) => ({ url: "/admin/dashboard", params: { range } }),
+      providesTags: ["adminDashboard"],
     }),
   }),
 });

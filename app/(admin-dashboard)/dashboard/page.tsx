@@ -1,86 +1,80 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { DateRange } from "react-day-picker";
-import PendingApproval from "@/app/(Front-End)/_components/adminDashboard/dashboard/PendingApproval";
-import RecentlyActivity from "@/app/(Front-End)/_components/adminDashboard/dashboard/RecentlyActivity";
-import RevenueReportCard from "@/app/(Front-End)/_components/adminDashboard/dashboard/RevenieReportCard";
-import StatusCard from "@/app/(Front-End)/_components/adminDashboard/dashboard/StatusCard";
-import TotalRevenuePieCard from "@/app/(Front-End)/_components/adminDashboard/dashboard/TotalReveniewCard";
-import UserGrowthCard from "@/app/(Front-End)/_components/adminDashboard/dashboard/UserGrothCard";
-import { useGetAdminDashboardQuery } from "@/feature/slice/admin/dashboard/adminDashboardApi";
+import { useState } from "react";
+import { AttentionStrip, DashboardHeader } from "@/app/(Front-End)/_components/adminDashboard/dashboard/DashboardHeader";
+import { ContentPanel, MembershipPanel, SubscriptionPanel } from "@/app/(Front-End)/_components/adminDashboard/dashboard/BreakdownPanels";
+import { ActivityPanel, RecentPaymentsPanel } from "@/app/(Front-End)/_components/adminDashboard/dashboard/Feeds";
+import { KpiCards } from "@/app/(Front-End)/_components/adminDashboard/dashboard/KpiCards";
+import { MemberGrowthChart, RevenueChart } from "@/app/(Front-End)/_components/adminDashboard/dashboard/TrendCharts";
+import { type DashboardRangeKey, useGetAdminDashboardQuery } from "@/feature/slice/admin/dashboard/adminDashboardApi";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 
 export default function Page() {
-  const [revenueDateRange, setRevenueDateRange] = useState<DateRange | undefined>(undefined);
+  const [range, setRange] = useState<DashboardRangeKey>("30d");
+  const { data, isLoading, isFetching, isError, refetch } = useGetAdminDashboardQuery(
+    { range },
+    // Keep the numbers fresh while the dashboard is left open.
+    { pollingInterval: 5 * 60_000, refetchOnFocus: true, refetchOnMountOrArgChange: 60 },
+  );
+  const { data: me } = useGetUserProfileQuery("user");
 
-  const queryParams = useMemo(() => {
-    if (!revenueDateRange?.from) return undefined;
-    const fromStr = revenueDateRange.from.toISOString().slice(0, 10);
-    const toStr = revenueDateRange.to
-      ? revenueDateRange.to.toISOString().slice(0, 10)
-      : fromStr;
-    return { date_from: fromStr, date_to: toStr };
-  }, [revenueDateRange]);
-
-  const {
-    data: dashboardResponse,
-    isLoading,
-    isFetching,
-    refetch,
-  } = useGetAdminDashboardQuery(queryParams);
-
-  const dashboardData = dashboardResponse?.data;
+  const dashboard = data?.data;
+  // While a new range loads, show the previous numbers faded rather than blanking the page.
+  const stale = isFetching && !isLoading;
+  const loading = isLoading || (isFetching && dashboard?.range.key !== range);
+  const rangeLabel = dashboard?.range.label;
+  const bucket = dashboard?.range.bucket ?? "day";
+  const adminName = me?.user?.full_name || [me?.user?.first_name, me?.user?.last_name].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <StatusCard
-          data={dashboardData?.status_cards}
-          isLoading={isLoading}
-        />
-      </div>
+    <div className="mx-auto max-w-[1600px] space-y-6">
+      <DashboardHeader
+        name={adminName}
+        range={range}
+        onRangeChange={setRange}
+        generatedAt={dashboard?.generated_at}
+        isFetching={isFetching}
+        onRefresh={refetch}
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        <div className="w-full">
-          <RevenueReportCard
-            data={dashboardData?.revenue_report}
-            isLoading={isFetching}
-            onRefresh={refetch}
-            onDateRangeChange={setRevenueDateRange}
-          />
+      {isError && !dashboard ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+          The dashboard could not be loaded.{" "}
+          <button type="button" onClick={refetch} className="font-semibold underline cursor-pointer">
+            Try again
+          </button>
         </div>
-        <div className="w-full">
-          <UserGrowthCard
-            data={dashboardData?.user_growth}
-            isLoading={isFetching}
-            onRefresh={refetch}
-          />
-        </div>
-        <div className="w-full">
-          <TotalRevenuePieCard
-            data={dashboardData?.total_revenue_breakdown}
-            isLoading={isFetching}
-            onRefresh={refetch}
-          />
-        </div>
-      </div>
+      ) : (
+        <>
+          <AttentionStrip items={dashboard?.attention} isLoading={isLoading} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 flex flex-col">
-          <PendingApproval
-            data={dashboardData?.pending_approvals}
-            isLoading={isLoading}
-          />
-        </div>
+          <div className={`space-y-6 transition-opacity ${stale ? "opacity-60" : ""}`} aria-busy={isFetching}>
+            <KpiCards kpis={dashboard?.kpis} rangeLabel={rangeLabel} isLoading={loading} />
 
-        <div className="lg:col-span-7 flex flex-col">
-          <RecentlyActivity
-            activities={dashboardData?.recent_activities}
-            isLoading={isFetching}
-            onRefresh={refetch}
-          />
-        </div>
-      </div>
+            <div className="grid gap-6 xl:grid-cols-2">
+              <RevenueChart points={dashboard?.revenue_trend} bucket={bucket} isLoading={loading} />
+              <MemberGrowthChart points={dashboard?.member_trend} bucket={bucket} isLoading={loading} />
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <MembershipPanel data={dashboard?.membership} isLoading={loading} />
+              <SubscriptionPanel data={dashboard?.subscriptions} rangeLabel={rangeLabel} isLoading={loading} />
+              <div className="md:col-span-2 xl:col-span-1">
+                <ContentPanel items={dashboard?.content} rangeLabel={rangeLabel} isLoading={loading} />
+              </div>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-5">
+              <div className="flex flex-col xl:col-span-3 [&>section]:flex-1">
+                <ActivityPanel events={dashboard?.activity} isLoading={loading} />
+              </div>
+              <div className="flex flex-col xl:col-span-2 [&>section]:flex-1">
+                <RecentPaymentsPanel payments={dashboard?.recent_payments} isLoading={loading} />
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
