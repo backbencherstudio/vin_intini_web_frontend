@@ -162,6 +162,16 @@ export default function SubscriptionCards({
                       </div>
                     </Link>
                   )}
+                  {!isFree &&
+                    discount > 0 &&
+                    Number(plan.original_billing_rate) >
+                      Number(plan.billing_rate) && (
+                      <p className="mt-2 text-xs text-descriptionColor">
+                        First {plan.billing_cycle === "monthly" ? "month" : "year"}{" "}
+                        only, then ${plan.original_billing_rate}/
+                        {plan.billing_cycle === "monthly" ? "month" : "year"}
+                      </p>
+                    )}
                 </div>
 
                 <div className="divide-y divide-borderColor flex-1">

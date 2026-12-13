@@ -1,4 +1,5 @@
 import { getToken } from "@/lib/token";
+import { canBuyOnWeb } from "../_component/OrderSummary";
 import SubscriptionFilter from "../_component/SubscriptionFilter";
 import SubscriptionCards from "../_component/SubscriptionPricingTable";
 
@@ -25,18 +26,17 @@ async function Page({
       );
 
       if (!res.ok) {
-        console.error("API failed:", res.status, res.statusText);
         return null;
       }
 
       return res.json();
-    } catch (error) {
-      console.log(error, "error=====");
+    } catch {
       return null;
     }
   })();
 
-  const plans = data?.data?.plans || [];
+  // A plan with no Stripe price is sold only in the App Store / Google Play: no card checkout here.
+  const plans = (data?.data?.plans || []).filter(canBuyOnWeb);
   return (
     <div className="my-4 md:my-6">
       <div>

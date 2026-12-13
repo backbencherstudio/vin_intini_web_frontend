@@ -1,17 +1,25 @@
 import { HiBadgeCheck } from "react-icons/hi";
 
+export type PaymentModalStatus = "loading" | "error" | "pending";
+
 export const PaymentProcessModal = ({
   status,
   onClose,
   isSuccess,
   planType,
   hasCompany = false,
+  errorMessage,
+  onUseDifferentCard,
 }: {
-  status: "loading" | "error";
+  status: PaymentModalStatus;
   onClose: () => void;
   isSuccess: boolean;
   planType?: string;
   hasCompany?: boolean;
+  /** Why it failed, in words for the member (the bank's reason when there is one). */
+  errorMessage?: string;
+  /** Shown when the card itself was the problem: retrying the same card cannot help. */
+  onUseDifferentCard?: () => void;
 }) => {
   const isIndustryWithoutCompany = planType === "industry" && !hasCompany;
 
@@ -73,6 +81,24 @@ export const PaymentProcessModal = ({
             )}
           </div>
         </div>
+      ) : status === "pending" ? (
+        <div className="py-10 flex flex-col items-center justify-center">
+          <p className="text-base font-semibold text-headerColor mb-2">
+            Your payment was approved
+          </p>
+          <p className="text-sm text-grayColor1 mb-6 max-w-sm">
+            We&apos;re finishing setting up your plan. It usually takes less
+            than a minute, and we&apos;ll email you when it&apos;s active.
+            Please don&apos;t pay again.
+          </p>
+          <button
+            type="button"
+            onClick={() => handleHardNavigate("/mu/home")}
+            className="px-4 py-2 bg-buttonColor hover:opacity-95 rounded-md text-whiteColor text-sm font-medium transition cursor-pointer"
+          >
+            Go to Home
+          </button>
+        </div>
       ) : status === "loading" ? (
         <div className="py-12 flex flex-col items-center justify-center">
           <div className="relative w-14 h-14 mb-6">
@@ -128,17 +154,27 @@ export const PaymentProcessModal = ({
               strokeLinecap="round"
             />
           </svg>
-          <p className="text-base font-normal text-red-500 mb-6">
-            Payment process failed try again!
+          <p className="text-base font-normal text-red-500 mb-6 max-w-sm">
+            {errorMessage || "The payment did not go through. Please try again."}
           </p>
-          <div className="flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-redColor rounded-md text-whiteColor text-sm font-medium cursor-pointer"
-            >
-              Try Again
-            </button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {onUseDifferentCard ? (
+              <button
+                type="button"
+                onClick={onUseDifferentCard}
+                className="px-4 py-2 bg-redColor rounded-md text-whiteColor text-sm font-medium cursor-pointer"
+              >
+                Use a different card
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 bg-redColor rounded-md text-whiteColor text-sm font-medium cursor-pointer"
+              >
+                Try Again
+              </button>
+            )}
             <button
               type="button"
               onClick={() => handleHardNavigate("/mu/home")}

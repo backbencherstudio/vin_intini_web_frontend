@@ -41,7 +41,7 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
       providesTags: ["subscription"],
     }),
 
-    resumeSubscription: builder.mutation<
+    adminResumeSubscription: builder.mutation<
       CancelSubscriptionResponse,
       { id: number | string }
     >({
@@ -52,7 +52,7 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
       invalidatesTags: ["subscription"],
     }),
 
-    cancelSubscription: builder.mutation<
+    adminCancelSubscription: builder.mutation<
       CancelSubscriptionResponse,
       { id: number | string }
     >({
@@ -203,9 +203,9 @@ const subscriptionSlice = baseApiSlice.injectEndpoints({
 
 export const {
   useGetMySubscribersQuery,
-  useCancelSubscriptionMutation,
+  useAdminCancelSubscriptionMutation,
   useGetSubscriptionOverviewQuery,
-  useResumeSubscriptionMutation,
+  useAdminResumeSubscriptionMutation,
   useGrantComplimentaryPlanMutation,
   useSwitchOffComplimentaryPlanMutation,
   useGetTransactionStatsQuery,

@@ -10,10 +10,10 @@ import AdminFilterPopover from "@/components/reusable/dashboard/AdminFilterPopov
 import { DateRangePicker } from "@/components/reusable/dashboard/DateRangePicker";
 import Pagination from "@/components/reusable/Pagination";
 import {
-  useCancelSubscriptionMutation,
+  useAdminCancelSubscriptionMutation,
   useGetMySubscribersQuery,
   useGetPlansQuery,
-  useResumeSubscriptionMutation,
+  useAdminResumeSubscriptionMutation,
 } from "@/feature/slice/admin/subscription/subscriptionApi";
 import type {
   PaymentPlatform,
@@ -273,9 +273,9 @@ export default function OverViewTable({
   } = useGetMySubscribersQuery({ query: queryParams });
   const { data: plansResponse } = useGetPlansQuery();
   const [cancelSubscription, { isLoading: isCanceling }] =
-    useCancelSubscriptionMutation();
+    useAdminCancelSubscriptionMutation();
   const [resumeSubscription, { isLoading: isResuming }] =
-    useResumeSubscriptionMutation();
+    useAdminResumeSubscriptionMutation();
   const isSubmitting = isCanceling || isResuming;
 
   const planOptions = [

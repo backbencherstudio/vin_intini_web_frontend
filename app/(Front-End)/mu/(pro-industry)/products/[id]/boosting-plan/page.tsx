@@ -112,8 +112,7 @@ function ProductBoostingPlanContent() {
 
   const stripePublicKey =
     boostData?.stripe_public_key ||
-    process.env.NEXT_PUBLIC_STRIPE_KEY ||
-    "pk_test_51UDHbqRBaxaeUOx4iA0SJjMfYNhUCOc6eZXJIvsK0WdWZBfBULPlIwsMdNk8KoaIsd7pIE1uvt8ucm6v4KJ68OSG00UZwpRkGE";
+    process.env.NEXT_PUBLIC_STRIPE_KEY;
 
   const stripePromise = useMemo<Promise<Stripe | null> | null>(() => {
     if (!stripePublicKey) return null;

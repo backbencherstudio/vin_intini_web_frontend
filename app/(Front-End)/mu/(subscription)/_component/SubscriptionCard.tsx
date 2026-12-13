@@ -172,7 +172,9 @@ function SubscriptionCard() {
         </p>
       </div>
 
-      {!data?.subscription?.is_subscribed && (
+      {/* A complimentary plan from an admin can still be replaced by a paid one. */}
+      {(!data?.subscription?.is_subscribed ||
+        data?.subscription?.is_complimentary) && (
         <Link
           href="/mu/subscription?billing=monthly"
           className="mt-2 rounded-md bg-[#1BAABE] px-4 py-3 font-semibold text-white transition-colors hover:bg-[#1BAABE]/90"
