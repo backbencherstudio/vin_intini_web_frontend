@@ -51,11 +51,25 @@ const buildBasicPlan = (plans) => ({
   billing_rate: "0",
   short_description:
     "Get started for free: build your network, message your connections, join collaboration groups, share posts and follow organizations.",
-  features: (plans[0]?.features ?? []).map((item) => ({
-    key: item.key,
-    value: BASIC_PLAN_FEATURES[item.key] ?? false,
-  })),
+  // With no paid plan to line up with, list the Basic features in their own order.
+  features: (plans[0]?.features ?? Object.keys(BASIC_PLAN_FEATURES).map((key) => ({ key }))).map(
+    (item) => ({
+      key: item.key,
+      value: BASIC_PLAN_FEATURES[item.key] ?? false,
+    }),
+  ),
 });
+
+const PlansComingSoon = () => (
+  <div className="text-center py-6">
+    <p className="text-headerColor text-lg font-semibold">
+      Premium and Industry Pro plans are coming soon.
+    </p>
+    <p className="mt-1 text-descriptionColor text-sm">
+      You can keep using Mind Unite for free in the meantime.
+    </p>
+  </div>
+);
 
 export default function SubscriptionCards({
   plans,
@@ -73,18 +87,13 @@ export default function SubscriptionCards({
     return <span className="text-gray-700 text-xs font-medium">{val}</span>;
   };
 
-  if (!plans.length) {
-    return (
-      <div className="col-span-3 text-center py-10">
-        <p className="text-descriptionColor text-lg font-medium">
-          No subscription plans available.
-        </p>
-      </div>
-    );
+  if (!plans.length && !showBasicPlan) {
+    return <PlansComingSoon />;
   }
 
   return (
     <div className="w-full pt-3">
+      {!plans.length && <PlansComingSoon />}
       <div className="flex flex-wrap justify-center items-stretch gap-6">
         {(showBasicPlan ? [buildBasicPlan(plans), ...plans] : plans).map(
           (plan) => {

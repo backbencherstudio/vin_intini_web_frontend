@@ -222,7 +222,7 @@ export default function SubscriptionPayment({ pymentId }) {
 
   if (!canBuyOnWeb(plan)) {
     return (
-      <PlanUnavailable message="This plan is sold in the Mind Unite mobile app. Please subscribe from the app." />
+      <PlanUnavailable message="This plan will be available soon." />
     );
   }
 

@@ -35,7 +35,7 @@ async function Page({
     }
   })();
 
-  // A plan with no Stripe price is sold only in the App Store / Google Play: no card checkout here.
+  // Only plans with a Stripe price can be bought here; until Stripe is set up the page says plans are coming soon.
   const plans = (data?.data?.plans || []).filter(canBuyOnWeb);
   return (
     <div className="my-4 md:my-6">

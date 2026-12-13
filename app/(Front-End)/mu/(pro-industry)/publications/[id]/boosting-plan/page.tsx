@@ -349,8 +349,8 @@ function PublicationBoostingPlanContent() {
           </div>
         </Elements>
       ) : (
-        <div className="py-20 text-center text-sm text-red-500 font-medium">
-          Stripe Public Key is missing! Check your configuration.
+        <div className="py-20 text-center text-base text-descriptionColor font-medium">
+          Boosting will be available soon.
         </div>
       )}
     </div>
