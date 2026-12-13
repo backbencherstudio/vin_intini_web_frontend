@@ -434,6 +434,10 @@ function UserHeaderInfo() {
       (userProfileData?.subscription?.plan_type === "premium" ||
         Boolean(userProfileData?.subscription?.is_subscribed))
     : cachedTier === "premium";
+  // After a Premium plan ends the member can still open their publications (to see or delete them).
+  const showPublications =
+    isPremium ||
+    (isLoaded && !isIndustry && Number(userProfileData?.my_publications_count ?? 0) > 0);
 
   useEffect(() => {
     if (isLoaded) {
@@ -503,7 +507,7 @@ function UserHeaderInfo() {
               />
             </>
           )}
-          {isPremium && (
+          {showPublications && (
             <>
               <Link
                 href="/mu/premium/publications"

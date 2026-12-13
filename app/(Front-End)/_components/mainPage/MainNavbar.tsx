@@ -55,6 +55,9 @@ export default function MainNavbar() {
     !isIndustry &&
     (user?.subscription?.plan_type === "premium" ||
       Boolean(user?.subscription?.is_subscribed));
+  // After a Premium plan ends the member can still open their publications (to see or delete them).
+  const showPublications =
+    isPremium || (!isIndustry && Number(user?.my_publications_count ?? 0) > 0);
 
   const isActive = (href: string): boolean => {
     if (href === "/mu/home") {
@@ -393,7 +396,7 @@ export default function MainNavbar() {
               </Link>
             );
           })}
-          {isPremium && (
+          {showPublications && (
             <Link
               href="/mu/premium/publications"
               className={cn(
