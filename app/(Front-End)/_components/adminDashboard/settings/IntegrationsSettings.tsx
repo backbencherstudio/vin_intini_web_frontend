@@ -36,7 +36,7 @@ const FIELD_HINTS: Record<string, string> = {
   revenuecat_api_key:
     "RevenueCat → Project settings → API keys: a secret API key (v2, starts with sk_). Needed to verify boosts bought in the app.",
   revenuecat_project_id:
-    "The project ID in the RevenueCat dashboard address (…/projects/<project ID>/…).",
+    "RevenueCat → Project settings → General: the Project ID, starting with proj (not the part of the dashboard address).",
   revenuecat_webhook_secret:
     "RevenueCat → Integrations → Webhooks: the exact \"Authorization header value\" you set there.",
   revenuecat_api_base_url: "Leave blank to use https://api.revenuecat.com.",
