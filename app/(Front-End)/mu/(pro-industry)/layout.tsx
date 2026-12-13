@@ -116,11 +116,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     pathname === "/mu/post-job-position" ||
     /^\/mu\/job-listing\/[^/]+\/edit/.test(pathname) ||
     pathname === "/mu/products/create-products" ||
-    /^\/mu\/products\/[^/]+\/edit/.test(pathname);
+    /^\/mu\/products\/[^/]+\/(edit|boosting-plan)/.test(pathname);
   // Publications are a Premium feature as well, so either plan is enough.
   const needsAnyPlan =
     pathname === "/mu/publications/create" ||
-    /^\/mu\/publications\/[^/]+\/edit/.test(pathname);
+    /^\/mu\/publications\/[^/]+\/(edit|boosting-plan)/.test(pathname);
   const isBlockedByPlan =
     !isAdmin && ((needsIndustryPlan && !isIndustryPlan) || (needsAnyPlan && !hasAnyPlan));
 
@@ -146,7 +146,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <p className="text-sm text-amber-800">
                 You don&apos;t have an active Industry Pro plan. Your jobs,
                 products and publications stay live for everyone, and you can
-                still close, pause or delete them. Renew to post new ones or
+                still close, pause or delete them. Renew to post, boost or
                 make changes.
               </p>
               <Link
@@ -164,8 +164,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </p>
               <p className="text-sm text-descriptionColor mb-6">
                 {needsAnyPlan
-                  ? "Publishing and editing publications is part of Premium and Industry Pro. Your existing publications stay live."
-                  : "Posting and editing jobs and products is part of Industry Pro. Everything you already posted stays live for everyone."}
+                  ? "Publishing, editing and boosting publications is part of Premium and Industry Pro. Your existing publications stay live."
+                  : "Posting, editing and boosting jobs and products is part of Industry Pro. Everything you already posted stays live for everyone."}
               </p>
               <Link
                 href={needsAnyPlan ? "/mu/subscription" : "/mu/subscription?plan_type=industry"}

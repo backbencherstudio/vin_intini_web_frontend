@@ -3,7 +3,11 @@
 import { Eye, Pencil, Trash2, Zap } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import AdvertisementDeleteModal from "./AdvertisementDeleteModal";
+
+const PLAN_ENDED_HINT =
+  "Boosting and editing need an active Industry Pro plan. Your product stays live.";
 import AdvertismentViewModal from "./AdvertismentViewModal";
 
 interface ProductActionProps {
@@ -21,6 +25,12 @@ export default function ProductAction({
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const isRejected = row.status?.toLowerCase() === "rejected";
+  // After the Industry Pro plan ends the product stays live and can be viewed or deleted, not boosted or edited.
+  const { data: userProfileData } = useGetUserProfileQuery("user");
+  const canManage =
+    !userProfileData ||
+    Boolean(userProfileData?.user?.role?.toLowerCase()?.includes("admin")) ||
+    userProfileData?.subscription?.plan_type === "industry";
   const isBoosted = Boolean(
     row.is_boosted || (row.boost_days_left && row.boost_days_left > 0),
   );
@@ -43,11 +53,11 @@ export default function ProductAction({
             <Zap className="w-3.5 h-3.5 fill-white text-white shrink-0" />
             <span>Boosted</span>
           </button>
-        ) : isRejected ? (
+        ) : isRejected || !canManage ? (
           <button
             type="button"
             disabled
-            title="Rejected products cannot be boosted"
+            title={isRejected ? "Rejected products cannot be boosted" : PLAN_ENDED_HINT}
             className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-xs font-semibold flex items-center justify-center gap-1 cursor-not-allowed shrink-0 whitespace-nowrap"
           >
             <Zap className="w-3.5 h-3.5 fill-slate-300 shrink-0" />
@@ -85,11 +95,11 @@ export default function ProductAction({
         </button>
 
         {/* Edit Ad Button */}
-        {isRejected ? (
+        {isRejected || !canManage ? (
           <button
             type="button"
             disabled
-            title="Rejected by Admin — cannot be edited or reactivated"
+            title={isRejected ? "Rejected by Admin — cannot be edited or reactivated" : PLAN_ENDED_HINT}
             className="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed flex items-center justify-center shrink-0"
           >
             <Pencil className="w-4 h-4" />
