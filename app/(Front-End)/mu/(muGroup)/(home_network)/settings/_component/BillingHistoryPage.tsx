@@ -10,7 +10,9 @@ import {
   useGetSubscriptionStatusQuery,
   useCancelSubscriptionMutation,
   useResumeSubscriptionMutation,
+  useGetSubscriptionCardQuery,
 } from "@/feature/slice/subscriptionSlice";
+import UpdateCardModal from "./UpdateCardModal";
 import dayjs from "dayjs";
 import {
   CheckCircle2,
@@ -199,10 +201,29 @@ export default function BillingHistoryPage() {
   const activeSubscription = statusResponse?.data?.isActive
     ? statusResponse.data
     : null;
+  // A failed renewal whose grace days are over: the plan is paused until a card pays it.
+  const pausedForPayment = activeSubscription
+    ? null
+    : statusResponse?.data?.paymentIssue ?? null;
+  const subscriptionId =
+    activeSubscription?.id ??
+    activeSubscription?.subscription_id ??
+    pausedForPayment?.subscription_id;
+  const isCardBilled =
+    !!activeSubscription &&
+    activeSubscription.platform === "stripe" &&
+    !activeSubscription.isComplimentary;
+  // A renewal is unpaid (in grace or paused): canceling ends it now, a new card pays it now.
+  const isRenewalUnpaid = !!activeSubscription?.accessUntil || !!pausedForPayment;
+
+  const [cardModal, setCardModal] = useState<{ chargesNow: boolean } | null>(null);
+  const { data: cardResponse } = useGetSubscriptionCardQuery(subscriptionId, {
+    skip: !isCardBilled || !subscriptionId,
+  });
+  const currentCard = cardResponse?.data?.card;
 
   const handleCancelSubscription = async () => {
-    const subId =
-      activeSubscription?.id ?? activeSubscription?.subscription_id;
+    const subId = subscriptionId;
     if (!subId) return;
     try {
       const res = await cancelSubscription(subId).unwrap();
@@ -618,8 +639,8 @@ export default function BillingHistoryPage() {
                   Your last renewal payment didn&apos;t go through. You keep
                   your benefits until{" "}
                   {dayjs(activeSubscription.accessUntil).format("MMM DD, YYYY")}{" "}
-                  while we retry your card. Please make sure it has funds and
-                  hasn&apos;t expired, or contact your bank.
+                  while we retry your card. Update your card to pay now and
+                  keep your plan.
                 </p>
               ) : (
               <p className="text-sm text-descriptionColor">
@@ -637,9 +658,34 @@ export default function BillingHistoryPage() {
                 )}
               </p>
               )}
+              {isCardBilled && currentCard && (
+                <p className="flex items-center gap-2 text-xs text-descriptionColor pt-1">
+                  <CardBrandIcon brand={currentCard.brand} />
+                  <span className="tracking-wider">•••• {currentCard.last4}</span>
+                  {currentCard.exp_month && currentCard.exp_year && (
+                    <span>
+                      · Expires {String(currentCard.exp_month).padStart(2, "0")}/
+                      {String(currentCard.exp_year).slice(-2)}
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {isCardBilled && (
+                <button
+                  type="button"
+                  onClick={() => setCardModal({ chargesNow: isRenewalUnpaid })}
+                  className={
+                    isRenewalUnpaid
+                      ? "rounded-full bg-primaryColor px-4 py-2 text-xs sm:text-sm font-semibold text-whiteColor hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+                      : "rounded-full border border-borderColor px-4 py-2 text-xs sm:text-sm font-semibold text-headerColor hover:bg-bgColor transition-colors cursor-pointer whitespace-nowrap"
+                  }
+                >
+                  {isRenewalUnpaid ? "Update card and pay" : "Update card"}
+                </button>
+              )}
               {activeSubscription.isComplimentary ? (
                 <p className="max-w-xs text-xs text-descriptionColor sm:text-right">
                   Given to you at no charge, so there is nothing to pay or
@@ -681,6 +727,63 @@ export default function BillingHistoryPage() {
         </div>
       )}
 
+      {/* ----------------- Paused for payment (grace days over) ----------------- */}
+      {pausedForPayment && (
+        <div className="rounded-2xl border border-red-200 bg-red-50/60 p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3 py-1 text-xs font-semibold text-red-700">
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
+                  Paused
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold text-headerColor">
+                  {pausedForPayment.plan || "Your plan"}
+                </h3>
+              </div>
+              <p className="text-sm text-red-700 max-w-xl">
+                Your renewal payment
+                {pausedForPayment.amount
+                  ? ` of ${formatMoney(Number(pausedForPayment.amount))}`
+                  : ""}{" "}
+                didn&apos;t go through, so your premium features are paused.
+                Update your card to pay and turn them back on, or cancel the
+                plan and nothing more will be charged.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setCardModal({ chargesNow: true })}
+                className="rounded-full bg-primaryColor px-4 py-2 text-xs sm:text-sm font-semibold text-whiteColor hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+              >
+                Update card and pay
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCancelModal(true)}
+                className="rounded-full border border-redColor/40 px-4 py-2 text-xs sm:text-sm font-semibold text-redColor hover:bg-redColor/10 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Cancel Subscription
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {cardModal && subscriptionId && (
+        <UpdateCardModal
+          subscriptionId={subscriptionId}
+          chargesNow={cardModal.chargesNow}
+          onClose={() => setCardModal(null)}
+          onDone={() => {
+            setCardModal(null);
+            refetchStatus();
+            refetch();
+          }}
+        />
+      )}
+
       {/* Cancel Confirmation Dialog */}
       {showCancelModal && (
         <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
@@ -691,6 +794,14 @@ export default function BillingHistoryPage() {
                 Cancel Subscription?
               </h3>
             </div>
+            {isRenewalUnpaid ? (
+              <p className="text-sm text-descriptionColor leading-relaxed">
+                Your last renewal payment didn&apos;t go through. If you cancel,
+                your {activeSubscription?.plan?.name || pausedForPayment?.plan || "Premium"} plan
+                ends <span className="font-semibold text-headerColor">now</span> and
+                you won&apos;t be charged for it. Your profile and content stay as they are.
+              </p>
+            ) : (
             <p className="text-sm text-descriptionColor leading-relaxed">
               Are you sure you want to cancel your {activeSubscription?.plan?.name || "Premium"} subscription?
               You will continue to have access to your plan benefits until the end of your current billing period on{" "}
@@ -698,6 +809,7 @@ export default function BillingHistoryPage() {
                 {activeSubscription?.expiresAt ? dayjs(activeSubscription.expiresAt).format("MMM DD, YYYY") : "the end of the cycle"}
               </span>.
             </p>
+            )}
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
