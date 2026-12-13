@@ -60,7 +60,7 @@ type SubscriptionRow = {
 /** The confirmation the admin is looking at. */
 type PendingAction = {
   row: SubscriptionRow;
-  kind: "cancel_at_period_end" | "cancel_now" | "revoke" | "resume" | "switch_off";
+  kind: "cancel_at_period_end" | "cancel_now" | "resume" | "switch_off";
 };
 
 const ENDED_STATUSES = ["canceled", "cancelled", "expired", "incomplete_expired"];
@@ -174,7 +174,8 @@ const renewalCell = (row: SubscriptionRow) => {
 const rowAction = (row: SubscriptionRow): PendingAction["kind"] | null => {
   if (row.state === "ended") return null;
   if (row.platform === "complimentary") return "switch_off";
-  if (row.platform !== "stripe") return row.state === "canceling" ? null : "revoke";
+  // Apple and Google bill store subscriptions and do not let us cancel them: only the member can.
+  if (row.platform !== "stripe") return null;
   if (row.state === "canceling") return "resume";
   if (row.state === "past_due" || row.state === "incomplete") return "cancel_now";
   return "cancel_at_period_end";
@@ -183,7 +184,6 @@ const rowAction = (row: SubscriptionRow): PendingAction["kind"] | null => {
 const ACTION_LABEL: Record<PendingAction["kind"], string> = {
   cancel_at_period_end: "Cancel",
   cancel_now: "Cancel now",
-  revoke: "Revoke access",
   resume: "Undo cancel",
   switch_off: "Switch to Basic",
 };
@@ -211,13 +211,6 @@ const confirmCopy = (action: PendingAction) => {
         title: "Switch this member back to Basic?",
         body: `${row.subscriber} has ${row.plan} for free, given by an admin. Switching it off removes those features immediately and tells them by email. Nothing was charged, so nothing is refunded.`,
         confirm: "Switch to Basic",
-        danger: true,
-      };
-    case "revoke":
-      return {
-        title: "Revoke app store access?",
-        body: `${who} was bought in the ${PLATFORM_LABEL[row.platform]}. This removes their access immediately. Billing is managed by the store: the member must cancel there to stop being charged.`,
-        confirm: "Revoke access",
         danger: true,
       };
     default:
@@ -420,15 +413,18 @@ export default function OverViewTable({
       cell: (row) => {
         const kind = rowAction(row);
         if (!kind) {
+          if (row.state !== "ended" && row.platform !== "stripe" && row.platform !== "complimentary") {
+            return (
+              <span
+                className="whitespace-nowrap text-xs text-grayColor1"
+                title={`Billed by ${PLATFORM_LABEL[row.platform]}. Only the member can cancel it there, and refunds are handled by the store.`}
+              >
+                Managed in {PLATFORM_LABEL[row.platform]}
+              </span>
+            );
+          }
           return (
-            <span
-              className="text-grayColor1"
-              title={
-                row.state === "ended"
-                  ? "This subscription has ended"
-                  : "App store subscriptions can only be resumed by the member"
-              }
-            >
+            <span className="text-grayColor1" title="This subscription has ended">
               —
             </span>
           );

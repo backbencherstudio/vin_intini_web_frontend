@@ -215,6 +215,13 @@ export default function BillingHistoryPage() {
     !activeSubscription.isComplimentary;
   // A renewal is unpaid (in grace or paused): canceling ends it now, a new card pays it now.
   const isRenewalUnpaid = !!activeSubscription?.accessUntil || !!pausedForPayment;
+  // App Store / Google Play bill these: the member fixes payment or cancels in the store, not here.
+  const isStoreBilled = activeSubscription?.platform === "revenuecat";
+  const isStorePaused = pausedForPayment?.platform === "revenuecat";
+  const storeOf = (store?: string | null) =>
+    store === "PLAY_STORE" ? "Google Play" : "the App Store";
+  const storeTitleOf = (store?: string | null) =>
+    store === "PLAY_STORE" ? "Google Play" : "App Store";
 
   const [cardModal, setCardModal] = useState<{ chargesNow: boolean } | null>(null);
   const { data: cardResponse } = useGetSubscriptionCardQuery(subscriptionId, {
@@ -634,6 +641,17 @@ export default function BillingHistoryPage() {
                     ? `Access until ${dayjs(activeSubscription.expiresAt).format("MMM DD, YYYY")}`
                     : "No end date"}
                 </p>
+              ) : activeSubscription.accessUntil && isStoreBilled ? (
+                <p className="text-sm text-red-700 max-w-xl">
+                  Your last renewal payment in{" "}
+                  {storeOf(activeSubscription.store)} didn&apos;t go through.
+                  You keep your benefits until{" "}
+                  {dayjs(activeSubscription.accessUntil).format("MMM DD, YYYY")}{" "}
+                  while {storeOf(activeSubscription.store)} tries again. Update
+                  your payment method in your{" "}
+                  {storeTitleOf(activeSubscription.store)} account to keep your
+                  plan.
+                </p>
               ) : activeSubscription.accessUntil ? (
                 <p className="text-sm text-red-700 max-w-xl">
                   Your last renewal payment didn&apos;t go through. You keep
@@ -691,14 +709,28 @@ export default function BillingHistoryPage() {
                   Given to you at no charge, so there is nothing to pay or
                   cancel. When it ends, your account returns to Basic.
                 </p>
-              ) : activeSubscription.platform === "revenuecat" ? (
-                <p className="max-w-xs text-xs text-descriptionColor sm:text-right">
-                  Billed by{" "}
-                  {activeSubscription.store === "PLAY_STORE" ? "Google Play" : "the App Store"}. Manage or
-                  cancel it in your{" "}
-                  {activeSubscription.store === "PLAY_STORE" ? "Google Play" : "App Store"} subscription
-                  settings.
-                </p>
+              ) : isStoreBilled ? (
+                <div className="flex max-w-xs flex-col gap-2 sm:items-end">
+                  <p className="text-xs text-descriptionColor sm:text-right">
+                    Billed by {storeOf(activeSubscription.store)}. Manage or
+                    cancel it in your {storeTitleOf(activeSubscription.store)}{" "}
+                    subscription settings.
+                  </p>
+                  {activeSubscription.manageUrl && (
+                    <a
+                      href={activeSubscription.manageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={
+                        activeSubscription.accessUntil
+                          ? "rounded-full bg-primaryColor px-4 py-2 text-xs sm:text-sm font-semibold text-whiteColor hover:opacity-90 transition-opacity whitespace-nowrap"
+                          : "rounded-full border border-borderColor px-4 py-2 text-xs sm:text-sm font-semibold text-headerColor hover:bg-bgColor transition-colors whitespace-nowrap"
+                      }
+                    >
+                      Open {storeTitleOf(activeSubscription.store)} subscriptions
+                    </a>
+                  )}
+                </div>
               ) : activeSubscription.willRenew ? (
                 <button
                   type="button"
@@ -741,6 +773,16 @@ export default function BillingHistoryPage() {
                   {pausedForPayment.plan || "Your plan"}
                 </h3>
               </div>
+              {isStorePaused ? (
+                <p className="text-sm text-red-700 max-w-xl">
+                  Your renewal payment in {storeOf(pausedForPayment.store)}{" "}
+                  didn&apos;t go through, so your premium features are paused.
+                  Update your payment method in your{" "}
+                  {storeTitleOf(pausedForPayment.store)} account to turn them
+                  back on. If you no longer want the plan, cancel it there so{" "}
+                  {storeOf(pausedForPayment.store)} stops trying to charge you.
+                </p>
+              ) : (
               <p className="text-sm text-red-700 max-w-xl">
                 Your renewal payment
                 {pausedForPayment.amount
@@ -750,7 +792,20 @@ export default function BillingHistoryPage() {
                 Update your card to pay and turn them back on, or cancel the
                 plan and nothing more will be charged.
               </p>
+              )}
             </div>
+            {isStorePaused ? (
+              pausedForPayment.manageUrl && (
+                <a
+                  href={pausedForPayment.manageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-primaryColor px-4 py-2 text-xs sm:text-sm font-semibold text-whiteColor hover:opacity-90 transition-opacity whitespace-nowrap"
+                >
+                  Open {storeTitleOf(pausedForPayment.store)} subscriptions
+                </a>
+              )
+            ) : (
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -767,6 +822,7 @@ export default function BillingHistoryPage() {
                 Cancel Subscription
               </button>
             </div>
+            )}
           </div>
         </div>
       )}

@@ -31,6 +31,23 @@ const titleCase = (value: string) =>
     .replace(/\bApi\b/g, "API")
     .replace(/\bOauth\b/g, "OAuth");
 
+/** Where each RevenueCat value comes from, so the app's purchases reach the right member. */
+const FIELD_HINTS: Record<string, string> = {
+  revenuecat_api_key:
+    "RevenueCat → Project settings → API keys: a secret API key (v2, starts with sk_). Needed to verify boosts bought in the app.",
+  revenuecat_project_id:
+    "The project ID in the RevenueCat dashboard address (…/projects/<project ID>/…).",
+  revenuecat_webhook_secret:
+    "RevenueCat → Integrations → Webhooks: the exact \"Authorization header value\" you set there.",
+  revenuecat_api_base_url: "Leave blank to use https://api.revenuecat.com.",
+  revenuecat_app_user_id_strategy:
+    "How the app signs members in to RevenueCat (Purchases.logIn). Use the Mind Unite user ID unless the app uses email.",
+};
+
+const revenueCatWebhookUrl = `${(
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://vini.softvenceomegaforce.cloud/api"
+).replace(/\/+$/, "")}/webhooks/revenuecat`;
+
 const integrationTitle = (
   section: string,
   entries: IntegrationSettings[string],
@@ -220,6 +237,18 @@ export default function IntegrationsSettings() {
           </DialogHeader>
 
           <form id="integration-settings-form" onSubmit={saveSection}>
+            {activeSection === "revenuecat" && (
+              <div className="mb-3 rounded-lg border border-sky-100 bg-sky-50 px-4 py-3 text-xs text-sky-800 space-y-1">
+                <p>
+                  In RevenueCat, add a webhook with this URL:{" "}
+                  <span className="font-mono break-all">{revenueCatWebhookUrl}</span>
+                </p>
+                <p>
+                  Each plan and boost package also needs its App Store and
+                  Google Play product IDs, set on the plan and package pages.
+                </p>
+              </div>
+            )}
             <div className="grid gap-4 py-2 md:grid-cols-2">
               {selectedEntries.map(({ key, value }) => {
                 const secret = secretPattern.test(key);
@@ -243,6 +272,26 @@ export default function IntegrationsSettings() {
                     className="font-mono text-xs"
                     containerClassName="md:col-span-2"
                   />
+                ) : key === "revenuecat_app_user_id_strategy" ? (
+                  <div key={key} className="space-y-1.5">
+                    <label className="block text-sm font-medium text-headerColor">
+                      {titleCase(key)}
+                    </label>
+                    <select
+                      value={values[key] || "user_id"}
+                      onChange={(event) =>
+                        setValues((current) => ({
+                          ...current,
+                          [key]: event.target.value,
+                        }))
+                      }
+                      className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-headerColor focus:border-primaryColor focus:outline-none"
+                    >
+                      <option value="user_id">Mind Unite user ID</option>
+                      <option value="email">Email address</option>
+                    </select>
+                    <p className="text-xs text-gray-500">{FIELD_HINTS[key]}</p>
+                  </div>
                 ) : key === "broadcast_driver" || key === "reverb_scheme" ? (
                   <div key={key} className="space-y-1.5">
                     <label className="block text-sm font-medium text-headerColor">
@@ -273,19 +322,23 @@ export default function IntegrationsSettings() {
                     </select>
                   </div>
                 ) : (
-                  <CustomInput
-                    key={key}
-                    label={titleCase(key)}
-                    type={secret ? "password" : "text"}
-                    value={values[key] ?? ""}
-                    onChange={(event) =>
-                      setValues((current) => ({
-                        ...current,
-                        [key]: event.target.value,
-                      }))
-                    }
-                    placeholder={placeholder}
-                  />
+                  <div key={key} className="space-y-1">
+                    <CustomInput
+                      label={titleCase(key)}
+                      type={secret ? "password" : "text"}
+                      value={values[key] ?? ""}
+                      onChange={(event) =>
+                        setValues((current) => ({
+                          ...current,
+                          [key]: event.target.value,
+                        }))
+                      }
+                      placeholder={placeholder}
+                    />
+                    {FIELD_HINTS[key] && (
+                      <p className="text-xs text-gray-500">{FIELD_HINTS[key]}</p>
+                    )}
+                  </div>
                 );
               })}
             </div>

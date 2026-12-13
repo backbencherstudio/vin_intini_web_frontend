@@ -86,6 +86,8 @@ const emptyForm: BoostPackagePayload = {
   description: "",
   priority_weight: 0,
   status: "active",
+  revenuecat_store_identifier_ios: "",
+  revenuecat_store_identifier_android: "",
 };
 
 const getImpressionBoxStyle = (index: number) => {
@@ -240,6 +242,8 @@ export default function AdvertisementTable({
       description: item.description ?? "",
       priority_weight: item.priority_weight,
       status: item.status,
+      revenuecat_store_identifier_ios: item.revenuecat_store_identifier_ios ?? "",
+      revenuecat_store_identifier_android: item.revenuecat_store_identifier_android ?? "",
     });
     setModalOpen(true);
   };
@@ -281,6 +285,8 @@ export default function AdvertisementTable({
       duration_days: Number(form.duration_days),
       price: Number(form.price),
       priority_weight: Number(form.priority_weight ?? 0),
+      revenuecat_store_identifier_ios: form.revenuecat_store_identifier_ios?.trim() || null,
+      revenuecat_store_identifier_android: form.revenuecat_store_identifier_android?.trim() || null,
     };
     try {
       if (selected) {
@@ -1017,6 +1023,29 @@ export default function AdvertisementTable({
               }
             />
           </Field>
+          <Field label="App Store product ID">
+            <CustomInput
+              placeholder="e.g. boost_product_7d"
+              value={form.revenuecat_store_identifier_ios ?? ""}
+              onChange={(e) =>
+                setForm({ ...form, revenuecat_store_identifier_ios: e.target.value })
+              }
+            />
+          </Field>
+          <Field label="Google Play product ID">
+            <CustomInput
+              placeholder="e.g. boost_product_7d_gp"
+              value={form.revenuecat_store_identifier_android ?? ""}
+              onChange={(e) =>
+                setForm({ ...form, revenuecat_store_identifier_android: e.target.value })
+              }
+            />
+          </Field>
+          <p className="sm:col-span-2 -mt-2 text-xs text-gray-500">
+            The in-app product IDs for this package in App Store Connect and
+            the Google Play Console. Without them, this package can be bought
+            on the website only.
+          </p>
           <Field label="Description" className="sm:col-span-2">
             <CustomTextArea
               rows={2}

@@ -21,6 +21,9 @@ export interface BoostPackage {
   sort_order?: number;
   status: "active" | "inactive";
   is_active: boolean;
+  /** App Store / Google Play product ids: a package without them cannot be bought in the app. */
+  revenuecat_store_identifier_ios?: string | null;
+  revenuecat_store_identifier_android?: string | null;
   active_campaigns_count?: number;
   total_campaigns_count?: number;
 }
@@ -43,7 +46,7 @@ export interface BoostPackagesResponse {
 }
 
 export type BoostPackagePayload = Pick<BoostPackage, "name" | "target_entity" | "duration_days" | "price"> &
-  Partial<Pick<BoostPackage, "placements" | "estimated_impressions" | "badge" | "promotion_highlight" | "description" | "features" | "priority_weight" | "sort_order" | "status">>;
+  Partial<Pick<BoostPackage, "placements" | "estimated_impressions" | "badge" | "promotion_highlight" | "description" | "features" | "priority_weight" | "sort_order" | "status" | "revenuecat_store_identifier_ios" | "revenuecat_store_identifier_android">>;
 
 export interface BoostSettings {
   custom_slider: { enabled: boolean; daily_rate: number; currency: string; min_days: number; max_days: number; daily_estimated_impressions_min: number; daily_estimated_impressions_max: number };

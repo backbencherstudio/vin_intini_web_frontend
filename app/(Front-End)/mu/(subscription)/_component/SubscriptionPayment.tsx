@@ -47,6 +47,8 @@ const CheckoutForm = ({ planDetails }: { planDetails: CheckoutPlan }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [errorMessage, setErrorMessage] = useState("");
+  // The member already pays in the App Store / Google Play: where to manage that subscription.
+  const [storeManageUrl, setStoreManageUrl] = useState<string | null>(null);
   // Covers the Stripe call too, not only the request to our API: no second tap while it runs.
   const [isSubmitting, setIsSubmitting] = useState(false);
   const route = useRouter();
@@ -66,6 +68,7 @@ const CheckoutForm = ({ planDetails }: { planDetails: CheckoutPlan }) => {
     }
 
     setErrorMessage("");
+    setStoreManageUrl(null);
     setIsSubmitting(true);
 
     try {
@@ -105,6 +108,7 @@ const CheckoutForm = ({ planDetails }: { planDetails: CheckoutPlan }) => {
           err?.message ||
           "Something went wrong. Please try again.",
       );
+      setStoreManageUrl(err?.data?.data?.manageUrl ?? null);
       setIsSubmitting(false);
     }
   };
@@ -161,6 +165,18 @@ const CheckoutForm = ({ planDetails }: { planDetails: CheckoutPlan }) => {
 
             {errorMessage && (
               <p className="text-sm text-red-500 font-medium">{errorMessage}</p>
+            )}
+            {storeManageUrl && (
+              <a
+                href={storeManageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-sm font-semibold text-primaryColor underline underline-offset-2"
+              >
+                {storeManageUrl.includes("play.google.com")
+                  ? "Open Google Play subscriptions"
+                  : "Open App Store subscriptions"}
+              </a>
             )}
 
             <ButtonReuseable
