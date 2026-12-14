@@ -28,7 +28,8 @@ import {
   PlusUserIcon,
   UnfollowUserIcon,
 } from "@/public/svgIcons/Icons";
-import { Ban, ChevronDown, Flag, MoreVertical } from "lucide-react";
+import { Ban, ChevronDown, Clock, Flag, MoreVertical } from "lucide-react";
+import WithdrawInvitationDialog from "../network/WithdrawInvitationDialog";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -48,6 +49,7 @@ function ProfileConnectionAction({ profileData, userId }: any) {
     useStartConversationMutation();
   const [blockUser, { isLoading: isBlockingUser }] = useBlockUserMutation();
   const [reportOpen, setReportOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   const router = useRouter();
   const [sendRequest, { isLoading }] = useSendRequestMutation();
@@ -95,6 +97,16 @@ function ProfileConnectionAction({ profileData, userId }: any) {
     } catch (error) {
       console.error("Error sending connection request:", error);
       toast.error("Failed to send connection request.");
+    }
+  };
+
+  const handleWithdraw = async () => {
+    try {
+      await removeConnection({ id: userId || profileData?.id }).unwrap();
+      toast.success("Invitation withdrawn.");
+      setWithdrawOpen(false);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not withdraw the invitation.");
     }
   };
 
@@ -177,20 +189,16 @@ function ProfileConnectionAction({ profileData, userId }: any) {
           )}
           {profileData?.connection_status?.state === "pending_sent" && (
             <div className="flex items-center gap-4">
-              <ButtonReuseable
-                title={"Request Sent"}
-                icon={<PlusUserIcon />}
-                disabled={false}
-                loading={false}
-                className="bg-bgColor! text-descriptionColor! py-2!"
-              />
-              <ButtonReuseable
-                title={"Cancel"}
-                sendingMsg={"Cancel"}
-                loading={isRemovingConnection}
-                onClick={() => handleConnectionAction("remove")}
-                className=" bg-whiteColor!   text-blackColor! border py-2!"
-              />
+              {/* LinkedIn-style: one "Pending" button; clicking it asks to withdraw. */}
+              <button
+                type="button"
+                onClick={() => setWithdrawOpen(true)}
+                title="Withdraw invitation"
+                className="flex h-10.25 items-center gap-2 rounded-md border border-borderColor bg-white px-4 py-2 text-sm font-medium text-descriptionColor transition-colors hover:bg-gray-50 hover:text-headerColor cursor-pointer"
+              >
+                <Clock className="h-4 w-4 shrink-0" />
+                <span>Pending</span>
+              </button>
               {canDirectMessage && (
                 <ButtonReuseable
                   onClick={handleMessageCreate}
@@ -256,7 +264,7 @@ function ProfileConnectionAction({ profileData, userId }: any) {
                   type="button"
                   aria-label="Profile safety options"
                   title="More options"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </button>
@@ -297,6 +305,19 @@ function ProfileConnectionAction({ profileData, userId }: any) {
           )}
         </div>
       )}
+
+      <WithdrawInvitationDialog
+        open={withdrawOpen}
+        setOpen={setWithdrawOpen}
+        userName={
+          profileData?.name ||
+          [profileData?.first_name, profileData?.last_name]
+            .filter(Boolean)
+            .join(" ")
+        }
+        isLoading={isRemovingConnection}
+        onConfirm={handleWithdraw}
+      />
 
       {profileData?.id && (
         <ReportDialog

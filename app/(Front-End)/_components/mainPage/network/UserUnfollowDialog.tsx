@@ -40,7 +40,7 @@ function UserUnfollowDialog({
           <div className="flex mt-6 items-center justify-center gap-3">
             <button
               type="button"
-              className="px-6 rounded-full py-2 cursor-pointer  text-base font-semibold text-descriptionColor transition-all hover:bg-bgLightColor hover:shadow active:scale-95"
+              className="px-6 rounded-full border border-borderColor py-2 cursor-pointer  text-base font-semibold text-descriptionColor transition-all hover:bg-bgLightColor hover:shadow active:scale-95"
               onClick={() => setOpen(false)}
             >
               Cancel
