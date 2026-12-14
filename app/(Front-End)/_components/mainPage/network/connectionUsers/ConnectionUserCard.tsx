@@ -1,5 +1,6 @@
 import { mutualConnectionsLabel } from "@/lib/utils";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
+import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
 import { useSendRequestMutation } from "@/feature/slice/connect/connectSlice";
 import { ConnectionRequestType } from "@/lib/type";
 import emptyImage from "@/public/empty_user.jpg";
@@ -58,7 +59,7 @@ function ConnectionUserCard({
 
   return (
     <div>
-      <article className="overflow-hidden group rounded-md hover:bg-lightGreenColor/20 hover:border-lightGreenColor hover:shadow-lg transition-all duration-200 flex flex-col h-full justify-between border border-borderColor bg-white">
+      <article className="relative overflow-hidden group rounded-md hover:bg-lightGreenColor/20 hover:border-lightGreenColor hover:shadow-lg transition-all duration-200 flex flex-col h-full justify-between border border-borderColor bg-white">
         <div className="">
           <Image
             src={user?.cover_image_url || coverImage}
@@ -80,7 +81,7 @@ function ConnectionUserCard({
             <div className="text-center px-1">
               <Link
                 href={`/mu/profile/${user?.username}`}
-                className="mt-3 line-clamp-2  text-base font-semibold leading-[1.2] text-headerColor"
+                className="mt-3 line-clamp-2  text-base font-semibold leading-[1.2] text-headerColor after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-primaryColor"
               >
                 {user?.name}{" "}
                 <VerifiedBadge
@@ -122,7 +123,7 @@ function ConnectionUserCard({
                 (!is_connectable && !isCurrentlyPending) ||
                 isCurrentlyPending
               }
-              className="mt-3 px-4 py-1 disabled:bg-bgColor disabled:border-borderColor disabled:text-grayColor1 disabled:shadow-transparent disabled:cursor-not-allowed  rounded-lg leading-[140%] border border-lightGreenColor hover:border-primaryColor cursor-pointer hover:shadow-lg shadow-primaryColor/50 text-[14px] text-primaryColor hover:bg-primaryColor font-semibold hover:text-whiteColor transition-colors duration-200 "
+              className={`${BUTTON_STYLES.primary} relative z-10 mt-3 bg-white disabled:cursor-not-allowed disabled:border-borderColor disabled:bg-bgColor disabled:text-grayColor1 disabled:hover:shadow-none`}
             >
               {isCurrentlyPending
                 ? "Request Send"

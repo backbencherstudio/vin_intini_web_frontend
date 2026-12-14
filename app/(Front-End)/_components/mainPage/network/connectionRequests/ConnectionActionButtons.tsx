@@ -125,7 +125,7 @@ export const ConnectionActionButtons = ({
                 <button
                   disabled={isRejecting}
                   onClick={() => handleConnectionAction("ignore")}
-                  className={`${BUTTON_STYLES.secondary} disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-bgColor`}
+                  className={`${BUTTON_STYLES.secondary} border border-borderColor disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-bgColor`}
                 >
                   {isRejecting ? "Ignoring..." : "Ignore"}
                 </button>
