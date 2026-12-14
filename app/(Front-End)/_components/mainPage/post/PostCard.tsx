@@ -228,10 +228,17 @@ function PostCard({
 
       {rawDescription && (
         <div className="mt-4 space-y-1">
+          {/*
+            Collapsed: 3 lines under media, 5 for a text-only post. Blank lines are hidden
+            while collapsed (line-clamp would count each as a full line) and leave a small
+            gap instead; "See more" shows the text exactly as written.
+          */}
           <div
             ref={contentRef}
             className={`wrap-break-word text-[16px] leading-7 text-headerColor/85 [&_p]:min-h-6  overflow-hidden ${
-              !isExpanded ? "line-clamp-3" : ""
+              !isExpanded
+                ? `${mediaItems.length > 0 ? "line-clamp-3" : "line-clamp-5"} [&_p:has(>br:only-child)]:hidden [&_p:has(>br:only-child)+p]:mt-3`
+                : ""
             }`}
             style={{
               fontFamily:

@@ -65,7 +65,7 @@ async function GroupSidbar() {
             </div>
           ))}
         {groups.length === 0 && (
-          <div className="py-10 border border-dashed rounded-sm font-semibold border-primaryColor  text-center text-base text-primaryColor">
+          <div className="mt-4 py-10 border border-dashed rounded-sm font-semibold border-primaryColor  text-center text-base text-primaryColor">
             No group suggestions available.
           </div>
         )}
