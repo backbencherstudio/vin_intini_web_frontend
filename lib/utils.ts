@@ -303,3 +303,24 @@ export function formatContentForDisplay(content?: string): string {
   }
   return textToHtml(content);
 }
+/**
+ * Text after the first mutual connection's name: " is a mutual connection",
+ * " and 1 other mutual connection", " and 4 other mutual connections".
+ * `count` is the total, the named person included.
+ */
+export function mutualConnectionsSuffix(count: number): string {
+  const others = Math.max(0, Math.floor(Number(count) || 0) - 1);
+
+  if (others === 0) {
+    return " is a mutual connection";
+  }
+
+  return ` and ${others} other mutual connection${others === 1 ? "" : "s"}`;
+}
+
+/** "1 mutual connection", "3 mutual connections". */
+export function mutualConnectionsLabel(count: number): string {
+  const total = Math.max(0, Math.floor(Number(count) || 0));
+
+  return `${total} mutual connection${total === 1 ? "" : "s"}`;
+}

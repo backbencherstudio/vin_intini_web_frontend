@@ -1,3 +1,4 @@
+import { mutualConnectionsSuffix } from "@/lib/utils";
 import emptyImage from "@/public/empty_user.jpg";
 import { GroupUserIcon } from "@/public/svgIcons/Icons";
 import { ImageIcon } from "lucide-react";
@@ -80,10 +81,8 @@ function GroupInvitationCard({ item }: { item: any }) {
                       className="text-headerColor"
                     >
                       {item?.mutual_connections[0]?.name}
-                    </Link>{" "}
-                    {item?.mutual_connections_count > 1 &&
-                      "and " + item?.mutual_connections_count + " others "}{" "}
-                    mutual connections
+                    </Link>
+                    {mutualConnectionsSuffix(item?.mutual_connections_count)}
                   </span>
                 </div>
               ) : null}

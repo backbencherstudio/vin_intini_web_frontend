@@ -1,3 +1,4 @@
+import { mutualConnectionsLabel } from "@/lib/utils";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { useSendRequestMutation } from "@/feature/slice/connect/connectSlice";
 import { ConnectionRequestType } from "@/lib/type";
@@ -107,7 +108,7 @@ function ConnectionUserCard({
                 className="h-5 w-5 rounded-full object-cover"
               />
               <span className="truncate">
-                {mutual_connections_count} Mutual Connections
+                {mutualConnectionsLabel(mutual_connections_count)}
               </span>
             </div>
           )}

@@ -1,4 +1,5 @@
 "use client";
+import { mutualConnectionsSuffix } from "@/lib/utils";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import ProfileHeroSkeleton from "@/components/reusable/All Skleton/ProfileHeroSkeleton";
 import ImageManipulatorDialog from "@/components/reusable/ImageManipulatorDialog";
@@ -215,8 +216,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
     if (mutualCount === 2 && mutualPreview[1]?.full_name) {
       return `${first} and ${mutualPreview[1].full_name} are mutual connections`;
     }
-    const others = mutualCount - 1;
-    return `${first} and ${others} ${others === 1 ? "other" : "others"} mutual ${others === 1 ? "connection" : "connections"}`;
+    return `${first}${mutualConnectionsSuffix(mutualCount)}`;
   })();
 
   return (

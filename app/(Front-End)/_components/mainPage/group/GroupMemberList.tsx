@@ -1,4 +1,5 @@
 "use client";
+import { mutualConnectionsLabel } from "@/lib/utils";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { GroupMemberListSkeleton } from "@/components/reusable/All Skleton/GroupMemberListSkeleton";
 import Error from "@/components/reusable/Error";
@@ -36,7 +37,7 @@ const GroupMemberList = ({ groupId }: { groupId: string }) => {
         {/* Mutual Connections Section */}
         <div className="mb-6">
           <p className="mb-3 text-[14px] text-gray-500">
-            {data?.data?.mutual_members_count || 0} mutual connections
+            {mutualConnectionsLabel(data?.data?.mutual_members_count || 0)}
           </p>
 
           <div className="flex items-center">

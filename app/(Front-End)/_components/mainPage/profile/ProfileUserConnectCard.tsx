@@ -1,3 +1,4 @@
+import { mutualConnectionsLabel } from "@/lib/utils";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
 import {
@@ -94,7 +95,7 @@ function ProfileUserConnectCard({ profile }: any) {
                   className="h-5 w-5 rounded-full object-cover"
                 />
                 <span className="truncate">
-                  {mutual_connections_count} Mutual Connections
+                  {mutualConnectionsLabel(mutual_connections_count)}
                 </span>
               </div>
             )}

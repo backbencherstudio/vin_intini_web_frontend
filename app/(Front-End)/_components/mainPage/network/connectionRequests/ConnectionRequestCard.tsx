@@ -1,5 +1,6 @@
 "use client";
 
+import { mutualConnectionsSuffix } from "@/lib/utils";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { ConnectionRequestType } from "@/lib/type";
 import emptyImage from "@/public/empty_user.jpg";
@@ -100,9 +101,7 @@ function ConnectionRequestCard({
                 >
                   {firstMutual?.name}
                 </Link>
-                {mutualCount > 1
-                  ? ` and ${mutualCount - 1} other${mutualCount - 1 > 1 ? "s" : ""} mutual connections`
-                  : " is a mutual connection"}
+                {mutualConnectionsSuffix(mutualCount)}
               </span>
             </div>
           )}
