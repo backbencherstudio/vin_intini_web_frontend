@@ -203,7 +203,7 @@ function NotificationPage() {
             const isProfileViewAlert =
               rawType === "ProfileViewsDigestNotification" ||
               (rawType === "ProfileViewedNotification" &&
-                !item?.data?.sender_username);
+                !item?.data?.sender_id);
 
             const rawSender =
               item?.data?.sender_name ||

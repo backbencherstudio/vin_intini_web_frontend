@@ -17,18 +17,20 @@ export default function PublicProfileView({ userId }: { userId: string }) {
   });
   const [recordProfileView] = useRecordProfileViewMutation();
   const recordedFor = useRef<string | null>(null);
-  const profileUsername: string | undefined = data?.data?.username;
+  // Members without a username yet are addressed by id, as in profile links.
+  const profileKey: string | undefined =
+    data?.data?.username || (data?.data?.id ? String(data.data.id) : undefined);
   const isOwnProfile = Boolean(data?.data?.is_own_profile);
 
   // Count a visit only when this page actually opens someone else's profile,
   // once per profile; the server also merges repeat visits on the same day.
   useEffect(() => {
-    if (!profileUsername || isOwnProfile || recordedFor.current === profileUsername) {
+    if (!profileKey || isOwnProfile || recordedFor.current === profileKey) {
       return;
     }
-    recordedFor.current = profileUsername;
-    recordProfileView(profileUsername).catch(() => undefined);
-  }, [profileUsername, isOwnProfile, recordProfileView]);
+    recordedFor.current = profileKey;
+    recordProfileView(profileKey).catch(() => undefined);
+  }, [profileKey, isOwnProfile, recordProfileView]);
 
   if (isLoading && !isError) {
     return (

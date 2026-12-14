@@ -40,14 +40,16 @@ function AnonymousViewerRow({ viewer }: { viewer: ProfileViewerType }) {
 }
 
 function ViewerRow({ viewer }: { viewer: ProfileViewerType }) {
-  if (viewer.is_anonymous || !viewer.username) {
+  // Some members have no username yet; their profile opens by id, like everywhere else.
+  const profileId = viewer.username || viewer.id;
+  if (viewer.is_anonymous || !profileId) {
     return <AnonymousViewerRow viewer={viewer} />;
   }
 
   return (
     <li className="border-b border-borderColor last:border-b-0">
       <Link
-        href={`/mu/profile/${viewer.username}`}
+        href={`/mu/profile/${profileId}`}
         className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-bgColor"
       >
         <Image
