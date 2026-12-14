@@ -1,5 +1,6 @@
 import PostUploadDock from "@/components/reusable/PostUploadDock";
 import ReduxProvider from "@/components/reusable/ReduxProvider";
+import ScrollToTopOnNavigate from "@/components/reusable/ScrollToTopOnNavigate";
 import { AppConfig } from "@/config/app.config";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
@@ -45,6 +46,7 @@ export default function RootLayout({
           shadow="0 0 10px #04a1b7,0 0 5px #04a1b7"
           zIndex={99999}
         />
+        <ScrollToTopOnNavigate />
         <Toaster containerStyle={{ zIndex: 100000 }} />
         <ReduxProvider>
           {children}
