@@ -40,6 +40,13 @@ export const likeSlice = baseApiSlice.injectEndpoints({
       invalidatesTags: ["Comment", "Post"],
     }),
 
+    toggleSavePost: builder.mutation({
+      query: ({ postId }) => ({
+        url: `/toggle-save/${postId}`,
+        method: "POST",
+      }),
+    }),
+
     commentLikePost: builder.mutation({
       query: ({ commentId }) => ({
         url: `/comment-toggle-like/${commentId}`,
@@ -64,6 +71,7 @@ export const {
   useGetCommentLikeListByPostIdQuery,
   useLikePostMutation,
   usePostToggleLikeMutation,
+  useToggleSavePostMutation,
   useCommentLikePostMutation,
   useReplyToggleLikeByIdMutation,
 } = likeSlice;

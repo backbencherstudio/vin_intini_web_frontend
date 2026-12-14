@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSendRequestMutation } from "@/feature/slice/connect/connectSlice";
 import { useFollowIndustryMutation } from "@/feature/slice/jobs/industrySlice";
+import { useToggleSavePostMutation } from "@/feature/slice/post/likeSlice";
 import {
   resetPostComposeState,
   setCommentControl,
@@ -20,7 +21,7 @@ import {
   useGetUserProfileQuery,
 } from "@/feature/slice/user/userSlice";
 import { PostFeedType } from "@/lib/type";
-import { Flag, MoreVertical } from "lucide-react";
+import { Bookmark, BookmarkCheck, Flag, MoreVertical } from "lucide-react";
 import {
   DeleteIcon,
   PencileIcon,
@@ -68,6 +69,26 @@ function PostAction({ post, meta }: PostCardProps) {
   useEffect(() => {
     setIsIndustryFollowing(Boolean(industry?.is_following));
   }, [industry?.is_following]);
+
+  // null until the member toggles; then the server's answer wins over the feed's flag.
+  const [savedOverride, setSavedOverride] = useState<boolean | null>(null);
+  const isSaved = savedOverride ?? Boolean(post?.saved_by_me);
+  const [toggleSavePost, { isLoading: isSaving }] = useToggleSavePostMutation();
+
+  const handleToggleSave = async () => {
+    if (!post?.id || isSaving) return;
+
+    try {
+      const result = await toggleSavePost({ postId: post.id }).unwrap();
+      const saved = Boolean(result?.data?.saved);
+      setSavedOverride(saved);
+      toast.success(saved ? "Post saved" : "Removed from saved posts");
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message || "Could not update saved posts. Please try again.",
+      );
+    }
+  };
 
   const handleFollowIndustry = async () => {
     if (!industry?.id || isFollowingIndustry) return;
@@ -155,7 +176,8 @@ function PostAction({ post, meta }: PostCardProps) {
                   : action_label}
             </button>
           )}
-        {(can_edit ||
+        {(Boolean(post?.id && currentUserId) ||
+          can_edit ||
           can_delete ||
           meta?.is_creator ||
           meta?.is_own_profile ||
@@ -179,6 +201,24 @@ function PostAction({ post, meta }: PostCardProps) {
               sideOffset={6}
               className="w-44 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 space-y-0.5"
             >
+              {Boolean(post?.id && currentUserId) && (
+                <DropdownMenuItem
+                  disabled={isSaving}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setMenuOpen(false);
+                    handleToggleSave();
+                  }}
+                  className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
+                >
+                  {isSaved ? (
+                    <BookmarkCheck className="h-4 w-4 text-primaryColor shrink-0" />
+                  ) : (
+                    <Bookmark className="h-4 w-4 text-gray-600 shrink-0" />
+                  )}
+                  {isSaved ? "Unsave post" : "Save post"}
+                </DropdownMenuItem>
+              )}
               {Boolean(can_delete || meta?.is_creator || meta?.is_own_profile) && (
                 <DropdownMenuItem
                   onSelect={(event) => {
@@ -252,9 +292,7 @@ function PostAction({ post, meta }: PostCardProps) {
                   (Boolean(currentUserId) && Number(currentUserId) !== Number(userId)),
               ) && (
                 <>
-                  {Boolean(can_delete || meta?.is_creator) && (
-                    <DropdownMenuSeparator />
-                  )}
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onSelect={(event) => {
                       event.preventDefault();

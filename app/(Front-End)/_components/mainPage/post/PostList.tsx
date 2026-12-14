@@ -3,7 +3,13 @@ import PostListClient from "./PostListClient";
 
 const limit = 10;
 
-export default async function PostList({ url }: { url?: string }) {
+export default async function PostList({
+  url,
+  emptyMessage,
+}: {
+  url?: string;
+  emptyMessage?: string;
+}) {
   let initialData = { data: [] } as any;
 
   try {
@@ -13,6 +19,11 @@ export default async function PostList({ url }: { url?: string }) {
   }
 
   return (
-    <PostListClient initialData={initialData} initialUrl={url} limit={limit} />
+    <PostListClient
+      initialData={initialData}
+      initialUrl={url}
+      limit={limit}
+      emptyMessage={emptyMessage}
+    />
   );
 }

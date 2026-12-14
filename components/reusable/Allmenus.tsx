@@ -99,6 +99,7 @@ export const networkMenuItems: MenuItem[] = [
     icon: SingleUserIcon,
   },
   { label: "Groups", slug: "/mu/my-network/groups", icon: GroupUserIcon },
+  { label: "Saved Posts", slug: "/mu/saved-posts", icon: SaveJobIcon },
 ];
 
 export const jobsMenuItems: MenuItem[] = [

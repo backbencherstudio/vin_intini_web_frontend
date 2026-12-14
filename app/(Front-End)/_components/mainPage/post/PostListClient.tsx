@@ -20,6 +20,7 @@ type Props = {
   initialData: any;
   initialUrl?: string;
   limit?: number;
+  emptyMessage?: string;
 };
 
 function getCursorUrl(
@@ -51,6 +52,7 @@ export default function PostListClient({
   initialData,
   initialUrl = "/newsfeed",
   limit = 10,
+  emptyMessage = "No posts to display.",
 }: Props) {
   const [dataResponse, setDataResponse] = useState<any>(
     initialData ?? { data: [] },
@@ -315,7 +317,7 @@ export default function PostListClient({
 
       {!isFetching && combinedData.length === 0 && (
         <p className="text-center  text-primaryColor font-semibold w-full mt-6 py-10 border border-dashed border-borderColor rounded-md">
-          No posts to display.
+          {emptyMessage}
         </p>
       )}
     </section>
