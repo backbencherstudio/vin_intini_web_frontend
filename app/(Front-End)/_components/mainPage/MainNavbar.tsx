@@ -5,6 +5,7 @@ import {
   jobsMenuItems,
   mainMenuItems,
   MenueArrowDownIcon,
+  myItemsMenuItems,
   networkMenuItems,
   sectionMenuIcons,
   settingsMenuItems,
@@ -83,6 +84,10 @@ export default function MainNavbar() {
     }
     if (proIndustryMenuItems.some((item) => pathname.startsWith(item.slug))) {
       setOpenMobileDropdownSlug("mobile-pro-industry");
+      return;
+    }
+    if (myItemsMenuItems.some((item) => pathname.startsWith(item.slug))) {
+      setOpenMobileDropdownSlug("mobile-my-items");
       return;
     }
     if (settingsMenuItems.some((item) => pathname.startsWith(item.slug))) {
@@ -420,6 +425,12 @@ export default function MainNavbar() {
               sectionMenuIcons.proIndustry,
               proIndustryMenuItems,
             )}
+          {renderMobileSection(
+            "My Items",
+            "mobile-my-items",
+            sectionMenuIcons.myItems,
+            myItemsMenuItems,
+          )}
           {renderMobileSection(
             "Settings",
             "mobile-settings",

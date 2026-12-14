@@ -38,6 +38,7 @@ import {
   NotificationIcon,
   PublicationsMenueIcon,
   MenueArrowDownIcon,
+  BillingIcon,
   SettingIcon,
   SingleUserIcon,
   UserCircleIcon,
@@ -787,7 +788,17 @@ function UserHeaderInfo() {
                       className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
                     >
                       <SettingIcon className="h-5 w-5 text-grayColor1" />
-                      Account Setting
+                      Settings
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/mu/settings/billing-history`}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
+                    >
+                      <BillingIcon className="h-5 w-5 text-grayColor1" />
+                      Billing History
                     </Link>
                   </DropdownMenuItem>
                   {(isPremium ||

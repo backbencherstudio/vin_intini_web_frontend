@@ -99,7 +99,13 @@ export const networkMenuItems: MenuItem[] = [
     icon: SingleUserIcon,
   },
   { label: "Groups", slug: "/mu/my-network/groups", icon: GroupUserIcon },
+];
+
+/** The member's own things: what they saved, what was hidden, what they reported. */
+export const myItemsMenuItems: MenuItem[] = [
   { label: "Saved Posts", slug: "/mu/saved-posts", icon: SaveJobIcon },
+  { label: "Hidden Posts", slug: "/mu/moderated-posts", icon: LuEyeOff },
+  { label: "My Reports", slug: "/mu/my-reports", icon: LuFlag },
 ];
 
 export const jobsMenuItems: MenuItem[] = [
@@ -165,16 +171,6 @@ export const settingsMenuItems: MenuItem[] = [
     slug: "/mu/settings/billing-history",
     icon: BillingIcon,
   },
-  {
-    label: "My Reports",
-    slug: "/mu/my-reports",
-    icon: LuFlag,
-  },
-  {
-    label: "Hidden Posts",
-    slug: "/mu/moderated-posts",
-    icon: LuEyeOff,
-  },
 ];
 
 export const sectionMenuIcons = {
@@ -182,6 +178,7 @@ export const sectionMenuIcons = {
   jobs: JobsIcon,
   proIndustry: DashboardIcon,
   settings: SettingIcon,
+  myItems: SaveJobIcon,
 };
 
 export { MenueArrowDownIcon };
