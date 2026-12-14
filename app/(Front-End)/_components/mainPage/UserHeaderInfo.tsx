@@ -37,6 +37,7 @@ import {
   MessageIcon,
   NotificationIcon,
   PublicationsMenueIcon,
+  MenueArrowDownIcon,
   SettingIcon,
   SingleUserIcon,
   UserCircleIcon,
@@ -46,7 +47,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FaCrown } from "react-icons/fa";
-import { IoIosArrowDown } from "react-icons/io";
 import { useDispatch, useStore } from "react-redux";
 
 function UserHeaderInfo() {
@@ -657,7 +657,7 @@ function UserHeaderInfo() {
           <div className="  relative sm:ml-0">
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild className="cursor-pointer">
-                <div className="flex gap-1.5 items-center">
+                <div className="group flex gap-1.5 items-center">
                   <div className="flex items-center rounded-full cursor-pointer hover:opacity-90">
                     {userTierConfig.ringGradient ? (
                       <div
@@ -695,8 +695,17 @@ function UserHeaderInfo() {
                     )}
                   </div>
 
-                  <button className="cursor-pointer flex items-center">
-                    <IoIosArrowDown size={16} className="text-blackColor" />
+                  {/*
+                    Same caret as the Network menus, flipped while open. Those menus stack an
+                    18px icon, a 4px gap and a 20px label, so their caret sits 11px below the
+                    header's centre line; drop this one by the same amount where they show.
+                  */}
+                  <button
+                    type="button"
+                    aria-label="Open account menu"
+                    className="cursor-pointer flex items-center min-[1132px]:translate-y-[11px]"
+                  >
+                    <MenueArrowDownIcon className="h-3 w-3 text-grayColor1 transition-transform duration-200 group-hover:text-headerColor group-data-[state=open]:rotate-180 group-data-[state=open]:text-headerColor" />
                   </button>
                 </div>
               </DropdownMenuTrigger>
