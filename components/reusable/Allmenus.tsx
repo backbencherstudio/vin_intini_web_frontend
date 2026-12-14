@@ -26,7 +26,7 @@ import {
 } from "@/public/svgIcons/Icons";
 import type { ComponentType } from "react";
 import { HiOutlineBuildingOffice2 } from "react-icons/hi2";
-import { LuEyeOff, LuFlag, LuShoppingBag } from "react-icons/lu";
+import { LuEye, LuEyeOff, LuFlag, LuShoppingBag } from "react-icons/lu";
 
 export type MenuItem = {
   label: string;
@@ -104,6 +104,7 @@ export const networkMenuItems: MenuItem[] = [
 /** The member's own things: what they saved, what was hidden, what they reported. */
 export const myItemsMenuItems: MenuItem[] = [
   { label: "Saved Posts", slug: "/mu/saved-posts", icon: SaveJobIcon },
+  { label: "Profile Viewers", slug: "/mu/profile-viewers", icon: LuEye },
   { label: "Hidden Posts", slug: "/mu/moderated-posts", icon: LuEyeOff },
   { label: "My Reports", slug: "/mu/my-reports", icon: LuFlag },
 ];

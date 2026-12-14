@@ -8,6 +8,7 @@ import ProfileLockDesign from "./ProfileLockDesign";
 import ProfilePostList from "./ProfilePostList";
 import ProfileSkillsCard from "./ProfileSkillsCard";
 import ProfileExpreance from "./expreance/ProfileExpreance";
+import ProfileViewersCard from "../profileViewers/ProfileViewersCard";
 
 function ProfileLockedContent({ userId }: { userId: string }) {
   const { data, isLoading, isError } = useGetProfileByIdQuery(userId, {
@@ -30,6 +31,7 @@ function ProfileLockedContent({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {isOwn && <ProfileViewersCard />}
       <ProfileAbout userId={userId} />
       <ProfilePostList />
       <ProfileExpreance userId={userId} />

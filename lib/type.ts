@@ -543,3 +543,44 @@ export interface PostBaccalaureateProgramType {
   created_at?: string;
   updated_at?: string;
 }
+
+// Who viewed your profile (GET /profile-viewers)
+export interface ProfileViewerType {
+  // Unique per row: visible viewers are listed once, each private visit separately
+  key: string;
+  is_anonymous: boolean;
+  mode: "full" | "semi_private" | "private";
+  // id, username and photo are only sent for viewers who show their name
+  id?: number;
+  username?: string;
+  name: string;
+  first_name?: string;
+  last_name?: string;
+  title?: string | null;
+  profile_image_url?: string | null;
+  has_verified_badge?: boolean;
+  is_connected?: boolean;
+  viewed_at?: string | null;
+}
+
+export interface ProfileViewersWeek {
+  week_start: string;
+  week_end: string;
+  viewers: number;
+}
+
+export interface ProfileViewersResponse {
+  success: boolean;
+  data: {
+    period_days: number;
+    total_viewers: number;
+    can_view_viewers: boolean;
+    viewing_mode: "full" | "semi_private" | "private";
+    /** Viewers per week over the period, oldest first; sent with page 1 only. */
+    weekly_viewers?: ProfileViewersWeek[] | null;
+    viewers: ProfileViewerType[];
+    page: number;
+    per_page: number;
+    has_more: boolean;
+  };
+}

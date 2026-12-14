@@ -1,3 +1,4 @@
+import { ProfileViewersResponse } from "@/lib/type";
 import baseApiSlice from "../baseApi";
 
 const userSlice = baseApiSlice.injectEndpoints({
@@ -55,6 +56,43 @@ const userSlice = baseApiSlice.injectEndpoints({
       }),
       invalidatesTags: ["User"],
     }),
+    // Records that the member opened this profile page. Deliberately invalidates
+    // nothing: it must not trigger refetches that would look like more visits.
+    recordProfileView: builder.mutation<{ success: boolean }, string>({
+      query: (username) => ({
+        url: `/profile/${encodeURIComponent(username)}/view`,
+        method: "POST",
+      }),
+    }),
+    // Who viewed your profile. Pages are merged into one list per page size,
+    // so "Show more" appends and the small profile card keeps its own cache.
+    getProfileViewers: builder.query<
+      ProfileViewersResponse,
+      { page?: number; per_page?: number }
+    >({
+      query: ({ page = 1, per_page = 20 }) => ({
+        url: `/profile-viewers?page=${page}&per_page=${per_page}`,
+        method: "GET",
+      }),
+      serializeQueryArgs: ({ queryArgs }) =>
+        `profileViewers-${queryArgs?.per_page ?? 20}`,
+      merge: (cache, incoming, { arg }) => {
+        if ((arg?.page ?? 1) === 1) {
+          return incoming;
+        }
+        const known = new Set(cache.data.viewers.map((viewer) => viewer.key));
+        cache.data.viewers.push(
+          ...incoming.data.viewers.filter((viewer) => !known.has(viewer.key)),
+        );
+        cache.data.page = incoming.data.page;
+        cache.data.has_more = incoming.data.has_more;
+        cache.data.total_viewers = incoming.data.total_viewers;
+        cache.data.can_view_viewers = incoming.data.can_view_viewers;
+      },
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.page !== previousArg?.page,
+      providesTags: ["User"],
+    }),
   }),
 });
 
@@ -66,4 +104,6 @@ export const {
   useProfileSetupMutation,
   useProfileAboutUpdateMutation,
   useProfileImageUpdateMutation,
+  useGetProfileViewersQuery,
+  useRecordProfileViewMutation,
 } = userSlice;

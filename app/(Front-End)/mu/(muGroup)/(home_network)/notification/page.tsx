@@ -14,7 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { ShieldCheck, BellOff } from "lucide-react";
+import { ShieldCheck, BellOff, Eye } from "lucide-react";
 import { calculateTime } from "./_components/CalculateTime";
 import NotificationSkeleton from "./_components/NotificationSkeleton";
 import toast from "react-hot-toast";
@@ -199,6 +199,12 @@ function NotificationPage() {
 
             const targetHref = resolveNotificationHref(item);
 
+            // "Someone viewed your profile" and the weekly digest have no person to show.
+            const isProfileViewAlert =
+              rawType === "ProfileViewsDigestNotification" ||
+              (rawType === "ProfileViewedNotification" &&
+                !item?.data?.sender_username);
+
             const rawSender =
               item?.data?.sender_name ||
               item?.data?.industry_name ||
@@ -259,7 +265,11 @@ function NotificationPage() {
                 <div className="flex items-start gap-3 md:gap-4 min-w-0">
                   {/* Avatar / Icon Container */}
                   <div className="h-10 w-10 shrink-0 rounded-full overflow-hidden border border-borderColor/50 flex items-center justify-center bg-bgColor">
-                    {isAdminOrSystem ? (
+                    {isProfileViewAlert ? (
+                      <div className="w-full h-full bg-[#e8f8f9] text-primaryColor flex items-center justify-center">
+                        <Eye className="w-5 h-5 text-primaryColor" />
+                      </div>
+                    ) : isAdminOrSystem ? (
                       <div
                         className="w-full h-full bg-[#e8f8f9] text-primaryColor flex items-center justify-center"
                         title="Mind Unite Official Notification"

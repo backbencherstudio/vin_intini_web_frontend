@@ -19,6 +19,7 @@ import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { countries } from "@/public/demoData/RealData";
 import { LockIcon, ProfileVisibiltyIcon } from "@/public/svgIcons/Icons";
 import { BsKey } from "react-icons/bs";
+import { LuEyeOff } from "react-icons/lu";
 import GeneralSettingHeader from "./GeneralSettingHeader";
 
 export type GeneralSettingsFormValues = {
@@ -32,6 +33,7 @@ export type GeneralSettingsFormValues = {
   postal_code: string;
   privacy_profile_activity: string;
   privacy_profile_visibility: string;
+  profile_viewing_mode: string;
 };
 
 const countryOptions = countries.map((c) => ({
@@ -44,6 +46,13 @@ const visibilityOptions1 = [
   { value: "only_connected", label: "Only Connections" },
   { value: "nobody", label: "Only Me" },
 ];
+// How you appear when you view someone's profile, like LinkedIn's profile viewing options.
+const profileViewingOptions = [
+  { value: "full", label: "Your name and headline" },
+  { value: "semi_private", label: "Headline only" },
+  { value: "private", label: "Private mode" },
+];
+
 const visibilityOptions = [
   { value: "everyone", label: "Everyone" },
   { value: "nobody", label: "Only Me" },
@@ -70,6 +79,7 @@ export default function GeneralSettingsPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { isSubmitting, errors },
   } = useForm<GeneralSettingsFormValues>({
     defaultValues: {
@@ -83,6 +93,7 @@ export default function GeneralSettingsPage() {
       postal_code: "",
       privacy_profile_activity: "",
       privacy_profile_visibility: "",
+      profile_viewing_mode: "full",
     },
   });
 
@@ -109,6 +120,7 @@ export default function GeneralSettingsPage() {
       postal_code: profile?.postal_code || "",
       privacy_profile_activity: profile?.privacy_profile_activity || "",
       privacy_profile_visibility: profile?.privacy_profile_visibility || "",
+      profile_viewing_mode: profile?.profile_viewing_mode || "full",
     });
   }, [user, profile, reset]);
 
@@ -147,16 +159,27 @@ export default function GeneralSettingsPage() {
   };
 
   const handlePrivacyChange = async (
-    fieldName: "privacy_profile_activity" | "privacy_profile_visibility",
+    fieldName:
+      | "privacy_profile_activity"
+      | "privacy_profile_visibility"
+      | "profile_viewing_mode",
     value: string,
+    previousValue: string,
   ) => {
     try {
       await generalPrivacySettingUpdate({
         data: { [fieldName]: value },
       }).unwrap();
       toast.success("Privacy updated!");
-    } catch (error) {
-      toast.error("Failed to update privacy.");
+    } catch (error: any) {
+      // Not saved: show the old value again instead of the one that was refused.
+      setValue(fieldName, previousValue);
+      toast.error(
+        error?.data?.requires_trusted_session
+          ? "Confirm this login first: use the link in your security alert email, or approve it from a device you have already confirmed. Then try again."
+          : error?.data?.message || "Failed to update privacy.",
+        { duration: 6000 },
+      );
     }
   };
 
@@ -354,8 +377,9 @@ export default function GeneralSettingsPage() {
                   <SelecteInputField
                     value={field.value ?? ""}
                     onChange={(val) => {
+                      const previousValue = field.value;
                       field.onChange(val);
-                      handlePrivacyChange("privacy_profile_activity", val);
+                      handlePrivacyChange("privacy_profile_activity", val, previousValue);
                     }}
                     options={visibilityOptions1}
                     placeholder="Select"
@@ -390,8 +414,9 @@ export default function GeneralSettingsPage() {
                   <SelecteInputField
                     value={field.value ?? ""}
                     onChange={(val) => {
+                      const previousValue = field.value;
                       field.onChange(val);
-                      handlePrivacyChange("privacy_profile_visibility", val);
+                      handlePrivacyChange("privacy_profile_visibility", val, previousValue);
                     }}
                     options={visibilityOptions}
                     placeholder="Select"
@@ -402,7 +427,44 @@ export default function GeneralSettingsPage() {
             </div>
           </div>
 
-          {/* 3. Block Lists (Navigation Card) */}
+          {/* 3. Profile viewing options (Dropdown Card) */}
+          <div className="border border-borderColor rounded-md p-2 md:p-4 flex items-center justify-between gap-3 hover:border-gray-300 transition-colors">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="">
+                <LuEyeOff className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm md:text-base font-semibold text-gray-900">
+                  Profile Viewing Options
+                </h3>
+                <p className="text-xs text-gray-500 truncate">
+                  How you appear when you view other profiles
+                </p>
+              </div>
+            </div>
+
+            <div className="w-56 shrink-0">
+              <Controller
+                name="profile_viewing_mode"
+                control={control}
+                render={({ field }) => (
+                  <SelecteInputField
+                    value={field.value || "full"}
+                    onChange={(val) => {
+                      const previousValue = field.value;
+                      field.onChange(val);
+                      handlePrivacyChange("profile_viewing_mode", val, previousValue);
+                    }}
+                    options={profileViewingOptions}
+                    placeholder="Select"
+                    className="h-9 w-full [&_.ant-select-selector]:h-9! [&_.ant-select-selector]:rounded-lg! [&_.ant-select-selector]:border-gray-200!"
+                  />
+                )}
+              />
+            </div>
+          </div>
+
+          {/* 4. Block Lists (Navigation Card) */}
           {/* <div
             onClick={() => {
            

@@ -37,7 +37,8 @@ const BASIC_PLAN_FEATURES: Record<string, boolean> = {
   "Join Collaboration Groups": true,
   "Direct Messaging": false,
   "Posts, Articles, Photos, Videos": true,
-  "Profile Views & Insights": true,
+  // Basic sees only how many people viewed their profile; who viewed needs a paid plan.
+  "See Who Viewed Your Profile": false,
   "Job Applications (Submit CV/Resume)": false,
   "Job Applications (Receive CV/Resume)": false,
   "Connect with Organizations": true,
