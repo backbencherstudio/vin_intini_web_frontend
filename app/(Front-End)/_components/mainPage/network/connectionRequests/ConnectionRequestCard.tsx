@@ -7,14 +7,18 @@ import emptyImage from "@/public/empty_user.jpg";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import FollowToggleButton from "../../follower/FollowToggleButton";
 import { ConnectionActionButtons } from "./ConnectionActionButtons";
 
 function ConnectionRequestCard({
   item,
   isSent = false,
+  followList,
 }: {
   item: ConnectionRequestType;
   isSent?: boolean;
+  /** Set on the Following & Followers tabs: shows a follow control instead of connection actions. */
+  followList?: "followers" | "following";
 }) {
   const user = item?.user || (item as any)?.receiver;
   const userName =
@@ -125,13 +129,26 @@ function ConnectionRequestCard({
           <span className="sm:hidden" />
         )}
         <div className="order-2 sm:order-1">
-          <ConnectionActionButtons
-            id={item?.id || (item as any)?.pending_request_id}
-            userId={user?.id}
-            status={isSent ? "sent" : item?.status}
-            isFollower={item?.is_following_back}
-            isfollowedBack={item?.is_followed_back}
-          />
+          {followList ? (
+            <FollowToggleButton
+              key={`${followList}-${user?.id}`}
+              userId={user?.id}
+              userName={userName}
+              // On Following every row is someone you follow; on Followers, only if you follow back.
+              isFollowing={
+                followList === "following"
+                  ? true
+                  : Boolean(item?.is_following_back)
+              }
+              followLabel={followList === "followers" ? "Follow back" : "Follow"}
+            />
+          ) : (
+            <ConnectionActionButtons
+              id={item?.id || (item as any)?.pending_request_id}
+              userId={user?.id}
+              status={isSent ? "sent" : item?.status}
+            />
+          )}
         </div>
       </div>
     </article>

@@ -6,10 +6,6 @@ import {
   useRequestAcceptMutation,
   useRequestRejectMutation,
 } from "@/feature/slice/connect/connectSlice";
-import {
-  useFollowUserMutation,
-  useUnfollowUserMutation,
-} from "@/feature/slice/connect/followSlice";
 import { useStartConversationMutation } from "@/feature/slice/message/messageSlice";
 import { MessageIcon, UserMinusIcon } from "@/public/svgIcons/Icons";
 import { Loader, X } from "lucide-react";
@@ -17,25 +13,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import UserUnfollowDialog from "../UserUnfollowDialog";
 import ConnectionUnfriendDialog from "./ConnectionUnfriendDialog";
 
 interface ActionProps {
   id: number;
   status: any;
   userId?: number;
-  isFollower?: boolean;
-  isfollowedBack?: boolean;
 }
 
 export const ConnectionActionButtons = ({
   id,
   status,
   userId,
-  isFollower,
-  isfollowedBack,
 }: ActionProps) => {
-  const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
   const [isUnfriend, setIsUnfriend] = useState(false);
   const [identyConnection, setIdentyConnection] = useState("");
@@ -47,9 +37,6 @@ export const ConnectionActionButtons = ({
     useRemoveRequestMutation();
   const [startConversation, { isLoading: isStartingConversation }] =
     useStartConversationMutation();
-  const [unfollowUser, { isLoading: isUnfollowing }] =
-    useUnfollowUserMutation();
-  const [followUser, { isLoading: isFollowing }] = useFollowUserMutation();
   const handleConnectionAction = async (type: "accept" | "ignore") => {
     try {
       if (type === "accept") {
@@ -84,24 +71,6 @@ export const ConnectionActionButtons = ({
     }
   };
 
-  const handleUnfollow = async () => {
-    try {
-      const result = await unfollowUser({ userId: userId }).unwrap();
-      toast.success(result.message || "Unfollowed successfully.");
-    } catch (error) {
-      console.error("Error opening unfollow dialog:", error);
-      toast.error(error?.data?.message || "Failed to unfollow user.");
-    }
-  };
-  const handleUserfollow = async () => {
-    try {
-      const result = await followUser({ userId: userId }).unwrap();
-      toast.success(result.message || "Followed successfully.");
-    } catch (error) {
-      console.error("Error following user:", error);
-      toast.error(error?.data?.message || "Failed to follow user.");
-    }
-  };
   const handleMessageCreate = async () => {
     try {
       const response = await startConversation(userId).unwrap();
@@ -212,46 +181,14 @@ export const ConnectionActionButtons = ({
         );
 
       default:
-        return isfollowedBack ? (
-          <button
-            onClick={handleUnfollow}
-            disabled={isUnfollowing}
-            className={`${BUTTON_STYLES.borderBtn} disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-bgColor `}
-          >
-            {isUnfollowing ? (
-              <span className="">
-                <Loader className="w-4.5 animate-spin h-4.5 " />
-              </span>
-            ) : (
-              "Unfollow"
-            )}
-          </button>
-        ) : !isFollower ? (
-          <button
-            onClick={handleUserfollow}
-            disabled={isFollowing}
-            className={`${BUTTON_STYLES.borderBtn} disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-bgColor `}
-          >
-            {isFollowing ? (
-              <span className="">
-                <Loader className="w-4.5 animate-spin h-4.5 " />
-              </span>
-            ) : (
-              "Follow"
-            )}
-          </button>
-        ) : (
-          <p className="font-semibold text-descriptionColor text-sm">
-            Follow me
-          </p>
-        );
+        // Follow controls live in FollowToggleButton on the Following & Followers tabs.
+        return null;
     }
   };
 
   return (
     <>
       {renderButtons()}
-      {isOpen && <UserUnfollowDialog setOpen={setIsOpen} open={isOpen} />}
       {isUnfriend && (
         <ConnectionUnfriendDialog
           setOpen={setIsUnfriend}

@@ -54,7 +54,11 @@ function FollowingList({ isNetwork }: { isNetwork?: boolean }) {
             ))
           : combinedData.length > 0
             ? combinedData.map((item: ConnectionRequestType) => (
-                <ConnectionRequestCard key={item.id} item={item} />
+                <ConnectionRequestCard
+                  key={item.id}
+                  item={item}
+                  followList="followers"
+                />
               ))
             : isNetwork && <ConnectionNotFound />}
       </div>
