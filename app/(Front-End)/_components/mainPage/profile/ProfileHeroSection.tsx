@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import ProfileHeroSkeleton from "@/components/reusable/All Skleton/ProfileHeroSkeleton";
 import ImageManipulatorDialog from "@/components/reusable/ImageManipulatorDialog";
 import RootDialog from "@/components/reusable/RootDialog";
@@ -323,7 +324,11 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
           <div className="md:col-span-2 min-w-0">
             <h4 className="text-lg font-semibold text-headerColor leading-[150%] wrap-break-word">
-              {displayName}
+              {displayName}{" "}
+              <VerifiedBadge
+                show={profileData?.has_verified_badge}
+                className="h-4.5 w-4.5"
+              />
             </h4>
             {(profileData?.title || professions.length > 0) && (
               <p className="text-grayColor1 text-sm wrap-break-word">

@@ -30,6 +30,7 @@ export interface UserProfileType {
   first_name: string;
   last_name: string;
   title: string | null;
+  has_verified_badge?: boolean;
   profile_image: string | null;
   profile_image_url: string | null;
   subscription: {
@@ -197,6 +198,7 @@ export interface PostFeedType {
     tagline?: string | null;
     is_following?: boolean;
     slug?: string | null;
+    has_verified_badge?: boolean;
   };
 
   created_at: string;

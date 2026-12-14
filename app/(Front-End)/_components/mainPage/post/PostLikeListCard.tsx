@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { useSendRequestMutation } from "@/feature/slice/connect/connectSlice";
 import emptyImg from "@/public/empty_user.jpg";
 import { Check, Clock, Loader2, ThumbsUp, UserPlus } from "lucide-react";
@@ -15,6 +16,7 @@ export interface LikedUserItem {
   title?: string | null;
   profile_image: string | null;
   is_self?: boolean;
+  has_verified_badge?: boolean;
   relationship_status?: "self" | "connected" | "pending" | "not_connected";
   liked_at?: string | null;
 }
@@ -80,9 +82,15 @@ function PostLikeListCard({ like, onNavigate }: PostLikeListCardProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-headerColor group-hover:text-primaryColor transition-colors truncate">
-            {like?.name || "Unknown User"}
-          </p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="text-sm font-semibold text-headerColor group-hover:text-primaryColor transition-colors truncate">
+              {like?.name || "Unknown User"}
+            </p>
+            <VerifiedBadge
+              show={like?.has_verified_badge}
+              className="h-3.5 w-3.5"
+            />
+          </div>
           {subtitle && (
             <p className="text-xs text-descriptionColor truncate mt-0.5">
               {subtitle}

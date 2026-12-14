@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { ConnectionRequestType } from "@/lib/type";
 import emptyImage from "@/public/empty_user.jpg";
 import Image from "next/image";
@@ -62,12 +63,18 @@ function ConnectionRequestCard({
         </Link>
 
         <div className="flex-1 min-w-0">
-          <Link
-            href={`/mu/profile/${username}`}
-            className="line-clamp-1 text-base sm:text-[17px] font-semibold leading-snug text-headerColor hover:text-primaryColor transition-colors"
-          >
-            {userName}
-          </Link>
+          <div className="flex min-w-0 items-center gap-1">
+            <Link
+              href={`/mu/profile/${username}`}
+              className="truncate text-base sm:text-[17px] font-semibold leading-snug text-headerColor hover:text-primaryColor transition-colors"
+            >
+              {userName}
+            </Link>
+            <VerifiedBadge
+              show={user?.has_verified_badge}
+              className="h-3.5 w-3.5"
+            />
+          </div>
 
           {userTitle && (
             <p className="mt-0.5 line-clamp-1 text-sm leading-snug text-descriptionColor">

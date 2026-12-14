@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { BUTTON_STYLES } from "@/components/reusable/buttonStyles";
 import {
   useGetSentConnectionsQuery,
@@ -65,12 +66,18 @@ function ProfileUserConnectCard({ profile }: any) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <Link
-              href={`/mu/profile/${user?.username}`}
-              className="truncate text-base  font-semibold leading-[1.2] text-headerColor"
-            >
-              {user?.name}
-            </Link>
+            <div className="flex min-w-0 items-center gap-1">
+              <Link
+                href={`/mu/profile/${user?.username}`}
+                className="truncate text-base  font-semibold leading-[1.2] text-headerColor"
+              >
+                {user?.name}
+              </Link>
+              <VerifiedBadge
+                show={user?.has_verified_badge}
+                className="h-3.5 w-3.5"
+              />
+            </div>
             <p className="mt-1 line-clamp-1 text-sm leading-[1.35] text-descriptionColor">
               {user?.title}
             </p>

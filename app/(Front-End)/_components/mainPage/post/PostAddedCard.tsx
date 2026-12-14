@@ -1,5 +1,6 @@
 "use client";
 
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import {
   useFollowIndustryMutation,
   useLikebyIndustryProductMutation,
@@ -42,6 +43,7 @@ type SponsoredAd = {
     logo?: string;
     tagline?: string;
     is_following?: boolean;
+    has_verified_badge?: boolean;
   } | null;
   creator?: {
     id?: number;
@@ -49,6 +51,7 @@ type SponsoredAd = {
     username?: string | null;
     title?: string | null;
     profile_image?: string | null;
+    has_verified_badge?: boolean;
   } | null;
   network_type?: string | null;
   section_name?: string;
@@ -264,19 +267,25 @@ function PostAddedCard({
           </div>
           <div className="min-w-0">
             {ad.industry?.id ? (
-              <Link
-                href={`/mu/industry/${ad.industry.id}`}
-                className="truncate font-semibold text-slate-900 hover:text-primaryColor hover:underline"
-              >
-                {ad.industry.name || "Sponsored"}
-              </Link>
+              <div className="flex min-w-0 items-center gap-1">
+                <Link
+                  href={`/mu/industry/${ad.industry.id}`}
+                  className="truncate font-semibold text-slate-900 hover:text-primaryColor hover:underline"
+                >
+                  {ad.industry.name || "Sponsored"}
+                </Link>
+                <VerifiedBadge show={ad.industry.has_verified_badge} />
+              </div>
             ) : ad.creator ? (
-              <Link
-                href={`/mu/profile/${ad.creator.username || ad.creator.id}`}
-                className="truncate font-semibold text-slate-900 hover:text-primaryColor hover:underline"
-              >
-                {ad.creator.name || "Sponsored"}
-              </Link>
+              <div className="flex min-w-0 items-center gap-1">
+                <Link
+                  href={`/mu/profile/${ad.creator.username || ad.creator.id}`}
+                  className="truncate font-semibold text-slate-900 hover:text-primaryColor hover:underline"
+                >
+                  {ad.creator.name || "Sponsored"}
+                </Link>
+                <VerifiedBadge show={ad.creator.has_verified_badge} />
+              </div>
             ) : (
               <span className="truncate font-semibold text-slate-900">
                 Sponsored

@@ -6,6 +6,7 @@ import Image from "next/image";
 import emptyImage from "@/public/empty_user.jpg";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import PostAction from "../post/PostAction";
 import ProfileImagRender from "./ProfileImagRender";
 
@@ -86,7 +87,7 @@ function PostCard({ post, meta }: PostCardProps) {
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">
-            <div className="h-10  w-10 rounded-full">
+            <div className="h-10 w-10 shrink-0 rounded-full">
               <Image
                 src={user?.profile_image_url || emptyImage}
                 alt="Profile"
@@ -96,10 +97,13 @@ function PostCard({ post, meta }: PostCardProps) {
                 className="rounded-full w-full h-full object-cover"
               />
             </div>
-            <div>
-              <h4 className="line-clamp-1 text-base font-semibold leading-7 text-headerColor">
-                {displayName}
-              </h4>
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-1">
+                <h4 className="truncate text-base font-semibold leading-7 text-headerColor">
+                  {displayName}
+                </h4>
+                <VerifiedBadge show={user?.has_verified_badge} />
+              </div>
               <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
                 {user?.title || "CEO & Founder, MindUnite"}
               </p>

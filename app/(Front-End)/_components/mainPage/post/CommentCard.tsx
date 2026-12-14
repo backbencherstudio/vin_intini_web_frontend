@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import ReportDialog from "@/components/reusable/ReportDialog";
 import {
   useCommentLikePostMutation,
@@ -191,13 +192,17 @@ export default function CommentRow({
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex min-w-0 items-center gap-1">
             <Link
               href={userProfileHref}
-              className="text-sm lg:text-[15px] leading-[140%] font-semibold text-headerColor"
+              className="truncate text-sm lg:text-[15px] leading-[140%] font-semibold text-headerColor"
             >
               {item?.user?.name || "Profile Name"}
             </Link>
+            <VerifiedBadge
+              show={item?.user?.has_verified_badge}
+              className="h-3.5 w-3.5"
+            />
           </div>
           <p className="line-clamp-1 text-[13px] wf font-normal text-descriptionColor">
             {item?.user?.title || ""}

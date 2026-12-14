@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { useSendRequestMutation } from "@/feature/slice/connect/connectSlice";
 import { ConnectionRequestType } from "@/lib/type";
 import emptyImage from "@/public/empty_user.jpg";
@@ -80,7 +81,11 @@ function ConnectionUserCard({
                 href={`/mu/profile/${user?.username}`}
                 className="mt-3 line-clamp-2  text-base font-semibold leading-[1.2] text-headerColor"
               >
-                {user?.name}
+                {user?.name}{" "}
+                <VerifiedBadge
+                  show={user?.has_verified_badge}
+                  className="h-3.5 w-3.5"
+                />
               </Link>
               <p className="mt-1.5 line-clamp-3  text-[14px] leading-[1.2] text-descriptionColor">
                 {user?.title}

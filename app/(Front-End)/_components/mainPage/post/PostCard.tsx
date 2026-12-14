@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HiOutlineBuildingOffice2 } from "react-icons/hi2";
 import PostAction from "./PostAction";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import PostComment from "./PostComment";
 import PostImageRender from "./PostImageRender";
 import PostLikeList from "./PostLikeList";
@@ -114,7 +115,7 @@ function PostCard({
         <div className="flex min-w-0 items-start gap-2.5">
           {industry ? (
             <>
-              <div className="relative md:h-14 h-10 w-10 md:w-14  rounded-md border border-borderColor bg-whiteColor shadow-sm">
+              <div className="relative md:h-14 h-10 w-10 md:w-14 shrink-0 rounded-md border border-borderColor bg-whiteColor shadow-sm">
                 <Image
                   src={industry?.logo || emptyImage}
                   alt="Profile"
@@ -125,14 +126,16 @@ function PostCard({
                 />
                 <HiOutlineBuildingOffice2 className="absolute -bottom-1 bg-white rounded-xs -right-1 md:h-7 w-5 h-5 md:w-7 md:rounded-sm border-2 border-whiteColor object-contain shadow-sm" />
               </div>
-              <div>
-                <Link
-                  href={`/mu/industry/${industry?.id}`}
-                  className="line-clamp-1 text-base font-semibold leading-5 text-headerColor"
-                >
-                  {industry?.name || "CEO & Founder, MindUnite"}{" "}
-                  {/* <span className="text-primaryColor">{group ? group?.name : ""}</span> */}
-                </Link>
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1">
+                  <Link
+                    href={`/mu/industry/${industry?.id}`}
+                    className="truncate text-base font-semibold leading-5 text-headerColor"
+                  >
+                    {industry?.name || "CEO & Founder, MindUnite"}
+                  </Link>
+                  <VerifiedBadge show={industry?.has_verified_badge} />
+                </div>
                 <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
                   {industry?.tagline || "CEO & Founder, MindUnite"}
                 </p>
@@ -143,7 +146,7 @@ function PostCard({
             </>
           ) : group ? (
             <>
-              <div className="relative md:h-14 h-10 w-10 md:w-14  rounded-md border border-borderColor bg-whiteColor shadow-sm">
+              <div className="relative md:h-14 h-10 w-10 md:w-14 shrink-0 rounded-md border border-borderColor bg-whiteColor shadow-sm">
                 <Image
                   src={group?.logo_url || emptyImage}
                   alt="Profile"
@@ -161,7 +164,7 @@ function PostCard({
                   className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full border-2 border-whiteColor object-cover shadow-sm"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Link
                   href={`/mu/my-network/group/${group?.id}`}
                   className="line-clamp-1 text-base font-semibold leading-5 text-headerColor"
@@ -169,13 +172,19 @@ function PostCard({
                   {group?.name || "CEO & Founder, MindUnite"}{" "}
                   {/* <span className="text-primaryColor">{group ? group?.name : ""}</span> */}
                 </Link>
-                <Link
-                  href={`/mu/profile/${user?.username}`}
-                  className="line-clamp-1 text-sm leading-5 text-descriptionColor"
-                >
-                  {user?.first_name + " " + user?.last_name ||
-                    "CEO & Founder, MindUnite"}
-                </Link>
+                <div className="flex min-w-0 items-center gap-1">
+                  <Link
+                    href={`/mu/profile/${user?.username}`}
+                    className="truncate text-sm leading-5 text-descriptionColor"
+                  >
+                    {user?.first_name + " " + user?.last_name ||
+                      "CEO & Founder, MindUnite"}
+                  </Link>
+                  <VerifiedBadge
+                    show={user?.has_verified_badge}
+                    className="h-3.5 w-3.5"
+                  />
+                </div>
                 <p className="text-[14px] leading-5 text-grayColor1">
                   {formatPostDate(post?.created_at || new Date().toISOString())}
                 </p>
@@ -183,7 +192,7 @@ function PostCard({
             </>
           ) : (
             <>
-              <div className="md:h-14 h-10 w-10 md:w-14 overflow-hidden rounded-full border border-borderColor bg-whiteColor shadow-sm">
+              <div className="md:h-14 h-10 w-10 md:w-14 shrink-0 overflow-hidden rounded-full border border-borderColor bg-whiteColor shadow-sm">
                 <Image
                   src={user?.profile_image_url || emptyImage}
                   alt="Profile"
@@ -193,14 +202,16 @@ function PostCard({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div>
-                <Link
-                  href={`/mu/profile/${user?.username}`}
-                  className="line-clamp-1 text-base font-semibold leading-5 text-headerColor"
-                >
-                  {user?.first_name + " " + user?.last_name || "Vin Intini"}{" "}
-                  {/* <span className="text-primaryColor">{group ? group?.name : ""}</span> */}
-                </Link>
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1">
+                  <Link
+                    href={`/mu/profile/${user?.username}`}
+                    className="truncate text-base font-semibold leading-5 text-headerColor"
+                  >
+                    {user?.first_name + " " + user?.last_name || "Vin Intini"}
+                  </Link>
+                  <VerifiedBadge show={user?.has_verified_badge} />
+                </div>
                 <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
                   {user?.title || "CEO & Founder, MindUnite"}
                 </p>

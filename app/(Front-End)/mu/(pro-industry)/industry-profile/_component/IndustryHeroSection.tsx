@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import ProfilePhotoViewerDialog, {
   ProfilePhotoMode,
 } from "@/app/(Front-End)/_components/mainPage/profile/ProfilePhotoViewerDialog";
@@ -210,7 +211,11 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
             <div className="md:col-span-2">
               <h4 className="text-lg font-semibold text-headerColor leading-[150%]">
-                {displayName}
+                {displayName}{" "}
+                <VerifiedBadge
+                  show={industryData?.has_verified_badge}
+                  className="h-4.5 w-4.5"
+                />
               </h4>
 
               <div className="flex items-center gap-2.5 my-2 text-grayColor1 ">

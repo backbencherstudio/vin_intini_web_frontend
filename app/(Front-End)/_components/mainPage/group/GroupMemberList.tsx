@@ -1,4 +1,5 @@
 "use client";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { GroupMemberListSkeleton } from "@/components/reusable/All Skleton/GroupMemberListSkeleton";
 import Error from "@/components/reusable/Error";
 import { useGetViewByIdGroupQuery } from "@/feature/slice/group/groupSlice";
@@ -101,7 +102,8 @@ const GroupMemberList = ({ groupId }: { groupId: string }) => {
               <h4 className="text-base md:text-lg font-semibold text-headerColor">
                 {groupData?.creator?.first_name +
                   " " +
-                  groupData?.creator?.last_name || "Unknown Creator"}
+                  groupData?.creator?.last_name || "Unknown Creator"}{" "}
+                <VerifiedBadge show={groupData?.creator?.has_verified_badge} />
               </h4>
               <p className="text-sm text-descriptionColor line-clamp-2">
                 {groupData?.creator?.title || "No headline available."}

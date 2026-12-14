@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,9 +53,19 @@ function SubscriptionCard() {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="mb-0.5 line-clamp-1 text-sm font-semibold text-headerColor">
-                {companyName}
-              </p>
+              <div className="mb-0.5 flex min-w-0 items-center gap-1">
+                <p className="truncate text-sm font-semibold text-headerColor">
+                  {companyName}
+                </p>
+                <VerifiedBadge
+                  show={
+                    company
+                      ? company?.has_verified_badge
+                      : data?.user?.has_verified_badge
+                  }
+                  className="h-3.5 w-3.5"
+                />
+              </div>
               <h3 className="line-clamp-1 leading-tight text-grayColor1">
                 {companyTagline}
               </h3>
@@ -132,9 +143,15 @@ function SubscriptionCard() {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="mb-0.5 line-clamp-1 text-sm font-semibold text-headerColor">
-                {fullName}
-              </p>
+              <div className="mb-0.5 flex min-w-0 items-center gap-1">
+                <p className="truncate text-sm font-semibold text-headerColor">
+                  {fullName}
+                </p>
+                <VerifiedBadge
+                  show={user?.has_verified_badge}
+                  className="h-3.5 w-3.5"
+                />
+              </div>
               <h3 className="line-clamp-1 leading-tight text-grayColor1">
                 {userTagline}
               </h3>
