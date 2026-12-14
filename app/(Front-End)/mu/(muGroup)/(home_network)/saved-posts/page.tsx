@@ -15,6 +15,7 @@ function Page() {
         </div>
         <PostList
           url="/saved-posts?per_page=10"
+          removeOnUnsave
           emptyMessage="You haven't saved any posts yet. Use the menu on a post to save it."
         />
       </div>

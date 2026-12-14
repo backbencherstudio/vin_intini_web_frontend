@@ -82,6 +82,12 @@ function PostAction({ post, meta }: PostCardProps) {
       const result = await toggleSavePost({ postId: post.id }).unwrap();
       const saved = Boolean(result?.data?.saved);
       setSavedOverride(saved);
+      if (!saved) {
+        // Lets the Saved Posts list drop this card without a reload.
+        window.dispatchEvent(
+          new CustomEvent("post-unsaved", { detail: { postId: post.id } }),
+        );
+      }
       toast.success(saved ? "Post saved" : "Removed from saved posts");
     } catch (error: any) {
       toast.error(

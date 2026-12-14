@@ -6,9 +6,11 @@ const limit = 10;
 export default async function PostList({
   url,
   emptyMessage,
+  removeOnUnsave,
 }: {
   url?: string;
   emptyMessage?: string;
+  removeOnUnsave?: boolean;
 }) {
   let initialData = { data: [] } as any;
 
@@ -24,6 +26,7 @@ export default async function PostList({
       initialUrl={url}
       limit={limit}
       emptyMessage={emptyMessage}
+      removeOnUnsave={removeOnUnsave}
     />
   );
 }

@@ -21,6 +21,7 @@ type Props = {
   initialUrl?: string;
   limit?: number;
   emptyMessage?: string;
+  removeOnUnsave?: boolean;
 };
 
 function getCursorUrl(
@@ -53,7 +54,11 @@ export default function PostListClient({
   initialUrl = "/newsfeed",
   limit = 10,
   emptyMessage = "No posts to display.",
+  removeOnUnsave = false,
 }: Props) {
+  const [unsavedPostIds, setUnsavedPostIds] = useState<Set<number>>(
+    () => new Set(),
+  );
   const [dataResponse, setDataResponse] = useState<any>(
     initialData ?? { data: [] },
   );
@@ -227,6 +232,33 @@ export default function PostListClient({
     };
   }, [initialUrl, isMainNewsfeed, router]);
 
+  // On the Saved Posts page, drop a card as soon as the member unsaves it.
+  useEffect(() => {
+    if (!removeOnUnsave) return;
+
+    const handleUnsaved = (event: Event) => {
+      const postId = Number((event as CustomEvent).detail?.postId);
+      if (!postId) return;
+      setUnsavedPostIds((prev) => new Set(prev).add(postId));
+    };
+
+    window.addEventListener("post-unsaved", handleUnsaved);
+    return () => {
+      window.removeEventListener("post-unsaved", handleUnsaved);
+    };
+  }, [removeOnUnsave]);
+
+  const visiblePosts = useMemo(
+    () =>
+      unsavedPostIds.size === 0
+        ? combinedData
+        : combinedData.filter(
+            (item: any) =>
+              item?.is_sponsored || !unsavedPostIds.has(Number(item?.id)),
+          ),
+    [combinedData, unsavedPostIds],
+  );
+
   // Ensure only one video plays at a time across the entire feed
   useEffect(() => {
     const handleGlobalPlay = (e: Event) => {
@@ -294,7 +326,7 @@ export default function PostListClient({
         </div>
       )}
 
-      {combinedData.map((post: any, index: number) => (
+      {visiblePosts.map((post: any, index: number) => (
         <div key={post.id || `ad-${post.ad_campaign_id}`}>
           {post.is_sponsored === true ? (
             <PostAddedCard ad={post} priority={index === 0} />
@@ -315,7 +347,7 @@ export default function PostListClient({
         <div ref={observerRef} className="h-2 w-full" />
       )}
 
-      {!isFetching && combinedData.length === 0 && (
+      {!isFetching && visiblePosts.length === 0 && (
         <p className="text-center  text-primaryColor font-semibold w-full mt-6 py-10 border border-dashed border-borderColor rounded-md">
           {emptyMessage}
         </p>

@@ -144,7 +144,8 @@ function LikesListModal({
       ariaDescription={countLabel}
       className="sm:max-w-[480px] rounded-2xl border border-borderColor bg-white shadow-2xl"
     >
-      <div className="flex flex-col max-h-[82vh]">
+      {/* min-w-0 stops a long job title from widening the dialog past the screen. */}
+      <div className="flex flex-col max-h-[82vh] min-w-0 w-full">
         {/* Header */}
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -152,16 +153,9 @@ function LikesListModal({
               <ThumbsUp className="w-4 h-4 fill-current" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-headerColor truncate">
-                  {title}
-                </h2>
-                {!showInitialSkeleton && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-primaryColor/10 text-primaryColor">
-                    {totalCount.toLocaleString()}
-                  </span>
-                )}
-              </div>
+              <h2 className="text-base font-semibold text-headerColor truncate">
+                {title}
+              </h2>
               <p className="text-xs text-descriptionColor truncate mt-0.5">
                 {showInitialSkeleton ? "Loading reactions..." : countLabel}
               </p>
