@@ -56,9 +56,20 @@ const groupSlice = baseApiSlice.injectEndpoints({
       providesTags: ["group"],
     }),
     getInviteUsersGroup: builder.query({
-      query: ({ id }) => ({
+      query: ({
+        id,
+        search,
+        page = 1,
+        per_page = 15,
+      }: {
+        id: string | number;
+        search?: string;
+        page?: number;
+        per_page?: number;
+      }) => ({
         url: `/group-invite-users/${id}`,
         method: "GET",
+        params: { page, per_page, ...(search ? { search } : {}) },
       }),
       providesTags: ["group"],
     }),

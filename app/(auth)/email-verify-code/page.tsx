@@ -6,6 +6,10 @@ import {
   useTwoFactorRecoveryCodeVerifyEmailMutation,
 } from "@/feature/slice/admin/securitySettings";
 import { setToken } from "@/lib/token";
+import {
+  clearTwoFactorChallenge,
+  readTwoFactorChallenge,
+} from "@/lib/twoFactorChallenge";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -117,7 +121,10 @@ export default function Page() {
   };
   const handleResendClick = async () => {
     try {
-      await generateTwoFactorRecoveryCodeEmail({ email: verifyMail }).unwrap();
+      await generateTwoFactorRecoveryCodeEmail({
+        email: verifyMail,
+        challenge_token: readTwoFactorChallenge(verifyMail),
+      }).unwrap();
       setResendCountdown(180);
       toast.success("OTP resent successfully.");
     } catch (error) {
@@ -138,8 +145,11 @@ export default function Page() {
       const response = await twoFactorRecoveryCodeVerifyEmail({
         email: verifyMail,
         otp: enteredOtp,
+        challenge_token: readTwoFactorChallenge(verifyMail),
       }).unwrap();
 
+      // The challenge is single-use and has now been consumed by the server.
+      clearTwoFactorChallenge();
       toast.success(response?.message || "OTP verified successfully.");
 
       const token = response?.token || response?.data?.token;
@@ -159,7 +169,13 @@ export default function Page() {
             : redirectParam || "/mu/home";
       router.push(target);
     } catch (error) {
-      toast.error("Invalid OTP. Please try again.");
+      const errorObj = error as { status?: number; data?: { message?: string } };
+      // 403 means the sign-in challenge is missing or expired: the user must sign in again.
+      toast.error(
+        errorObj?.status === 403 || errorObj?.status === 429
+          ? errorObj?.data?.message || "Please sign in again."
+          : "Invalid OTP. Please try again.",
+      );
     }
     // Here you can add the logic to verify the OTP, e.g., make an API call
   };

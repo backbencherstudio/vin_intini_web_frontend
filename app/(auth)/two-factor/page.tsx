@@ -62,6 +62,18 @@ export default function Page() {
         }),
       );
     }
+    // Social sign-in redirects here with the challenge in the URL; keep it out of
+    // browser history and referrers once it is in sessionStorage.
+    if (queryChallenge && typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("challenge_token");
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${query ? `?${query}` : ""}`,
+      );
+    }
     setIsHydrated(true);
   }, [email, queryChallenge]);
 
@@ -119,7 +131,17 @@ export default function Page() {
 
   const handleEmailRecovery = async () => {
     try {
-      const response = await twoFactorRecoveryEmail({ email }).unwrap();
+      if (!challengeToken) {
+        setErrorRecovery(
+          "Your verification session has expired or is missing. Please sign in again.",
+        );
+        setError("");
+        return;
+      }
+      const response = await twoFactorRecoveryEmail({
+        email,
+        challenge_token: challengeToken,
+      }).unwrap();
 
       route.push(
         `/recovery-email?email=${encodeURIComponent(email)}&recovery=${encodeURIComponent(response?.masked_email || "")}${redirectParam ? `&redirect=${encodeURIComponent(redirectParam)}` : ""}`,

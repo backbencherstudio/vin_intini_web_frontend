@@ -57,7 +57,8 @@ export const ConnectionActionButtons = ({
 
   const handleCancelSent = async () => {
     try {
-      const targetId = userId || id;
+      // The API removes by member, never by connection row id.
+      const targetId = userId;
       if (!targetId) {
         toast.error("Failed to identify request to withdraw.");
         return;

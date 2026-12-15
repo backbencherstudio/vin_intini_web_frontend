@@ -143,7 +143,6 @@ export default function Page() {
       if (response?.reset_token) {
         localStorage.setItem("resetToken", response.reset_token);
       }
-      localStorage.setItem("resetOtp", enteredOtp);
 
       toast.success(response?.message || "OTP verified successfully.");
 

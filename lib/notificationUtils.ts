@@ -61,6 +61,15 @@ export type NotificationItem = {
   created_at: string;
 };
 
+/**
+ * Live (broadcast) notifications carry the full class name, e.g.
+ * "App\\Notifications\\GroupInvitationNotification", while the REST list sends the
+ * short name. Compare on the short name everywhere.
+ */
+function normalizeNotificationType(type: unknown): string {
+  return String(type || "").split("\\").pop() || "";
+}
+
 function extractNotificationData(
   input: NotificationItem | NotificationDataType | Record<string, any> | null | undefined,
 ): { rawType: string; data: NotificationDataType } {
@@ -71,14 +80,14 @@ function extractNotificationData(
   if ("data" in input && input.data && typeof input.data === "object") {
     const data = input.data as NotificationDataType;
     return {
-      rawType: String((input as NotificationItem).type || data.type || ""),
+      rawType: normalizeNotificationType((input as NotificationItem).type || data.type),
       data,
     };
   }
 
   const data = input as NotificationDataType;
   return {
-    rawType: String(data.type || ""),
+    rawType: normalizeNotificationType(data.type),
     data,
   };
 }
@@ -328,7 +337,7 @@ export function getInvalidationTagsForNotification(
     return Array.from(tags);
   }
 
-  const rawType = String(payload?.type || "");
+  const rawType = normalizeNotificationType(payload?.type);
 
   if (
     rawType.includes("Connection") ||
@@ -385,7 +394,7 @@ export function getRealtimeNotificationPopupMeta(
     return null;
   }
 
-  const rawType = String(payload?.type || "");
+  const rawType = normalizeNotificationType(payload?.type);
   const rawSender = String(
     payload?.sender_name ||
       payload?.acceptor_name ||

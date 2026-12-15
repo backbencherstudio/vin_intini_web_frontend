@@ -2,6 +2,7 @@
 
 import CustomInput from "@/components/reusable/dashboard/CustomInput";
 import { useTwoFactorRecoveryCodeSentEmailMutation } from "@/feature/slice/admin/securitySettings";
+import { readTwoFactorChallenge } from "@/lib/twoFactorChallenge";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -26,9 +27,17 @@ export default function Page() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const challengeToken = readTwoFactorChallenge(email);
+      if (!challengeToken) {
+        setError(
+          "Your verification session has expired or is missing. Please sign in again.",
+        );
+        return;
+      }
       const payload = {
         email: email,
         recovery_email: code,
+        challenge_token: challengeToken,
       };
       const response = await twoFactorRecoveryCodeSentEmail(payload).unwrap();
       toast.success(response?.message || "2FA verification successful!");

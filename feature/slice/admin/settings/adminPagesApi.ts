@@ -46,6 +46,11 @@ export const adminPagesApi = baseApiSlice.injectEndpoints({
         Object.entries(body).forEach(([key, value]) => {
           if (value === undefined || value === null) return;
           if (Array.isArray(value)) {
+            // FormData cannot carry an empty array; an empty value tells the API the list was cleared.
+            if (value.length === 0) {
+              formData.append(key, "");
+              return;
+            }
             value.forEach((row, index) => {
               if (typeof row !== "object" || row === null) {
                 formData.append(`${key}[${index}]`, String(row));
@@ -55,9 +60,11 @@ export const adminPagesApi = baseApiSlice.injectEndpoints({
                 if (fieldValue === undefined || fieldValue === null) return;
                 formData.append(
                   `${key}[${index}][${field}]`,
-                  typeof fieldValue === "object"
-                    ? JSON.stringify(fieldValue)
-                    : String(fieldValue),
+                  typeof fieldValue === "boolean"
+                    ? (fieldValue ? "1" : "0")
+                    : typeof fieldValue === "object"
+                      ? JSON.stringify(fieldValue)
+                      : String(fieldValue),
                 );
               });
             });

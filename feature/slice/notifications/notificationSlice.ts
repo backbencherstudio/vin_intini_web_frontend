@@ -4,11 +4,12 @@ import baseApiSlice from "../baseApi";
 const notificationSlice = baseApiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getNotifications: builder.query({
-      query: () => ({
+      query: ({ page = 1, limit = 20 }: { page?: number; limit?: number } = {}) => ({
         url: `/notifications`,
         method: "GET",
+        params: { page, limit },
       }),
-      providesTags: ['Notifications'], 
+      providesTags: ['Notifications'],
     }),
     getNotificationCount: builder.query({
       query: () => ({

@@ -15,10 +15,15 @@ function ProfileTimelinePost({ userId }: { userId: string | number }) {
   const params = useParams();
   const { id } = params;
   const [currentIndex, setCurrentIndex] = useState(1);
-  const { data, isLoading } = useGetProfileTimelineQuery({
-    userId: id ? id : userId,
-    query: `page=1&per_page=10`,
-  });
+  const timelineUserId = id ? id : userId;
+  // Wait for the profile to load: an empty id requested /timeline/undefined.
+  const { data, isLoading } = useGetProfileTimelineQuery(
+    {
+      userId: timelineUserId,
+      query: `page=1&per_page=10`,
+    },
+    { skip: !timelineUserId || timelineUserId === "undefined" },
+  );
 
   const posts = data?.data || [];
   const swiperRef = useRef<any>(null);

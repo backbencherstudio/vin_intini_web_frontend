@@ -164,7 +164,8 @@ export default function CreateGroupForm({
     formData.append("name", data.name);
     formData.append("description", data.description);
     data.industry.forEach((industry) => {
-      formData.append("industry", industry);
+      // "[]" makes PHP keep every value; a repeated plain key keeps only the last one.
+      formData.append("industry[]", industry);
     });
     formData.append("location", data.location || "");
     formData.append("rules", data.rules || "");

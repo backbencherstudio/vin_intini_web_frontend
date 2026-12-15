@@ -175,15 +175,33 @@ export default function OtpVerificationStep({
         ...payload,
       }).unwrap();
 
-      // Handle 3D Secure SCA challenge if required by card issuer bank
+      // Handle 3D Secure SCA challenge if required by card issuer bank.
+      // The server confirms the payment itself, so the browser finishes it with confirmCardPayment
+      // (handleCardAction is only for server-side manual confirmation and is refused here).
       if (res?.data?.requires_action) {
-        const { paymentIntent, error: actionErr } =
-          await stripe.handleCardAction(
-            res.data.payment_intent_client_secret
-          );
+        const clientSecret: string | undefined =
+          res.data.payment_intent_client_secret ?? res.data.client_secret;
 
-        if (actionErr) {
-          setErrorMessage(actionErr.message || "3D Secure authentication failed.");
+        if (!clientSecret) {
+          setErrorMessage("Payment could not be confirmed. Please try again.");
+          return;
+        }
+
+        const { paymentIntent, error: actionErr } =
+          await stripe.confirmCardPayment(clientSecret);
+
+        if (actionErr || !paymentIntent) {
+          setErrorMessage(
+            actionErr?.message || "3D Secure authentication failed."
+          );
+          return;
+        }
+
+        if (
+          paymentIntent.status !== "succeeded" &&
+          paymentIntent.status !== "processing"
+        ) {
+          setErrorMessage("Your bank did not approve this payment.");
           return;
         }
 
