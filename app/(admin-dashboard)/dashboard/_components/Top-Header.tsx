@@ -27,6 +27,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// General and Notification Settings are hidden until those admin pages save
+// for real. Set to true to show them again.
+const SHOW_UNFINISHED_SETTINGS = false;
+
 export default function TopHeader() {
   const { openMobile, setOpenMobile } = useSidebar();
 
@@ -117,24 +121,28 @@ export default function TopHeader() {
                 Dashboard
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/dashboard/settings/general-settings">
-                <Settings />
-                General Settings
-              </Link>
-            </DropdownMenuItem>
+            {SHOW_UNFINISHED_SETTINGS && (
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings/general-settings">
+                  <Settings />
+                  General Settings
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
               <Link href="/dashboard/settings/security">
                 <ShieldCheck />
                 Security Settings
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/dashboard/settings/notification-settings">
-                <Bell />
-                Notification Settings
-              </Link>
-            </DropdownMenuItem>
+            {SHOW_UNFINISHED_SETTINGS && (
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings/notification-settings">
+                  <Bell />
+                  Notification Settings
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={handleLogout}
