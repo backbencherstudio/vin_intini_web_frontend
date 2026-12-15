@@ -119,7 +119,17 @@ export default function Page() {
 
   const handleEmailRecovery = async () => {
     try {
-      const response = await twoFactorRecoveryEmail({ email }).unwrap();
+      if (!challengeToken) {
+        setErrorRecovery(
+          "Your verification session has expired or is missing. Please sign in again.",
+        );
+        setError("");
+        return;
+      }
+      const response = await twoFactorRecoveryEmail({
+        email,
+        challenge_token: challengeToken,
+      }).unwrap();
 
       route.push(
         `/recovery-email?email=${encodeURIComponent(email)}&recovery=${encodeURIComponent(response?.masked_email || "")}${redirectParam ? `&redirect=${encodeURIComponent(redirectParam)}` : ""}`,
