@@ -104,9 +104,11 @@ export const careersData: CareerSection[] = [
     category: "Medical Degree",
     titleParts: [
       { text: "Doctor of Medicine", isHighlighted: true },
-      { text: " (MD) & ", isHighlighted: false },
+      { text: " (MD), ", isHighlighted: false },
       { text: "Doctor of Osteopathic Medicine", isHighlighted: true },
-      { text: " (DO) and (MD-PhD)", isHighlighted: false },
+      { text: " (DO), and ", isHighlighted: false },
+      { text: "Physician Scientist", isHighlighted: true },
+      { text: " (MD-PhD)", isHighlighted: false },
     ],
     subSections: [
       {
