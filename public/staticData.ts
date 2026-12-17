@@ -27,7 +27,7 @@ export const landingPageFeatures = [
     id: 1,
     title: "Professional Networking",
     description:
-      "Connect with peers, mentors, industry leaders in psychology and neuroscience. Build meaningful relationships that advance yor Career.",
+      "Connect with peers, mentors, and industry leaders in the brain health community. Build meaningful relationships and advance your career.",
     icon: UsersIcon,
     iconBgColor: "bg-[#BCF3FB]",
     cardBgColor: "bg-[#E2FBFF]",
@@ -36,7 +36,7 @@ export const landingPageFeatures = [
     id: 2,
     title: "Career Opportunities",
     description:
-      "Browse curated job listings from top institutions and organizations. Find positions that mulch your expertise and career goals.",
+      "Browse curated job listings from top institutions and organizations. Find positions that match your expertise and career goals.",
     icon: MonitorIcon,
     iconBgColor: "bg-[#0145DB1A]",
     cardBgColor: "bg-[#E4EEFF]",
@@ -45,7 +45,7 @@ export const landingPageFeatures = [
     id: 3,
     title: "Knowledge Sharing",
     description:
-      "Share your research, insights, and expertise wth the community. Learn from others and stay updated on the latest developments.",
+      "Share your research, insights, and expertise with the community. Learn from others and stay updated on the latest brain health developments.",
     icon: OpenBookIcon,
     iconBgColor: "bg-[#9F77C62B]",
     cardBgColor: "bg-[#F8F2FF]",
@@ -70,9 +70,9 @@ export const howWeWorkSteps = [
   },
   {
     id: "2",
-    title: "Explore Programs by Location",
+    title: "Explore Our Resources",
     description:
-      "Find the right universities and programs near you with our interactive map. Browse state-wise options and explore psychology, neuroscience, and counseling programs. Click any listing to view details.",
+      "Find academic programs, research resources, and collaboration tools. Use our interactive map to browse by-state employment and research opportunities. Find the latest industry product releases.",
   },
   {
     id: "3",
@@ -82,7 +82,7 @@ export const howWeWorkSteps = [
   },
   {
     id: "4",
-    title: "Apply and Grow Your Career",
+    title: "Grow Your Career",
     description:
       "Turn connections and discovery into real opportunities. Apply for relevant jobs, track applications, boost profile visibility, and access premium tools designed to accelerate your career growth.",
   },
