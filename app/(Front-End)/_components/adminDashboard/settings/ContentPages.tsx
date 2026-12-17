@@ -34,6 +34,7 @@ import {
 } from "@/feature/slice/admin/settings/adminPagesApi";
 import {
   Camera,
+  CheckCircle2,
   ChevronDown,
   CircleHelp,
   Clapperboard,
@@ -60,6 +61,7 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -478,7 +480,10 @@ function SortableTeamItem({
   );
 }
 
-/** One member can be featured: shown on their own above the home page team carousel. */
+const UNSAVED_CHANGES_PROMPT =
+  "You have unsaved changes. Leave without saving? Your changes will be lost.";
+
+/** One member can be featured: shown on their own above the splash page team carousel. */
 function FeaturedToggle({
   featured,
   onChange,
@@ -491,7 +496,7 @@ function FeaturedToggle({
       type="button"
       aria-pressed={featured}
       onClick={() => onChange(!featured)}
-      title="A featured member is shown on their own above the team carousel on the home page"
+      title="A featured member is shown on their own above the team carousel on the splash page"
       className={`inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition cursor-pointer ${
         featured
           ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
@@ -499,7 +504,7 @@ function FeaturedToggle({
       }`}
     >
       <Star className={`h-3.5 w-3.5 ${featured ? "fill-amber-400 text-amber-500" : ""}`} />
-      {featured ? "Featured on home page" : "Feature on home page"}
+      {featured ? "Featured on splash page" : "Feature on splash page"}
     </button>
   );
 }
@@ -1208,8 +1213,76 @@ export default function ContentPages() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // Unsaved changes: everything the admin can edit, compared with what was loaded or last saved.
+  const editSnapshot = JSON.stringify({
+    title,
+    content,
+    coreValues,
+    founder,
+    sectionSettings,
+    rows: Object.fromEntries(
+      Object.entries(structuredContent).map(([key, rows]) => [key, rows.map((row) => row.fields)]),
+    ),
+  });
+  const [loadCount, setLoadCount] = useState(0);
+  const [savedSnapshot, setSavedSnapshot] = useState({ loadCount: -1, snapshot: "" });
+  if (savedSnapshot.loadCount !== loadCount) {
+    // Freshly loaded content is the saved state (React's adjust-state-while-rendering pattern).
+    setSavedSnapshot({ loadCount, snapshot: editSnapshot });
+  }
+  const hasUnsavedChanges =
+    !isLoading &&
+    (editSnapshot !== savedSnapshot.snapshot ||
+      founderPhoto !== null ||
+      Object.keys(rowImageUploads).length > 0 ||
+      Object.keys(rowVideoUploads).length > 0);
+
+  // Warn before unsaved edits are lost: closing or reloading the tab, or leaving through a link.
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const onLinkClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
+      if (!window.confirm(UNSAVED_CHANGES_PROMPT)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onLinkClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onLinkClick, true);
+    };
+  }, [hasUnsavedChanges]);
+
+  // The rich-text editor rewrites invalid HTML when it loads (e.g. a <p> inside <strong>).
+  // Until the admin touches the editor, such rewrites count as the saved content.
+  const editorTouched = useRef(false);
+  const changeContent = (value: string) => {
+    setContent(value);
+    if (editorTouched.current) return;
+    setSavedSnapshot((current) => {
+      if (!current.snapshot) return current;
+      const saved = JSON.parse(current.snapshot);
+      return { ...current, snapshot: JSON.stringify({ ...saved, content: value }) };
+    });
+  };
+  const touchEditor = () => {
+    editorTouched.current = true;
+  };
+
+  /** Switching between About Us, Privacy Policy and Terms reloads the editor. */
+  const confirmLeavingPage = () => !hasUnsavedChanges || window.confirm(UNSAVED_CHANGES_PROMPT);
+
   useEffect(() => {
     if (!currentData?.data) return;
+    setLoadCount((count) => count + 1);
+    editorTouched.current = false;
     setTitle(currentData.data.title ?? "");
     setContent(currentData.data.content ?? "");
     const values = currentData.data.core_values ?? {};
@@ -1368,6 +1441,10 @@ export default function ContentPages() {
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Edits made while a save is in flight stay unsaved.
+    const snapshotBeingSaved = editSnapshot;
+    const markSaved = () =>
+      setSavedSnapshot((current) => ({ ...current, snapshot: snapshotBeingSaved }));
 
     try {
       const body: Record<string, unknown> = { title, content };
@@ -1480,9 +1557,11 @@ export default function ContentPages() {
             success: "Page content saved successfully",
           },
           invalidateTags: [{ type: "adminPage", id: slug }],
-        }).catch(() => {
-          // The dock and its toast already show the error, with a retry button.
-        });
+        })
+          .then(markSaved)
+          .catch(() => {
+            // The dock and its toast already show the error, with a retry button.
+          });
         return;
       }
 
@@ -1492,6 +1571,7 @@ export default function ContentPages() {
         ...(slug === "about-us" && founderPhoto ? { founderPhoto } : {}),
         ...(uploads.length ? { uploads } : {}),
       }).unwrap();
+      markSaved();
       toast.success("Page content saved successfully");
     } catch {
       toast.error("Could not save page content. Please review the fields and try again.");
@@ -2025,7 +2105,7 @@ export default function ContentPages() {
     >
       {/* Page Header */}
       <header className="shrink-0 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-100 bg-white px-6 py-3.5 shadow-xs sticky top-16 lg:static z-20">
-        <div>
+        <div className="min-w-0 flex-1 basis-72">
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
               Edit {currentPage.label}
@@ -2035,26 +2115,50 @@ export default function ContentPages() {
             </span>
           </div>
           <p className="mt-1 text-xs text-gray-500 sm:text-sm">
-            Manage and update the public content displayed on the {currentPage.label.toLowerCase()} page.
+            Manage the public content of the {currentPage.label.toLowerCase()} page. Changes go live
+            on the website only after you click{" "}
+            <strong className="font-semibold text-gray-700">Save Changes</strong>.
           </p>
         </div>
-        <button
-          type="submit"
-          disabled={isSaving || isLoading || isError}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primaryColor px-6 text-sm font-semibold text-white shadow-xs transition hover:bg-primaryColor/90 focus:outline-none focus:ring-2 focus:ring-primaryColor/20 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
-        >
-          {isSaving ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Saving Changes…</span>
-            </>
-          ) : (
-            <>
-              <Save className="h-4 w-4" />
-              <span>Save Changes</span>
-            </>
-          )}
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <span role="status" aria-live="polite">
+            {isSaving ? null : hasUnsavedChanges ? (
+              <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
+                </span>
+                Unsaved changes
+              </span>
+            ) : !isLoading && !isError ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                All changes saved
+              </span>
+            ) : null}
+          </span>
+          <button
+            type="submit"
+            disabled={isSaving || isLoading || isError}
+            className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold shadow-xs transition focus:outline-none focus:ring-2 focus:ring-primaryColor/20 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+              hasUnsavedChanges || isSaving
+                ? "bg-primaryColor text-white ring-4 ring-primaryColor/15 hover:bg-primaryColor/90"
+                : "border border-primaryColor/30 bg-white text-primaryColor hover:bg-primaryColor/5"
+            }`}
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Saving Changes…</span>
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" />
+                <span>Save Changes</span>
+              </>
+            )}
+          </button>
+        </div>
       </header>
 
       {/* Main Grid: Sidebar + Content */}
@@ -2084,6 +2188,7 @@ export default function ContentPages() {
                     <button
                       type="button"
                       onClick={() => {
+                        if (page.slug !== slug && !confirmLeavingPage()) return;
                         setSlug(page.slug);
                         if (isAboutUs) {
                           setIsAboutExpanded(true);
@@ -2111,6 +2216,7 @@ export default function ContentPages() {
                         onClick={(e) => {
                           e.stopPropagation();
                           if (slug !== "about-us") {
+                            if (!confirmLeavingPage()) return;
                             setSlug("about-us");
                             setIsAboutExpanded(true);
                             setActiveSection("who");
@@ -2231,12 +2337,19 @@ export default function ContentPages() {
                   <label className="mb-2 block text-sm font-medium text-gray-700">
                     Page Content
                   </label>
-                  <JoditEditor
-                    value={content}
-                    onChange={setContent}
-                    placeholder={`Write the ${currentPage.label.toLowerCase()} content...`}
-                    height={520}
-                  />
+                  <div
+                    onKeyDownCapture={touchEditor}
+                    onPasteCapture={touchEditor}
+                    onDropCapture={touchEditor}
+                    onMouseDownCapture={touchEditor}
+                  >
+                    <JoditEditor
+                      value={content}
+                      onChange={changeContent}
+                      placeholder={`Write the ${currentPage.label.toLowerCase()} content...`}
+                      height={520}
+                    />
+                  </div>
                   <p className="mt-2 text-xs text-gray-500">
                     Use the rich-text toolbar to format headings, paragraphs, lists, and links.
                   </p>
@@ -2433,7 +2546,7 @@ export default function ContentPages() {
             renderStructuredEditor(
               "testimonials",
               "Testimonies",
-              "Manage the testimonies displayed on the About Us and home pages.",
+              "Manage the testimonies displayed on the About Us and splash pages.",
               "4",
             )
           ) : activeSection === "features" ? (
