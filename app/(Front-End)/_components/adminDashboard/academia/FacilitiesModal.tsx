@@ -9,6 +9,10 @@ import {
 } from "@/feature/slice/admin/academia/FacilitesSlice";
 import { useGetAllStateQuery } from "@/feature/slice/admin/academia/UniversitySlice";
 import toast from "react-hot-toast";
+import {
+  validateCoordinates,
+  type CoordinateErrors,
+} from "./validateCoordinates";
 
 interface FacilityFormProps {
   onClose?: () => void;
@@ -41,6 +45,7 @@ export default function FacilityForm({
     phoneNumber: "",
     website: "",
   });
+  const [coordErrors, setCoordErrors] = useState<CoordinateErrors>({});
 
   const { data: states } = useGetAllStateQuery({});
   const [createFacilities, { isLoading: isCreating }] =
@@ -89,13 +94,39 @@ export default function FacilityForm({
   }, [mode, initialData?.state, states?.data]);
 
   const handleSave = async () => {
+    if (!formData.facilityName.trim()) {
+      toast.error("Please enter the facility name.");
+      return;
+    }
+    if (!formData.state) {
+      toast.error("Please select a state.");
+      return;
+    }
+    if (!formData.type) {
+      toast.error("Please select a facility type.");
+      return;
+    }
+    if (!formData.city.trim()) {
+      toast.error("Please enter the city / location.");
+      return;
+    }
+
+    const coords = validateCoordinates(formData.latitude, formData.longitude, {
+      required: true,
+    });
+    setCoordErrors(coords.errors);
+    if (!coords.isValid) {
+      toast.error("Please fix the map coordinates.");
+      return;
+    }
+
     const payload = {
       name: formData.facilityName,
       state_id: Number(formData.state),
       type: formData.type,
       location: formData.city,
-      latitude: Number(formData.latitude),
-      longitude: Number(formData.longitude),
+      latitude: coords.latitude,
+      longitude: coords.longitude,
       phone: formData.phoneNumber || null,
       website: formData.website,
     };
@@ -180,18 +211,22 @@ export default function FacilityForm({
               required
               placeholder="Latitude (e.g. 34.05)"
               value={formData.latitude}
-              onChange={(e) =>
-                setFormData({ ...formData, latitude: e.target.value })
-              }
+              error={coordErrors.latitude}
+              onChange={(e) => {
+                setFormData({ ...formData, latitude: e.target.value });
+                setCoordErrors((prev) => ({ ...prev, latitude: undefined }));
+              }}
             />
             <CustomInput
               label="Longitude"
               required
               placeholder="Longitude (e.g. -118.24)"
               value={formData.longitude}
-              onChange={(e) =>
-                setFormData({ ...formData, longitude: e.target.value })
-              }
+              error={coordErrors.longitude}
+              onChange={(e) => {
+                setFormData({ ...formData, longitude: e.target.value });
+                setCoordErrors((prev) => ({ ...prev, longitude: undefined }));
+              }}
             />
           </div>
         </div>

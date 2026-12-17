@@ -8,6 +8,10 @@ import {
   useGetAllStateQuery,
 } from "@/feature/slice/admin/academia/UniversitySlice";
 import toast from "react-hot-toast";
+import {
+  validateCoordinates,
+  type CoordinateErrors,
+} from "./validateCoordinates";
 
 interface University {
   id: number;
@@ -43,6 +47,7 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
     phoneNumber: data.phone || "",
     website: data.website || "",
   });
+  const [coordErrors, setCoordErrors] = useState<CoordinateErrors>({});
 
   const { data: states } = useGetAllStateQuery({});
 
@@ -71,13 +76,31 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
   };
 
   const handleSubmit = async () => {
+    if (!formData.name.trim()) {
+      toast.error("Please enter the university name.");
+      return;
+    }
+    if (!formData.stateId) {
+      toast.error("Please select a state.");
+      return;
+    }
+
+    const coords = validateCoordinates(formData.latitude, formData.longitude, {
+      required: true,
+    });
+    setCoordErrors(coords.errors);
+    if (!coords.isValid) {
+      toast.error("Please fix the map coordinates.");
+      return;
+    }
+
     const payload = {
       id: data.id,
       name: formData.name,
       state_id: Number(formData.stateId),
       location: formData.location,
-      latitude: Number(formData.latitude),
-      longitude: Number(formData.longitude),
+      latitude: coords.latitude,
+      longitude: coords.longitude,
 
       psychology_degrees: formData.psychologyDegrees
         .split(",")
@@ -142,7 +165,11 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
               required
               placeholder="Latitude (e.g. 34.05)"
               value={formData.latitude}
-              onChange={(e) => handleChange("latitude", e.target.value)}
+              error={coordErrors.latitude}
+              onChange={(e) => {
+                handleChange("latitude", e.target.value);
+                setCoordErrors((prev) => ({ ...prev, latitude: undefined }));
+              }}
             />
 
             <CustomInput
@@ -150,7 +177,11 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
               required
               placeholder="Longitude (e.g. -118.24)"
               value={formData.longitude}
-              onChange={(e) => handleChange("longitude", e.target.value)}
+              error={coordErrors.longitude}
+              onChange={(e) => {
+                handleChange("longitude", e.target.value);
+                setCoordErrors((prev) => ({ ...prev, longitude: undefined }));
+              }}
             />
           </div>
         </div>
@@ -158,7 +189,6 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
         <div className="flex flex-col space-y-4">
           <CustomInput
             label="Psychology Degrees (BA, MS, PhD)"
-            required
             placeholder="Enter Psychology Degrees"
             value={formData.psychologyDegrees}
             onChange={(e) => handleChange("psychologyDegrees", e.target.value)}
@@ -166,7 +196,6 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
 
           <CustomInput
             label="Counseling Degrees (MA, MDiv, PhD)"
-            required
             placeholder="Enter Counseling Degrees"
             value={formData.counselingDegrees}
             onChange={(e) => handleChange("counselingDegrees", e.target.value)}
@@ -174,7 +203,6 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
 
           <CustomInput
             label="Neuroscience Degrees (BS, PhD)"
-            required
             placeholder="Enter Neuroscience Degrees"
             value={formData.neuroscienceDegrees}
             onChange={(e) =>
@@ -184,16 +212,14 @@ export default function EditUniversity({ data, onClose }: EditUniversityProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <CustomInput
-              label="Phone Number *"
-              required
+              label="Phone Number"
               placeholder="Enter Phone Number"
               value={formData.phoneNumber}
               onChange={(e) => handleChange("phoneNumber", e.target.value)}
             />
 
             <CustomInput
-              label="University Website *"
-              required
+              label="University Website"
               placeholder="Enter Website"
               value={formData.website}
               onChange={(e) => handleChange("website", e.target.value)}

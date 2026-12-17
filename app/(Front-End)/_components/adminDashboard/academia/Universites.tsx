@@ -207,24 +207,23 @@ export default function Universites() {
     {
       header: "Website",
       accessor: "website",
-      cell: (row) => (
-        <a
-          href={
-            row.website
-              ? row.website.startsWith("http")
+      cell: (row) =>
+        row.website ? (
+          <a
+            href={
+              /^https?:\/\//i.test(row.website)
                 ? row.website
                 : `https://${row.website}`
-              : `https://www.google.com/search?q=${encodeURIComponent(
-                  row.university_name || "",
-                )}`
-          }
-          target="_blank"
-          rel="noreferrer"
-          className="flex gap-1 text-[#006EFF] items-center ext-[#006EFF] text-right  text-[14px] font-semibold leading-[132%] tracking-[0.06px] cursor-pointer"
-        >
-          <MoveUpRight className="h-5 w-5" /> visit
-        </a>
-      ),
+            }
+            target="_blank"
+            rel="noreferrer"
+            className="flex gap-1 text-[#006EFF] items-center text-right text-[14px] font-semibold leading-[132%] tracking-[0.06px] cursor-pointer"
+          >
+            <MoveUpRight className="h-5 w-5" /> visit
+          </a>
+        ) : (
+          <span className="text-sm text-gray-500">N/A</span>
+        ),
     },
   ];
 

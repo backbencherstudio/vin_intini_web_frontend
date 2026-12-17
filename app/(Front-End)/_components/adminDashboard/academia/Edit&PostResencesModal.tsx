@@ -10,6 +10,10 @@ import {
   useEditResedencyMutation,
 } from "@/feature/slice/admin/academia/ResedencesSlice";
 import toast from "react-hot-toast";
+import {
+  validateCoordinates,
+  type CoordinateErrors,
+} from "./validateCoordinates";
 
 export const MEDICAL_PROGRAM_CATEGORY_OPTIONS = [
   "MD-PhD",
@@ -80,6 +84,7 @@ export default function MedicalResidencyForm({
   initialData,
 }: MedicalResidencyFormProps) {
   const [formData, setFormData] = useState(defaultFormData);
+  const [coordErrors, setCoordErrors] = useState<CoordinateErrors>({});
 
   const { data: states } = useGetAllStateQuery({});
 
@@ -163,35 +168,21 @@ export default function MedicalResidencyForm({
       return;
     }
 
-    const latTrimmed = String(formData.latitude ?? "").trim();
-    const lngTrimmed = String(formData.longitude ?? "").trim();
-
-    if ((latTrimmed && !lngTrimmed) || (!latTrimmed && lngTrimmed)) {
-      toast.error(
-        "Please provide both latitude and longitude, or leave both empty.",
-      );
+    const coords = validateCoordinates(formData.latitude, formData.longitude, {
+      required: true,
+    });
+    setCoordErrors(coords.errors);
+    if (!coords.isValid) {
+      toast.error("Please fix the map coordinates.");
       return;
-    }
-
-    if (latTrimmed && lngTrimmed) {
-      const latNum = Number(latTrimmed);
-      const lngNum = Number(lngTrimmed);
-      if (Number.isNaN(latNum) || latNum < -90 || latNum > 90) {
-        toast.error("Latitude must be a valid number between -90 and 90.");
-        return;
-      }
-      if (Number.isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
-        toast.error("Longitude must be a valid number between -180 and 180.");
-        return;
-      }
     }
 
     const payload = {
       program_name: formData.programName.trim(),
       state_id: Number(formData.state),
       location: formData.city.trim() || null,
-      latitude: latTrimmed ? Number(latTrimmed) : null,
-      longitude: lngTrimmed ? Number(lngTrimmed) : null,
+      latitude: coords.latitude,
+      longitude: coords.longitude,
       degree_types: formData.degrees,
       phone: formData.phoneNumber.trim() || null,
       website: formData.website.trim() || null,
@@ -265,16 +256,26 @@ export default function MedicalResidencyForm({
           <div className="grid grid-cols-2 gap-4">
             <CustomInput
               label="Latitude"
+              required
               placeholder="Latitude (e.g. 33.50)"
               value={formData.latitude}
-              onChange={(e) => updateField("latitude", e.target.value)}
+              error={coordErrors.latitude}
+              onChange={(e) => {
+                updateField("latitude", e.target.value);
+                setCoordErrors((prev) => ({ ...prev, latitude: undefined }));
+              }}
             />
 
             <CustomInput
               label="Longitude"
+              required
               placeholder="Longitude (e.g. -86.80)"
               value={formData.longitude}
-              onChange={(e) => updateField("longitude", e.target.value)}
+              error={coordErrors.longitude}
+              onChange={(e) => {
+                updateField("longitude", e.target.value);
+                setCoordErrors((prev) => ({ ...prev, longitude: undefined }));
+              }}
             />
           </div>
         </div>

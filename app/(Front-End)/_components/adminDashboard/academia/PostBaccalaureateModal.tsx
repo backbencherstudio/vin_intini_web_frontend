@@ -16,6 +16,10 @@ import {
 import { Check, Loader2, MapPin } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import {
+  validateCoordinates,
+  type CoordinateErrors,
+} from "./validateCoordinates";
 
 interface PostBaccalaureateModalProps {
   isOpen: boolean;
@@ -73,6 +77,7 @@ function PostBaccalaureateForm({
   const [formData, setFormData] = useState<FormState>(() =>
     getInitialFormState(editingProgram),
   );
+  const [coordErrors, setCoordErrors] = useState<CoordinateErrors>({});
 
   const { data: stateResponse } = useGetAllStateQuery({});
   const { data: categoriesResponse } = useGetPostBaccalaureateCategoriesQuery();
@@ -131,27 +136,16 @@ function PostBaccalaureateForm({
       return;
     }
 
-    const latTrimmed = formData.latitude.trim();
-    const lngTrimmed = formData.longitude.trim();
-    if ((latTrimmed && !lngTrimmed) || (!latTrimmed && lngTrimmed)) {
-      toast.error(
-        "Please provide both latitude and longitude, or leave both empty.",
-      );
+    const coords = validateCoordinates(formData.latitude, formData.longitude, {
+      required: true,
+    });
+    setCoordErrors(coords.errors);
+    if (!coords.isValid) {
+      toast.error("Please fix the map coordinates.");
       return;
     }
-
-    if (latTrimmed && lngTrimmed) {
-      const latNum = Number(latTrimmed);
-      const lngNum = Number(lngTrimmed);
-      if (Number.isNaN(latNum) || latNum < -90 || latNum > 90) {
-        toast.error("Latitude must be a valid number between -90 and 90.");
-        return;
-      }
-      if (Number.isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
-        toast.error("Longitude must be a valid number between -180 and 180.");
-        return;
-      }
-    }
+    const latTrimmed = formData.latitude.trim();
+    const lngTrimmed = formData.longitude.trim();
 
     const payload = {
       program_name: formData.program_name.trim(),
@@ -251,19 +245,25 @@ function PostBaccalaureateForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <CustomInput
             label="Latitude"
+            required
             placeholder="e.g. 39.3299"
             value={formData.latitude}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, latitude: e.target.value }))
-            }
+            error={coordErrors.latitude}
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, latitude: e.target.value }));
+              setCoordErrors((prev) => ({ ...prev, latitude: undefined }));
+            }}
           />
           <CustomInput
             label="Longitude"
+            required
             placeholder="e.g. -76.6205"
             value={formData.longitude}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, longitude: e.target.value }))
-            }
+            error={coordErrors.longitude}
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, longitude: e.target.value }));
+              setCoordErrors((prev) => ({ ...prev, longitude: undefined }));
+            }}
           />
         </div>
         <p className="text-xs text-descriptionColor">
