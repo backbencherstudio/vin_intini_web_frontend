@@ -29,9 +29,8 @@ export default function Testimonies({ className = "" }: { className?: string }) 
       <div className="container">
         <SectionHeader
           headingId="testimonies-heading"
-          eyebrow="Testimonials"
-          title="Hear From"
-          highlight="Our Community"
+          title="Testimonials"
+          highlight="From Our Community"
           description="What brain health professionals, students, and industry professionals say about Mind Unite."
         />
 
