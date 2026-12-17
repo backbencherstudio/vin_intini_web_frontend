@@ -27,6 +27,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType } from "react";
 import { HiOutlineMenu, HiX } from "react-icons/hi";
+import SubscriptionCard from "../../mu/(subscription)/_component/SubscriptionCard";
 import UserHeaderInfo from "./UserHeaderInfo";
 
 export default function MainNavbar() {
@@ -437,6 +438,17 @@ export default function MainNavbar() {
             sectionMenuIcons.settings,
             settingsMenuItems,
           )}
+          </div>
+          {/* The plan card from the desktop sidebar: company, premium or upgrade. */}
+          <div
+            className="shrink-0 border-t border-white/15 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            onClickCapture={(event) => {
+              if ((event.target as Element).closest("a")) setMenuOpen(false);
+            }}
+          >
+            <div className="overflow-hidden rounded-xl bg-white">
+              <SubscriptionCard />
+            </div>
           </div>
         </div>
       </div>
