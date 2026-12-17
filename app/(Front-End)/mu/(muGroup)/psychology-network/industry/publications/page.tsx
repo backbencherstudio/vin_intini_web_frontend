@@ -9,7 +9,7 @@ export default function PublicationsPage() {
         <div className="hidden md:block">
           <IndustryHeader
             title="Publications"
-            description="Explore new publications from the brain health community."
+            description="Explore publications from the brain health community."
           />
         </div>
 
