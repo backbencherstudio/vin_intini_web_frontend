@@ -29,6 +29,7 @@ import {
   useGetAdminPageQuery,
   useUpdateAdminPageMutation,
   type AdminPageSlug,
+  buildAdminPageFormData,
   type AdminToggleableSection,
 } from "@/feature/slice/admin/settings/adminPagesApi";
 import {
@@ -65,6 +66,13 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "react-hot-toast";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/feature/store";
+import {
+  formatUploadFileSize,
+  startBackgroundPostUpload,
+  truncateUploadFileName,
+} from "@/services/postUploadService";
 
 const pages: { slug: AdminPageSlug; label: string; icon: typeof FileText }[] = [
   { slug: "about-us", label: "About Us", icon: FileText },
@@ -845,7 +853,7 @@ function SortableVideoCard({
             <input
               id={videoFileInputId}
               type="file"
-              accept=".mp4,.mov,.avi,.wmv,video/*"
+              accept="video/mp4,video/webm,video/quicktime,video/x-m4v,video/*"
               className="hidden"
               onChange={onVideoFileChange}
             />
@@ -1128,7 +1136,14 @@ export default function ContentPages() {
   const [activeSection, setActiveSection] = useState("who");
   const [isAboutExpanded, setIsAboutExpanded] = useState(true);
   const { currentData, isLoading, isError } = useGetAdminPageQuery(slug);
-  const [updatePage, { isLoading: isSaving }] = useUpdateAdminPageMutation();
+  const [updatePage, { isLoading: isUpdating }] = useUpdateAdminPageMutation();
+  // A save that carries a video file runs through the post upload dock, like post videos.
+  const isUploadingVideo = useSelector(
+    (state: RootState) =>
+      state.postUpload.labels !== null &&
+      (state.postUpload.stage === "uploading" || state.postUpload.stage === "processing"),
+  );
+  const isSaving = isUpdating || isUploadingVideo;
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [coreValues, setCoreValues] = useState(defaultCoreValues);
@@ -1277,19 +1292,18 @@ export default function ContentPages() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const allowedType = [
-      "video/mp4",
-      "video/quicktime",
-      "video/x-msvideo",
-      "video/x-ms-wmv",
-    ].includes(file.type);
-    const allowedExtension = /\.(mp4|mov|avi|wmv)$/i.test(file.name);
-    if (!allowedType && !allowedExtension) {
-      toast.error("Choose an MP4, MOV, AVI, or WMV video");
+    // Same limits as post videos.
+    const isVideo =
+      file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|avi|mkv)$/i.test(file.name);
+    if (!isVideo) {
+      toast.error(`"${truncateUploadFileName(file.name)}" is not a supported video format.`);
       return;
     }
-    if (file.size > 100 * 1024 * 1024) {
-      toast.error("Video files must be smaller than 100 MB");
+    if (file.size > 200 * 1024 * 1024) {
+      toast.error(
+        `"${truncateUploadFileName(file.name)}" (${formatUploadFileSize(file.size)}) exceeds the 200MB size limit.`,
+        { duration: 5000 },
+      );
       return;
     }
     setRowVideoUploads((current) => ({ ...current, [`${rowId}:file`]: file }));
@@ -1405,6 +1419,36 @@ export default function ContentPages() {
         return [{ fieldName: `${section}[${index}][${apiField}]`, file }];
       });
 
+      const videoFiles = Object.values(rowVideoUploads);
+      if (videoFiles.length > 0) {
+        // Video files upload with live progress in the dock and are optimized like post videos.
+        const totalVideoBytes = videoFiles.reduce((sum, file) => sum + file.size, 0);
+        startBackgroundPostUpload({
+          url: `/admin/pages/${slug}`,
+          formData: buildAdminPageFormData(
+            body,
+            slug === "about-us" && founderPhoto ? founderPhoto : undefined,
+            uploads,
+          ),
+          fileName:
+            videoFiles.length === 1
+              ? truncateUploadFileName(videoFiles[0].name)
+              : `${videoFiles.length} tutorial videos`,
+          fileSize: formatUploadFileSize(totalVideoBytes),
+          isVideo: true,
+          labels: {
+            uploading: "Uploading tutorial video",
+            processing: "Processing tutorial video...",
+            processingDetail: "Optimizing video and saving the page...",
+            success: "Page content saved successfully",
+          },
+          invalidateTags: [{ type: "adminPage", id: slug }],
+        }).catch(() => {
+          // The dock and its toast already show the error, with a retry button.
+        });
+        return;
+      }
+
       await updatePage({
         slug,
         body: body as { title: string; content: string },
@@ -1447,7 +1491,7 @@ export default function ContentPages() {
     },
     videos: {
       title: "5. Tutorial Videos",
-      subtitle: "Uploaded video size must be less than 100MB",
+      subtitle: "Uploaded video size must be less than 200MB",
       hasInfoIcon: true,
       addButtonText: "+ Add Video Card",
       emptyText: "No videos added yet",

@@ -6,6 +6,7 @@ import {
   setSuccess,
   startUpload,
   updateProgress,
+  type UploadLabels,
 } from "@/feature/slice/postUpload/postUploadSlice";
 import { store } from "@/feature/store";
 import { getToken } from "@/lib/token";
@@ -39,6 +40,9 @@ export interface BackgroundUploadConfig {
   isVideo?: boolean;
   postExcerpt?: string;
   totalBytes?: number;
+  /** Set for uploads that are not posts: their dock wording and the cache to refresh on success. */
+  labels?: UploadLabels;
+  invalidateTags?: Parameters<typeof baseApiSlice.util.invalidateTags>[0];
 }
 
 let activeXhr: XMLHttpRequest | null = null;
@@ -82,6 +86,7 @@ export async function startBackgroundPostUpload(
       isVideo: config.isVideo,
       postExcerpt: config.postExcerpt,
       totalBytes: calculatedSize,
+      labels: config.labels,
     }),
   );
 
@@ -145,7 +150,21 @@ export async function startBackgroundPostUpload(
         return;
       }
 
-      if (xhr.status >= 200 && xhr.status < 300) {
+      if (xhr.status >= 200 && xhr.status < 300 && config.labels) {
+        store.dispatch(setSuccess(config.labels.success));
+        if (config.invalidateTags) {
+          store.dispatch(baseApiSlice.util.invalidateTags(config.invalidateTags));
+        }
+        toast.success(config.labels.success);
+        dismissTimer = setTimeout(() => {
+          store.dispatch(dismissUpload());
+        }, 4500);
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          resolve({ success: true });
+        }
+      } else if (xhr.status >= 200 && xhr.status < 300) {
         try {
           const res = JSON.parse(xhr.responseText);
           const successMsg = res.message || "Post published successfully!";

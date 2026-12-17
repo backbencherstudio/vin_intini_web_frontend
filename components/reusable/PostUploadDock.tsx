@@ -39,6 +39,7 @@ export default function PostUploadDock() {
     error,
     successMessage,
     postExcerpt,
+    labels,
   } = useSelector((state: RootState) => state.postUpload);
 
   if (!active) return null;
@@ -70,10 +71,13 @@ export default function PostUploadDock() {
           )}
 
           <div className="truncate text-xs font-semibold text-headerColor">
-            {stage === "uploading" && `Uploading post (${progress}%)`}
+            {stage === "uploading" &&
+              `${labels?.uploading ?? "Uploading post"} (${progress}%)`}
             {stage === "processing" &&
-              (isVideo ? "Processing video..." : "Publishing post...")}
-            {stage === "success" && (successMessage || "Post published successfully")}
+              (labels?.processing ??
+                (isVideo ? "Processing video..." : "Publishing post..."))}
+            {stage === "success" &&
+              (successMessage || labels?.success || "Post published successfully")}
             {stage === "error" && "Upload failed"}
           </div>
         </div>
@@ -147,9 +151,10 @@ export default function PostUploadDock() {
               <span>
                 {stage === "uploading" && `Uploading... ${progress}%`}
                 {stage === "processing" &&
-                  (isVideo
-                    ? "Optimizing video on server..."
-                    : "Optimizing image & saving post...")}
+                  (labels?.processingDetail ??
+                    (isVideo
+                      ? "Optimizing video on server..."
+                      : "Optimizing image & saving post..."))}
                 {stage === "success" && "Complete"}
                 {stage === "error" && (error || "Upload failed")}
               </span>

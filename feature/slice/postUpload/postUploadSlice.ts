@@ -2,6 +2,14 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export type UploadStage = "idle" | "uploading" | "processing" | "success" | "error";
 
+/** Wording for uploads that are not posts, such as admin tutorial videos. Posts leave it unset. */
+export interface UploadLabels {
+  uploading: string;
+  processing: string;
+  processingDetail: string;
+  success: string;
+}
+
 export interface PostUploadState {
   active: boolean;
   isMinimized: boolean;
@@ -15,6 +23,7 @@ export interface PostUploadState {
   error: string | null;
   successMessage: string | null;
   postExcerpt: string;
+  labels: UploadLabels | null;
 }
 
 const initialState: PostUploadState = {
@@ -30,6 +39,7 @@ const initialState: PostUploadState = {
   error: null,
   successMessage: null,
   postExcerpt: "",
+  labels: null,
 };
 
 const postUploadSlice = createSlice({
@@ -44,6 +54,7 @@ const postUploadSlice = createSlice({
         isVideo?: boolean;
         postExcerpt?: string;
         totalBytes?: number;
+        labels?: UploadLabels | null;
       }>,
     ) => {
       state.active = true;
@@ -56,6 +67,7 @@ const postUploadSlice = createSlice({
       state.fileSize = action.payload.fileSize || "";
       state.isVideo = action.payload.isVideo ?? false;
       state.postExcerpt = action.payload.postExcerpt || "";
+      state.labels = action.payload.labels ?? null;
       state.error = null;
       state.successMessage = null;
     },
