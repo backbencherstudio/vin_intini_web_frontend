@@ -14,8 +14,8 @@ export default function FAQ() {
     const item = data?.data.faqs || [];
    
     return (
-        <div className="w-full py-8 md:py-12 lg:py-25 container">
-            <div className="mx-auto ">
+        <div className="w-full py-12 sm:py-16 lg:py-24">
+            <div className="container">
                 {/* Header */}
                 <div className="text-center mb-12">
                     <p className="text-primaryColor text-xl font-semibold leading-5 ">FAQ&apos;s</p>

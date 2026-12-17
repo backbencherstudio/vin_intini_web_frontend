@@ -5,6 +5,8 @@ import GetApp from "./_components/GetApp";
 import Hero from "./_components/Hero";
 import HowWeWork from "./_components/HowWeWork";
 import OurImpact from "./_components/OurImpact";
+import MeetTheTeam from "../_components/mainPage/aboutUs/MeetTheTeam";
+import Testimonies from "../_components/mainPage/aboutUs/Testimonies";
 
 function parseJwt(token: string) {
   try {
@@ -43,7 +45,8 @@ export default async function Home() {
       <Hero />
       <Features />
       <HowWeWork />
-      {/* <Testimonials /> */}
+      <MeetTheTeam />
+      <Testimonies />
       {/* <Opportunities /> */}
       <OurImpact />
       <GetApp />

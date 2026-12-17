@@ -1,6 +1,8 @@
 import baseApiSlice from "../../baseApi";
 
 export type AdminPageSlug = "about-us" | "privacy-policy" | "terms-and-conditions";
+/** About Us sections an admin can hide from the website as a whole. */
+export type AdminToggleableSection = "team" | "testimonials";
 export interface AdminPageContent {
   title: string;
   content: string | null;
@@ -18,6 +20,8 @@ export interface AdminPageContent {
   videos?: unknown[];
   faqs?: unknown[];
   leading_institutions?: unknown[];
+  testimonials?: unknown[];
+  section_settings?: Partial<Record<AdminToggleableSection, boolean>>;
   [key: string]: unknown;
 }
 
@@ -70,7 +74,18 @@ export const adminPagesApi = baseApiSlice.injectEndpoints({
             });
             return;
           }
-          formData.append(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+          if (typeof value === "object") {
+            // Flat maps such as section_settings go as key[field] so the API receives an array.
+            Object.entries(value as Record<string, unknown>).forEach(([field, fieldValue]) => {
+              if (fieldValue === undefined || fieldValue === null) return;
+              formData.append(
+                `${key}[${field}]`,
+                typeof fieldValue === "boolean" ? (fieldValue ? "1" : "0") : String(fieldValue),
+              );
+            });
+            return;
+          }
+          formData.append(key, String(value));
         });
         if (founderPhoto) formData.append("founder_photo", founderPhoto);
         uploads.forEach(({ fieldName, file }) => formData.append(fieldName, file));

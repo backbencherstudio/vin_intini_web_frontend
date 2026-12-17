@@ -1,230 +1,299 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import Image from "next/image";
-import { Play, ChevronLeft, ChevronRight, Pause, ArrowRight, ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { useGetAboutUsQuery } from "@/feature/slice/aboutUs/aboutUs";
 
+/** A tutorial video as the public About Us API sends it (Admin → Content Pages → Key Features). */
+type TutorialVideo = {
+  title: string;
+  source: "url" | "file" | string;
+  url: string | null;
+  file_url: string | null;
+  thumbnail_url: string | null;
+};
 
+const YOUTUBE_ID = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/))([\w-]{11})/;
+
+function youtubeId(url: string | null): string | null {
+  return url?.match(YOUTUBE_ID)?.[1] ?? null;
+}
+
+/** Admins paste ordinary watch or share links, which YouTube refuses to show in an iframe. */
+function embedUrl(url: string): string {
+  const id = youtubeId(url);
+  if (id) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  return `${url}${url.includes("?") ? "&" : "?"}autoplay=1`;
+}
+
+function isFileVideo(video: TutorialVideo): boolean {
+  return video.source === "file" && Boolean(video.file_url);
+}
+
+/** The admin's thumbnail, else YouTube's own, else none (a styled placeholder is shown). */
+function thumbnailOf(video: TutorialVideo): string | null {
+  if (video.thumbnail_url) return video.thumbnail_url;
+  const id = youtubeId(video.url);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+}
 
 export default function VideoTutorial() {
-    const [isPlaying, setIsPlaying] = useState(false);
-    const videoRef = useRef<HTMLVideoElement>(null);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const { data } = useGetAboutUsQuery({});
+  const videos: TutorialVideo[] = (data?.data?.videos ?? []).filter(
+    (video: TutorialVideo) => (video?.source === "file" ? video.file_url : video?.url),
+  );
 
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
 
-    const [showIframe, setShowIframe] = useState(false);
+  if (videos.length === 0) return null;
 
+  const current = videos[Math.min(selectedIndex, videos.length - 1)];
+  const hasPlaylist = videos.length > 1;
 
-    const { data, error, isLoading } = useGetAboutUsQuery({});
+  const select = (index: number) => {
+    setSelectedIndex(index);
+    setPlaying(false);
+  };
 
-    const vedio = data?.data?.videos || [];
-    
-
-    const [selectedVideo, setSelectedVideo] = useState<any>(null);
-
-    useEffect(() => {
-        if (vedio.length > 0) {
-            setSelectedVideo(vedio[0]);
-        }
-    }, [vedio]);
-
-    const togglePlay = () => {
-        if (!videoRef.current) return;
-
-        if (videoRef.current.paused) {
-            videoRef.current.play();
-            setIsPlaying(true);
-        } else {
-            videoRef.current.pause();
-            setIsPlaying(false);
-        }
-    };
-
-    const handleVideoSelect = (video: any) => {
-        setSelectedVideo(video);
-        setIsPlaying(false);
-        setShowIframe(false); // ⬅️ NEW - notun video select korle abar thumbnail thk shuru hobe
-    };
-
-    const scrollLeft = () => {
-        if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollBy({ left: -280, behavior: "smooth" });
-        }
-    };
-
-    const scrollRight = () => {
-        if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollBy({ left: 280, behavior: "smooth" });
-        }
-    };
-
-    return (
-        <div className="w-full container">
-            <div className=" mx-auto py-8 md:py-12 lg:py-25  ">
-                {/* Header Section */}
-                <div className="mb-12 flex flex-col justify-center items-center md:items-start">
-                    <p className="text-primaryColor text-xl font-semibold  ">
-                        Key Features
-                    </p>
-                    <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold text-black mt-3">
-                        Video Tutorial
-                    </h2>
-                    <p className="text-[#404040] mt-4 text-lg font-normal max-w-2xl">
-                        Learn how to make the most of Mind Unite with our step-by-step video guide
-                    </p>
-                </div>
-
-                {/* Main Video Player */}
-                {/* Main Video Player */}
-                <div className="relative rounded-sm overflow-hidden  mb-12 aspect-video bg-[#0A0A0A] group">
-                    {selectedVideo && (
-                        <>
-                            {selectedVideo.source === "file" ? (
-                                <video
-                                    ref={videoRef}
-                                    key={selectedVideo.file_url}
-                                    src={selectedVideo.file_url}
-                                    poster={selectedVideo.thumbnail_url}
-                                    className="w-full h-full object-cover"
-                                    controls
-                                    onPlay={() => setIsPlaying(true)}
-                                    onPause={() => setIsPlaying(false)}
-                                />
-                            ) : showIframe ? (
-                                <iframe
-                                    key={selectedVideo.url}
-                                    src={`${selectedVideo.url}${selectedVideo.url?.includes("?") ? "&" : "?"}autoplay=1`}
-                                    className="w-full h-full"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                />
-                            ) : (
-                                <Image
-                                    src={selectedVideo.thumbnail_url}
-                                    alt={selectedVideo.title}
-                                    fill
-                                    unoptimized
-                                    sizes="(max-width: 1024px) 100vw, 66vw"
-                                    className="w-full h-full object-cover"
-                                />
-                            )}
-                        </>
-                    )}
-
-                    {/* Play/Pause Overlay Button */}
-                    {selectedVideo?.source === "file" && (
-                        <button
-                            onClick={togglePlay}
-                            className={`absolute inset-0 flex items-center justify-center ${isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-                                }`}
-                        >
-                            <div className="rounded-full p-5">
-                                {isPlaying ? (
-                                    <Pause className="w-10 h-10 text-white" />
-                                ) : (
-                                    <Play className="w-10 h-10 text-white fill-white" />
-                                )}
-                            </div>
-                        </button>
-                    )}
-
-                    {/* Youtube Play Overlay Button */}
-                    {selectedVideo?.source !== "file" && !showIframe && (
-                        <button
-                            onClick={() => setShowIframe(true)}
-                            className="absolute inset-0 flex items-center justify-center"
-                        >
-                            <div className="rounded-full p-5">
-                                <Play className="w-10 h-10 text-white fill-white" />
-                            </div>
-                        </button>
-                    )}
-                </div>
-
-                {/* Carousel Section */}
-                <div className="relative">
-                    {/* Carousel Container */}
-                    <div
-                        ref={scrollContainerRef}
-                        className="flex gap-4 md:gap-6 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-hide scroll-smooth"
-                    >
-                        {vedio.map((video) => (
-                            <div
-                                key={video.file_url || video.url}
-                                onClick={() => handleVideoSelect(video)}
-                                className={`shrink-0 w-50 md:w-65 bg-white rounded-sm overflow-hidden border-2 cursor-pointer transition-all duration-300  ${selectedVideo?.title === video.title
-                                    ? "border-primaryColor "
-                                    : "border-[#EDEDED] hover:border-primaryColor/50"
-                                    }`}
-                            >
-                                {/* Thumbnail */}
-                                <div className="relative group overflow-hidden">
-                                    <Image
-                                        src={video.thumbnail_url}
-                                        alt={video.title}
-                                        width={260}
-                                        height={146}
-                                        className="h-auto w-full aspect-video object-cover transition-transform duration-500 group-hover:scale-110"
-                                        unoptimized
-                                        onError={(e) => {
-                                            const target = e.target as HTMLImageElement;
-                                            target.src = `https://via.placeholder.com/260x146/1A1A1A/00B2FF?text=Video+${video.id}`;
-                                        }}
-                                    />
-
-                                    {/* Play Icon Overlay on Hover */}
-                                    {/* <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                        <div className="bg-[#00B2FF] rounded-full p-3 shadow-lg transform group-hover:scale-110 transition-transform duration-300">
-                                            {selectedVideo.id === video.id && isPlaying ? (
-                                                <Pause className="w-5 h-5 text-white" />
-                                            ) : (
-                                                <Play className="w-5 h-5 text-white fill-white ml-0.5" />
-                                            )}
-                                        </div>
-                                    </div> */}
-
-                                    {/* Duration Badge */}
-                                    <div className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-lg font-medium">
-                                        {video.duration}
-                                    </div>
-
-                                    {/* Active Indicator */}
-                                    {selectedVideo?.title === video.title && (
-                                        <div className="absolute top-0 left-0 right-0 h-0.5 bg-primaryColor " />
-                                    )}
-                                </div>
-
-                                {/* Video Info */}
-                                <div className="p-4">
-                                    <p className="text-[#0F0F0F] text-base font-semibold tracking-wide truncate">
-                                        {video.title}
-                                    </p>
-                                    <p className="text-sm text-[#0F0F0F] font-semibold mt-1">
-                                        {video.edition}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Navigation Arrows */}
-                    <button
-                        onClick={scrollLeft}
-                        className="absolute -left-3 md:-left-5 top-1/2 -translate-y-1/2 bg-white shadow-xl p-2 md:p-3 rounded-full border border-[#EDEDED] hover:bg-gray-50  transition-all z-10 hover:border-primaryColor"
-                    >
-                        <ArrowLeft size={22} className="text-headerColor md:w-6 md:h-6" />
-                    </button>
-
-                    <button
-                        onClick={scrollRight}
-                        className="absolute -right-3 md:-right-5 top-1/2 -translate-y-1/2 bg-white shadow-xl p-2 md:p-3 rounded-full border border-[#EDEDED] hover:bg-gray-50 hover:shadow-2xl transition-all z-10 hover:border-primaryColor"
-                    >
-                        <ArrowRight size={22} className="text-headerColor md:w-6 md:h-6" />
-                    </button>
-                </div>
-            </div>
+  return (
+    <section aria-labelledby="video-tutorial-heading" className="w-full py-12 sm:py-16 lg:py-24">
+      <div className="container">
+        <div className="mb-8 text-center sm:mb-10 md:text-left">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primaryColor sm:text-base">
+            Key Features
+          </p>
+          <h2
+            id="video-tutorial-heading"
+            className="mt-3 text-2xl font-semibold leading-[130%] text-blackColor sm:text-3xl lg:text-4xl xl:text-5xl"
+          >
+            Video Tutorial
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-sm font-light leading-[160%] text-[#404040] md:mx-0 md:text-base xl:text-lg">
+            Learn how to make the most of Mind Unite with our step-by-step video guide.
+          </p>
         </div>
-    );
+
+        <div
+          className={
+            hasPlaylist
+              ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_380px]"
+              : "mx-auto max-w-4xl"
+          }
+        >
+          <Player
+            key={`${selectedIndex}-${current.file_url ?? current.url}`}
+            video={current}
+            playing={playing}
+            onPlay={() => setPlaying(true)}
+          />
+
+          {hasPlaylist && (
+            <Playlist videos={videos} selectedIndex={selectedIndex} onSelect={select} />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Player({
+  video,
+  playing,
+  onPlay,
+}: {
+  video: TutorialVideo;
+  playing: boolean;
+  onPlay: () => void;
+}) {
+  const thumbnail = thumbnailOf(video);
+
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0A0A0A] shadow-sm">
+      {isFileVideo(video) ? (
+        // Native controls only: an overlay button on top would fight with them.
+        <video
+          src={video.file_url ?? undefined}
+          poster={thumbnail ?? undefined}
+          controls
+          playsInline
+          preload="metadata"
+          className="h-full w-full bg-black object-contain"
+        >
+          <track kind="captions" />
+        </video>
+      ) : playing && video.url ? (
+        <iframe
+          src={embedUrl(video.url)}
+          title={video.title || "Video tutorial"}
+          className="h-full w-full border-0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={onPlay}
+          aria-label={`Play ${video.title || "video"}`}
+          className="group absolute inset-0 cursor-pointer focus-visible:outline-none"
+        >
+          {thumbnail ? (
+            <Image
+              src={thumbnail}
+              alt=""
+              fill
+              unoptimized
+              sizes="(min-width: 1024px) 66vw, 100vw"
+              className="object-cover transition duration-500 group-hover:scale-[1.02]"
+            />
+          ) : (
+            <span className="absolute inset-0 bg-gradient-to-br from-[#043940] to-[#021311]" />
+          )}
+          <span className="absolute inset-0 bg-black/25 transition group-hover:bg-black/35" />
+          <span className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primaryColor text-white shadow-lg ring-4 ring-white/30 transition group-hover:scale-110 group-focus-visible:ring-white sm:h-18 sm:w-18">
+            <Play className="ml-1 h-6 w-6 fill-white sm:h-8 sm:w-8" />
+          </span>
+          {video.title && (
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-3 pt-10 text-left text-sm font-semibold text-white sm:px-6 sm:pb-5 sm:text-lg">
+              {video.title}
+            </span>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Playlist({
+  videos,
+  selectedIndex,
+  onSelect,
+}: {
+  videos: TutorialVideo[];
+  selectedIndex: number;
+  onSelect: (index: number) => void;
+}) {
+  const scrollerRef = useRef<HTMLUListElement>(null);
+  const [canScroll, setCanScroll] = useState({ back: false, forward: false });
+
+  // Below lg the list scrolls sideways; the arrows show only when there is more to see.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const update = () => {
+      const horizontal = scroller.scrollWidth > scroller.clientWidth + 1;
+      setCanScroll({
+        back: horizontal && scroller.scrollLeft > 1,
+        forward: horizontal && scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1,
+      });
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [videos.length]);
+
+  const scrollBy = (direction: 1 | -1) =>
+    scrollerRef.current?.scrollBy({
+      left: direction * scrollerRef.current.clientWidth * 0.8,
+      behavior: "smooth",
+    });
+
+  return (
+    // On lg the list sits beside the player and is exactly as tall as it, scrolling inside.
+    <div className="relative min-w-0 lg:min-h-0">
+      <div className="flex flex-col lg:absolute lg:inset-0">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-[#1D1F2C]">
+            {videos.length} videos
+          </p>
+          {(canScroll.back || canScroll.forward) && (
+            <div className="flex items-center gap-2 lg:hidden">
+              <ArrowButton label="Previous videos" disabled={!canScroll.back} onClick={() => scrollBy(-1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </ArrowButton>
+              <ArrowButton label="Next videos" disabled={!canScroll.forward} onClick={() => scrollBy(1)}>
+                <ChevronRight className="h-4 w-4" />
+              </ArrowButton>
+            </div>
+          )}
+        </div>
+
+        <ul
+          ref={scrollerRef}
+          className="scrollbar-hide -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 lg:mx-0 lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:px-0 lg:pr-1"
+        >
+          {videos.map((video, index) => {
+            const active = index === selectedIndex;
+            const thumbnail = thumbnailOf(video);
+            return (
+              <li key={`${video.file_url ?? video.url}-${index}`} className="w-56 shrink-0 snap-start sm:w-64 lg:w-auto">
+                <button
+                  type="button"
+                  onClick={() => onSelect(index)}
+                  aria-current={active ? "true" : undefined}
+                  className={`flex w-full cursor-pointer flex-col gap-2.5 rounded-xl border p-2 text-left transition lg:flex-row lg:items-center lg:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor/40 ${
+                    active
+                      ? "border-primaryColor bg-primaryColor/5"
+                      : "border-[#E9EDF2] bg-white hover:border-primaryColor/40"
+                  }`}
+                >
+                  <span className="relative block aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#0A0A0A] lg:w-32">
+                    {thumbnail ? (
+                      <Image src={thumbnail} alt="" fill unoptimized sizes="256px" className="object-cover" />
+                    ) : (
+                      <span className="absolute inset-0 bg-gradient-to-br from-[#043940] to-[#021311]" />
+                    )}
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-primaryColor">
+                        <Play className="ml-0.5 h-4 w-4 fill-primaryColor" />
+                      </span>
+                    </span>
+                  </span>
+                  <span className="min-w-0 px-1 lg:px-0">
+                    <span className={`block text-xs font-semibold ${active ? "text-primaryColor" : "text-[#777980]"}`}>
+                      {active ? "Now playing" : `Video ${index + 1}`}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-[140%] text-[#1D1F2C]">
+                      {video.title || `Tutorial ${index + 1}`}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function ArrowButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-primaryColor text-primaryColor transition hover:bg-primaryColor hover:text-white disabled:cursor-not-allowed disabled:border-[#D2D6DC] disabled:text-[#D2D6DC] disabled:hover:bg-transparent"
+    >
+      {children}
+    </button>
+  );
 }

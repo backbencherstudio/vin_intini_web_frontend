@@ -1,5 +1,22 @@
 import baseApiSlice from "../baseApi";
 
+/** Public About Us data: only active rows, and empty lists for sections an admin turned off. */
+export type PublicTeamMember = {
+  name: string;
+  title: string;
+  bio: string;
+  photo_url: string | null;
+};
+
+export type PublicTestimonial = {
+  name: string;
+  title: string;
+  location: string;
+  review: string;
+  rating: number;
+  photo_url: string | null;
+};
+
 const AboutUsSlice = baseApiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getAboutUs: builder.query({

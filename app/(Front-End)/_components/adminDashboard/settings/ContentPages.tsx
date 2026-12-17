@@ -29,6 +29,7 @@ import {
   useGetAdminPageQuery,
   useUpdateAdminPageMutation,
   type AdminPageSlug,
+  type AdminToggleableSection,
 } from "@/feature/slice/admin/settings/adminPagesApi";
 import {
   Camera,
@@ -44,10 +45,12 @@ import {
   Landmark,
   Lightbulb,
   Loader2,
+  MessageSquareQuote,
   Play,
   Plus,
   Save,
   ShieldCheck,
+  Star,
   Target,
   Upload,
   UsersRound,
@@ -72,6 +75,12 @@ const pages: { slug: AdminPageSlug; label: string; icon: typeof FileText }[] = [
 const aboutSections = [
   { id: "who", label: "Who We Are", icon: Target },
   { id: "team", label: "Meet The Team", icon: UsersRound, key: "team" },
+  {
+    id: "testimonials",
+    label: "Testimonies",
+    icon: MessageSquareQuote,
+    key: "testimonials",
+  },
   { id: "features", label: "Key Features", icon: Clapperboard, key: "videos" },
   { id: "faqs", label: "FAQ Management", icon: CircleHelp, key: "faqs" },
   {
@@ -82,7 +91,17 @@ const aboutSections = [
   },
 ] as const;
 
-type StructuredKey = "team" | "videos" | "faqs" | "leading_institutions";
+type StructuredKey =
+  | "team"
+  | "testimonials"
+  | "videos"
+  | "faqs"
+  | "leading_institutions";
+
+const defaultSectionSettings: Record<AdminToggleableSection, boolean> = {
+  team: true,
+  testimonials: true,
+};
 
 const defaultCoreValues = { vision: "", mission: "", strategy: "" };
 const defaultFounder = {
@@ -93,6 +112,7 @@ const defaultFounder = {
 };
 const defaultStructuredContent: Record<StructuredKey, EditableRow[]> = {
   team: [],
+  testimonials: [],
   videos: [],
   faqs: [],
   leading_institutions: [],
@@ -105,8 +125,17 @@ type EditableRow = {
 };
 
 const defaultRowFields: Record<StructuredKey, string[]> = {
-  team: ["name", "title", "bio", "photo_url"],
-  videos: ["title", "url", "thumbnail_url", "source"],
+  team: ["name", "title", "bio", "photo_url", "is_active"],
+  testimonials: [
+    "name",
+    "title",
+    "location",
+    "review",
+    "rating",
+    "photo_url",
+    "is_active",
+  ],
+  videos:["title", "url", "thumbnail_url", "source"],
   faqs: ["question", "answer"],
   leading_institutions: [
     "name",
@@ -167,7 +196,23 @@ function toTeamEditableRows(value: unknown): EditableRow[] {
     const fields = { ...row.fields };
     fields.title ||= typeof designation === "string" ? designation : "";
     delete fields.designation;
+    fields.is_active = toActiveFlag(row.original.is_active);
     return { ...row, original, fields };
+  });
+}
+
+/** Rows saved before the status switch existed have no flag and count as active. */
+function toActiveFlag(value: unknown): "true" | "false" {
+  return value === false || value === "0" || value === "false" ? "false" : "true";
+}
+
+function toTestimonialEditableRows(value: unknown): EditableRow[] {
+  return toEditableRows(value, defaultRowFields.testimonials).map((row) => {
+    const fields = { ...row.fields };
+    const rating = Number(fields.rating);
+    fields.rating = rating >= 1 && rating <= 5 ? String(Math.round(rating)) : "5";
+    fields.is_active = toActiveFlag(row.original.is_active);
+    return { ...row, fields };
   });
 }
 
@@ -383,23 +428,231 @@ function SortableTeamItem({
           />
         </div>
 
-        {/* Col 4: Bio */}
-        <div className="flex-1 w-full min-w-0">
+        {/* Col 4: Bio, as tall as the name / designation column beside it */}
+        <div className="flex flex-1 w-full min-w-0 flex-col sm:self-stretch">
           <textarea
             rows={3}
             value={item.fields.bio || ""}
             placeholder="Bio..."
             onChange={(e) => onUpdateField("bio", e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-800 placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition resize-y"
+            className="w-full flex-1 min-h-24 sm:min-h-0 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-800 placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition resize-none"
           />
         </div>
 
-        {/* Col 5: Red Delete Button */}
+        {/* Col 5: Status Toggle */}
+        <StatusToggle
+          checked={item.fields.is_active !== "false"}
+          onChange={(checked) => onUpdateField("is_active", String(checked))}
+        />
+
+        {/* Col 6: Red Delete Button */}
         <div className="flex items-center justify-end shrink-0 sm:pl-2">
           <button
             type="button"
             onClick={onDelete}
             aria-label={`Delete member ${index + 1}`}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500 text-white hover:bg-red-600 transition shadow-xs cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatusToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex sm:flex-col items-center justify-between sm:justify-center shrink-0 px-1 sm:px-3">
+      <span className="text-[11px] font-bold text-gray-500 block mb-1">
+        {checked ? "Active" : "Inactive"}
+      </span>
+      <CustomSwitch checked={checked} onChange={onChange} />
+    </div>
+  );
+}
+
+function SortableTestimonialItem({
+  item,
+  index,
+  photoUrl,
+  onPhotoChange,
+  onUpdateField,
+  onDelete,
+  isDropTarget,
+}: {
+  item: EditableRow;
+  index: number;
+  photoUrl: string;
+  onPhotoChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onUpdateField: (field: string, value: string) => void;
+  onDelete: () => void;
+  isDropTarget: boolean;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: item.id,
+    transition: {
+      duration: 200,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    },
+  });
+
+  const photoInputId = `testimonial-photo-${item.id}`;
+  const rating = Number(item.fields.rating) || 5;
+  const inputClass =
+    "w-full h-9.5 px-3 rounded-lg border border-gray-300 bg-white text-sm text-gray-800 placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition";
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 2 : undefined,
+      }}
+      className={`rounded-xl border p-3.5 transition-all duration-200 ${
+        isDragging
+          ? "border-sky-500 bg-sky-50/20 opacity-40 shadow-xl"
+          : isDropTarget
+            ? "border-sky-500 bg-sky-50/30 ring-2 ring-sky-500/20 shadow-md"
+            : "border-gray-200 bg-gray-50/70 hover:border-gray-300 hover:bg-white hover:shadow-2xs"
+      }`}
+    >
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+        {/* Drag handle + Serial */}
+        <div className="flex sm:flex-col items-center justify-center gap-1 sm:w-12 shrink-0 sm:border-r sm:border-gray-200 sm:pr-3">
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`Drag to reorder testimony ${index + 1}`}
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200/70 hover:text-gray-700 cursor-grab active:cursor-grabbing transition"
+          >
+            <GripVertical className="h-5 w-5" />
+          </button>
+          <span className="text-xs font-bold text-gray-500 sm:mt-0.5">
+            #{index + 1}
+          </span>
+        </div>
+
+        {/* Round photo */}
+        <div className="flex items-center justify-center shrink-0 sm:w-24 sm:border-r sm:border-gray-200 sm:pr-3">
+          <label
+            htmlFor={photoInputId}
+            className="group relative h-20 w-20 cursor-pointer overflow-hidden rounded-full border-2 border-white shadow-xs bg-gray-100 transition hover:shadow-md shrink-0 flex items-center justify-center"
+            title="Click to change photo"
+          >
+            {photoUrl ? (
+              <Image
+                src={photoUrl}
+                alt={item.fields.name || "Reviewer photo"}
+                fill
+                unoptimized
+                sizes="80px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gray-200/80 text-xl font-bold text-gray-600">
+                {getInitials(item.fields.name || "")}
+              </div>
+            )}
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+              <Camera className="h-5 w-5 text-white" />
+            </div>
+            <input
+              id={photoInputId}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={onPhotoChange}
+            />
+          </label>
+        </div>
+
+        {/* Name, designation, location, rating */}
+        <div className="flex flex-col gap-2 flex-1 sm:max-w-xs w-full">
+          <input
+            type="text"
+            value={item.fields.name || ""}
+            placeholder="Full Name"
+            maxLength={255}
+            onChange={(e) => onUpdateField("name", e.target.value)}
+            className={inputClass}
+          />
+          <input
+            type="text"
+            value={item.fields.title || ""}
+            placeholder="Designation / Occupation"
+            maxLength={255}
+            onChange={(e) => onUpdateField("title", e.target.value)}
+            className={inputClass}
+          />
+          <input
+            type="text"
+            value={item.fields.location || ""}
+            placeholder="Location (e.g. Boston, USA)"
+            maxLength={255}
+            onChange={(e) => onUpdateField("location", e.target.value)}
+            className={inputClass}
+          />
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={rating === value}
+                aria-label={`${value} star${value > 1 ? "s" : ""}`}
+                onClick={() => onUpdateField("rating", String(value))}
+                className="cursor-pointer"
+              >
+                <Star
+                  className={`h-5 w-5 ${
+                    value <= rating
+                      ? "fill-[#F9C80E] text-[#F9C80E]"
+                      : "text-gray-300"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Review: as tall as the name / designation / location / rating column beside it */}
+        <div className="flex flex-1 w-full min-w-0 flex-col sm:self-stretch">
+          <textarea
+            rows={5}
+            value={item.fields.review || ""}
+            placeholder="What they say about Mind Unite..."
+            maxLength={2000}
+            onChange={(e) => onUpdateField("review", e.target.value)}
+            className="w-full flex-1 min-h-32 sm:min-h-0 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-800 placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition resize-none"
+          />
+        </div>
+
+        <StatusToggle
+          checked={item.fields.is_active !== "false"}
+          onChange={(checked) => onUpdateField("is_active", String(checked))}
+        />
+
+        <div className="flex items-center justify-end shrink-0 sm:pl-2">
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete testimony ${index + 1}`}
             className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500 text-white hover:bg-red-600 transition shadow-xs cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -880,6 +1133,7 @@ export default function ContentPages() {
   const [structuredContent, setStructuredContent] = useState(
     defaultStructuredContent,
   );
+  const [sectionSettings, setSectionSettings] = useState(defaultSectionSettings);
   const [founderPhoto, setFounderPhoto] = useState<File | null>(null);
   const [founderPhotoPreview, setFounderPhotoPreview] = useState("");
   const [currentFounderPhoto, setCurrentFounderPhoto] = useState("");
@@ -935,8 +1189,13 @@ export default function ContentPages() {
       return {};
     });
     setRowVideoUploads({});
+    setSectionSettings({
+      team: currentData.data.section_settings?.team !== false,
+      testimonials: currentData.data.section_settings?.testimonials !== false,
+    });
     setStructuredContent({
       team: toTeamEditableRows(currentData.data.team),
+      testimonials: toTestimonialEditableRows(currentData.data.testimonials),
       videos: toVideoEditableRows(currentData.data.videos),
       faqs: toEditableRows(currentData.data.faqs, defaultRowFields.faqs),
       leading_institutions: toInstitutionEditableRows(
@@ -1076,9 +1335,22 @@ export default function ContentPages() {
         body.team = toApiRows(structuredContent.team, uploadedIds("team")).map(
           (member) => {
             const { photo_url: _photoUrl, ...payload } = member;
-            return payload;
+            return { ...payload, is_active: toActiveFlag(payload.is_active) === "true" };
           },
         );
+        body.testimonials = toApiRows(
+          structuredContent.testimonials,
+          uploadedIds("testimonials"),
+        ).map((testimonial) => {
+          const { photo_url: _photoUrl, ...payload } = testimonial;
+          const rating = Number(payload.rating);
+          return {
+            ...payload,
+            rating: rating >= 1 && rating <= 5 ? Math.round(rating) : 5,
+            is_active: toActiveFlag(payload.is_active) === "true",
+          };
+        });
+        body.section_settings = sectionSettings;
         body.videos = toApiRows(structuredContent.videos, uploadedIds("videos"));
         body.faqs = toApiRows(structuredContent.faqs, uploadedIds("faqs"));
         body.leading_institutions = toApiRows(
@@ -1116,7 +1388,7 @@ export default function ContentPages() {
         if (index < 0) return [];
         // The API exposes display URLs but accepts uploaded files in separate fields.
         const apiField =
-          section === "team" && field === "photo_url"
+          (section === "team" || section === "testimonials") && field === "photo_url"
             ? "photo"
             : section === "videos" && field === "thumbnail_url"
               ? "thumbnail"
@@ -1152,14 +1424,22 @@ export default function ContentPages() {
   > = {
     team: {
       title: "3. Team Management",
-      subtitle: "Member photo size must be less than 5MB",
+      subtitle: "Member photo size must be less than 5MB. Only active members are shown on the website.",
       hasInfoIcon: true,
       addButtonText: "+ Add Member",
       emptyText: "No team members added yet",
       icon: UsersRound,
     },
+    testimonials: {
+      title: "4. Testimonies",
+      subtitle: "Reviewer photo size must be less than 5MB. Only active testimonies are shown on the website.",
+      hasInfoIcon: true,
+      addButtonText: "+ Add Testimony",
+      emptyText: "No testimonies added yet",
+      icon: MessageSquareQuote,
+    },
     videos: {
-      title: "4. Tutorial Videos",
+      title: "5. Tutorial Videos",
       subtitle: "Uploaded video size must be less than 100MB",
       hasInfoIcon: true,
       addButtonText: "+ Add Video Card",
@@ -1167,7 +1447,7 @@ export default function ContentPages() {
       icon: Clapperboard,
     },
     faqs: {
-      title: "5. Frequently Asked Questions",
+      title: "6. Frequently Asked Questions",
       subtitle: "Manage the FAQ section for this page.",
       hasInfoIcon: false,
       addButtonText: "+ Add FAQ",
@@ -1175,7 +1455,7 @@ export default function ContentPages() {
       icon: CircleHelp,
     },
     leading_institutions: {
-      title: "6. Leading Institutions Management",
+      title: "7. Leading Institutions Management",
       subtitle: "Drag items using the grip icon to change their display order.",
       hasInfoIcon: false,
       addButtonText: "+ Add New Institution",
@@ -1218,9 +1498,11 @@ export default function ContentPages() {
                 field,
                 key === "videos" && field === "source"
                   ? "url"
-                  : key === "leading_institutions" && field === "is_active"
+                  : field === "is_active"
                     ? "true"
-                    : "",
+                    : key === "testimonials" && field === "rating"
+                      ? "5"
+                      : "",
               ]),
             ),
           },
@@ -1263,14 +1545,27 @@ export default function ContentPages() {
               {cfg.subtitle}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleAddItem}
-            className="inline-flex items-center gap-1.5 rounded-full border border-sky-500 px-4 py-1.5 text-xs font-bold text-sky-600 hover:bg-sky-50 transition cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {cfg.addButtonText.replace(/^\+\s*/, "")}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {(key === "team" || key === "testimonials") && (
+              <label className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700">
+                <CustomSwitch
+                  checked={sectionSettings[key]}
+                  onChange={(checked) =>
+                    setSectionSettings((current) => ({ ...current, [key]: checked }))
+                  }
+                />
+                {sectionSettings[key] ? "Section shown on website" : "Section hidden from website"}
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={handleAddItem}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-500 px-4 py-1.5 text-xs font-bold text-sky-600 hover:bg-sky-50 transition cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {cfg.addButtonText.replace(/^\+\s*/, "")}
+            </button>
+          </div>
         </div>
 
         <div>
@@ -1393,6 +1688,33 @@ export default function ContentPages() {
                         );
                       }
 
+                      if (key === "testimonials") {
+                        const uploadKey = `${item.id}:photo_url`;
+                        const photoUrl =
+                          rowImageUploads[uploadKey]?.preview ||
+                          item.fields.photo_url ||
+                          "";
+                        return (
+                          <SortableTestimonialItem
+                            key={item.id}
+                            item={item}
+                            index={index}
+                            photoUrl={photoUrl}
+                            onPhotoChange={(e) =>
+                              handleRowImageChange(e, item.id, "photo_url")
+                            }
+                            onUpdateField={(field, val) =>
+                              updateField(index, field, val)
+                            }
+                            onDelete={() => handleDeleteRow(index, item.id)}
+                            isDropTarget={
+                              dragOverRow?.key === key &&
+                              dragOverRow.id === item.id
+                            }
+                          />
+                        );
+                      }
+
                       if (key === "faqs") {
                         return (
                           <SortableFaqItem
@@ -1456,7 +1778,7 @@ export default function ContentPages() {
                   if (!item) return null;
                   const itemIndex = items.findIndex((row) => row.id === item.id);
 
-                  if (key === "team") {
+                  if (key === "team" || key === "testimonials") {
                     const uploadKey = `${item.id}:photo_url`;
                     const photoUrl =
                       rowImageUploads[uploadKey]?.preview ||
@@ -1492,7 +1814,8 @@ export default function ContentPages() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-gray-900 truncate">
-                              {item.fields.name || `Member #${itemIndex + 1}`}
+                              {item.fields.name ||
+                                `${key === "team" ? "Member" : "Testimony"} #${itemIndex + 1}`}
                             </p>
                             <p className="text-xs text-gray-500 truncate">
                               {item.fields.title || "No designation"}
@@ -2013,6 +2336,13 @@ export default function ContentPages() {
               "Meet The Team",
               "Manage the team member profiles displayed on the About Us page.",
               "3",
+            )
+          ) : activeSection === "testimonials" ? (
+            renderStructuredEditor(
+              "testimonials",
+              "Testimonies",
+              "Manage the testimonies displayed on the About Us and home pages.",
+              "4",
             )
           ) : activeSection === "features" ? (
             renderStructuredEditor(

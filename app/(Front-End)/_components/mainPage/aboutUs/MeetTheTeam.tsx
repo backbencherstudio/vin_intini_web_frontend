@@ -1,84 +1,99 @@
+"use client";
+
 import Image from "next/image";
-import React from "react";
 
-import person1 from "@/public/images/aboutUs/Person card.png";
-import person2 from "@/public/images/aboutUs/Person card (1).png";
-import person3 from "@/public/images/aboutUs/Person card (2).png";
-import person4 from "@/public/images/aboutUs/Person card (3).png";
-import person5 from "@/public/images/aboutUs/Person card (4).png";
-import person6 from "@/public/images/aboutUs/Person card (5).png";
-import person7 from "@/public/images/aboutUs/Person card (6).png";
-import person8 from "@/public/images/aboutUs/Person card (7).png";
-import person9 from "@/public/images/aboutUs/Person card (8).png";
-import person10 from "@/public/images/aboutUs/Person card (9).png";
-import person11 from "@/public/images/aboutUs/Person card (10).png";
-import person12 from "@/public/images/aboutUs/Person card (11).png";
-import person13 from "@/public/images/aboutUs/Person card (12).png";
-import person14 from "@/public/images/aboutUs/Person card (13).png";
-import person15 from "@/public/images/aboutUs/Person card (14).png";
-import person16 from "@/public/images/aboutUs/Person card (15).png";
+import {
+  useGetAboutUsQuery,
+  type PublicTeamMember,
+} from "@/feature/slice/aboutUs/aboutUs";
 
-const demoImages = [
-    person1,
-    person2,
-    person3,
-    person4,
-    person5,
-    person6,
-    person7,
-    person8,
-    person9,
-    person10,
-    person11,
-    person12,
-    person13,
-    person14,
-    person15,
-    person16,
-];
+import { ExpandableText, SectionHeader, getInitials } from "./communityShared";
+import LoopCarousel from "./LoopCarousel";
 
-export default function MeetTheTeam() {
-    return (
-        <section className="py-8 md:py-20">
-            <div className="grid grid-cols-1 overflow-hidden md:grid-cols-2">
-                {/* Left */}
-                <div className="flex min-h-[370px] items-center bg-[#021311] px-5  lg:px-16">
-                    <div className="max-w-md">
-                        <p className="mb-2 text-primaryColor font-semibold">
-                            Meet Our Team
-                        </p>
+/**
+ * Meet the Team, managed in Admin → Settings → Content Pages → About Us.
+ * The API sends only active members, and none when the section is turned off; then
+ * the whole section is left out.
+ */
+export default function MeetTheTeam({ className = "" }: { className?: string }) {
+  const { data } = useGetAboutUsQuery({});
+  const team: PublicTeamMember[] = (data?.data?.team ?? []).filter(
+    (member: PublicTeamMember) => member?.name?.trim(),
+  );
 
-                        <h2 className=" text-3xl md:text-4xl lg:text-5xl font-semibold leading-[1.2] text-white">
-                            Meet The
-                            <br />
-                            <span className="text-primaryColor">Mind Unite Team</span>
-                        </h2>
+  if (team.length === 0) return null;
 
-                        <p className="mt-2 text-base leading-7 text-[#D2D2D5]">
-                            Our leadership team is a collective of highly motivated
-                            professionals who...
-                        </p>
+  return (
+    <section aria-labelledby="meet-the-team-heading" className={`w-full bg-white py-12 sm:py-16 lg:py-24 ${className}`}>
+      <div className="container">
+        <SectionHeader
+            headingId="meet-the-team-heading"
+            eyebrow="Meet Our Team"
+            title="Meet The"
+            highlight="Mind Unite Team"
+            description="The people building a home for brain health professionals, students, and industry partners."
+          />
 
-                        <button className="mt-8 rounded-lg bg-primaryColor px-6 py-3 text-white cursor-pointer">
-                            Meet the team →
-                        </button>
-                    </div>
-                </div>
+        <div className="mt-10 sm:mt-12">
+          <LoopCarousel
+            items={team}
+            itemLabel="team member"
+            getKey={(member, index) => `${member.name}-${index}`}
+            renderItem={(member) => <TeamCard member={member} />}
+            delay={3500}
+            breakpoints={{
+              540: { slidesPerView: 2, spaceBetween: 20 },
+              1024: { slidesPerView: 3, spaceBetween: 24 },
+              1280: { slidesPerView: 4, spaceBetween: 24 },
+            }}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
 
-                {/* Right */}
-                <div className="flex min-h-[550px] items-center justify-center bg-[#F6F8FA] p-5  md:p-10">
-                    <div className="grid grid-cols-4 gap-[2px]">
-                        {demoImages.map((image, index) => (
-                            <Image
-                                key={index}
-                                src={image}
-                                alt={`Team ${index + 1}`}
-                                className="h-[120px] w-[120px] object-cover"
-                            />
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </section>
-    );
+function TeamCard({ member }: { member: PublicTeamMember }) {
+  return (
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#E9EDF2] bg-white shadow-xs transition duration-300 hover:shadow-lg">
+      <div className="relative aspect-[5/4] w-full overflow-hidden bg-gradient-to-br from-primaryColor/15 to-primaryColor/5">
+        {member.photo_url ? (
+          <Image
+            src={member.photo_url}
+            alt={member.name}
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 540px) 50vw, 100vw"
+            className="object-cover object-top transition duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-full w-full items-center justify-center text-5xl font-semibold text-primaryColor/70"
+          >
+            {getInitials(member.name)}
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-1.5 p-5">
+        <h3 className="text-lg font-semibold leading-[130%] text-[#1D1F2C] break-words">
+          {member.name}
+        </h3>
+        {member.title && (
+          <p className="text-sm font-medium leading-[150%] text-primaryColor break-words">
+            {member.title}
+          </p>
+        )}
+        {member.bio?.trim() && (
+          <div className="mt-1.5">
+            <ExpandableText
+              text={member.bio.trim()}
+              clampClassName="line-clamp-3"
+              className="text-sm leading-[160%] text-[#777980]"
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  );
 }
