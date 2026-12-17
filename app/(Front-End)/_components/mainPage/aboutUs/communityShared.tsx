@@ -25,7 +25,8 @@ export function SectionHeader({
   description?: string;
 }) {
   return (
-    <div className="mx-auto max-w-2xl space-y-3 text-center">
+    // Wide enough for a one-line description from lg up; it wraps naturally on smaller screens.
+    <div className="mx-auto max-w-4xl space-y-3 text-center">
       <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primaryColor sm:text-base">
         {eyebrow}
       </p>
@@ -50,11 +51,14 @@ export function ExpandableText({
   text,
   clampClassName,
   className,
+  toggleClassName = "text-primaryColor",
   render,
 }: {
   text: string;
   clampClassName: string;
   className?: string;
+  /** Colour of the Read more toggle, for text on a dark background. */
+  toggleClassName?: string;
   render?: (text: string) => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -86,7 +90,7 @@ export function ExpandableText({
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="mt-1.5 cursor-pointer rounded text-sm font-semibold text-primaryColor hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor/40"
+          className={`mt-1.5 cursor-pointer rounded text-sm font-semibold ${toggleClassName} hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primaryColor/40`}
         >
           {expanded ? "Show less" : "Read more"}
         </button>

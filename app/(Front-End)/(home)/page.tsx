@@ -45,7 +45,7 @@ export default async function Home() {
       <Hero />
       <Features />
       <HowWeWork />
-      <MeetTheTeam />
+      <MeetTheTeam highlightFeatured />
       <Testimonies />
       {/* <Opportunities /> */}
       <OurImpact />

@@ -136,7 +136,7 @@ type EditableRow = {
 };
 
 const defaultRowFields: Record<StructuredKey, string[]> = {
-  team: ["name", "title", "bio", "photo_url", "is_active"],
+  team: ["name", "title", "bio", "photo_url", "is_active", "is_featured"],
   testimonials: [
     "name",
     "title",
@@ -208,6 +208,8 @@ function toTeamEditableRows(value: unknown): EditableRow[] {
     fields.title ||= typeof designation === "string" ? designation : "";
     delete fields.designation;
     fields.is_active = toActiveFlag(row.original.is_active);
+    const featured = row.original.is_featured;
+    fields.is_featured = featured === true || featured === "1" || featured === "true" ? "true" : "false";
     return { ...row, original, fields };
   });
 }
@@ -437,6 +439,10 @@ function SortableTeamItem({
             onChange={(e) => onUpdateField("title", e.target.value)}
             className="w-full h-9.5 px-3 rounded-lg border border-gray-300 bg-white text-sm text-gray-800 placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition"
           />
+          <FeaturedToggle
+            featured={item.fields.is_featured === "true"}
+            onChange={(featured) => onUpdateField("is_featured", String(featured))}
+          />
         </div>
 
         {/* Col 4: Bio, as tall as the name / designation column beside it */}
@@ -469,6 +475,32 @@ function SortableTeamItem({
         </div>
       </div>
     </div>
+  );
+}
+
+/** One member can be featured: shown on their own above the home page team carousel. */
+function FeaturedToggle({
+  featured,
+  onChange,
+}: {
+  featured: boolean;
+  onChange: (featured: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={featured}
+      onClick={() => onChange(!featured)}
+      title="A featured member is shown on their own above the team carousel on the home page"
+      className={`inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition cursor-pointer ${
+        featured
+          ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+          : "border-dashed border-gray-300 bg-white text-gray-500 hover:border-amber-300 hover:text-amber-700"
+      }`}
+    >
+      <Star className={`h-3.5 w-3.5 ${featured ? "fill-amber-400 text-amber-500" : ""}`} />
+      {featured ? "Featured on home page" : "Feature on home page"}
+    </button>
   );
 }
 
@@ -1356,7 +1388,12 @@ export default function ContentPages() {
         body.team = toApiRows(structuredContent.team, uploadedIds("team")).map(
           (member) => {
             const { photo_url: _photoUrl, ...payload } = member;
-            return { ...payload, is_active: toActiveFlag(payload.is_active) === "true" };
+            return {
+              ...payload,
+              is_active: toActiveFlag(payload.is_active) === "true",
+              // toApiRows turns it back into a boolean once the API has sent one.
+              is_featured: payload.is_featured === true || payload.is_featured === "true",
+            };
           },
         );
         body.testimonials = toApiRows(
@@ -1526,12 +1563,16 @@ export default function ContentPages() {
     const IconComponent = cfg.icon;
 
     const updateField = (index: number, field: string, value: string) => {
+      // Featuring a team member takes the feature away from whoever had it.
+      const featuring = field === "is_featured" && value === "true";
       setStructuredContent((current) => ({
         ...current,
         [key]: current[key].map((item, itemIndex) =>
           itemIndex === index
             ? { ...item, fields: { ...item.fields, [field]: value } }
-            : item,
+            : featuring
+              ? { ...item, fields: { ...item.fields, is_featured: "false" } }
+              : item,
         ),
       }));
     };

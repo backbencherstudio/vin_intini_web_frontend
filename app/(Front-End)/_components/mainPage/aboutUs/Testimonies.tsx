@@ -30,9 +30,9 @@ export default function Testimonies({ className = "" }: { className?: string }) 
         <SectionHeader
           headingId="testimonies-heading"
           eyebrow="Testimonials"
-          title="Hear from"
+          title="Hear From"
           highlight="Our Community"
-          description="What brain health professionals and students say about Mind Unite."
+          description="What brain health professionals, students, and industry professionals say about Mind Unite."
         />
 
         <div className="mt-10 sm:mt-12">

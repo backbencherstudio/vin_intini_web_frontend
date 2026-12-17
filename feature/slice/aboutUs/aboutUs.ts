@@ -6,6 +6,8 @@ export type PublicTeamMember = {
   title: string;
   bio: string;
   photo_url: string | null;
+  /** Shown on its own above the home page team carousel (at most one member). */
+  is_featured?: boolean;
 };
 
 export type PublicTestimonial = {
