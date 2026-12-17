@@ -21,12 +21,18 @@ function youtubeId(url: string | null): string | null {
   return url?.match(YOUTUBE_ID)?.[1] ?? null;
 }
 
-/** Admins paste ordinary watch or share links, which YouTube refuses to show in an iframe. */
+/**
+ * Admins paste ordinary watch or share links, which YouTube refuses to show in an iframe.
+ * enablejsapi lets the page pause the video when it is scrolled out of view.
+ */
 function embedUrl(url: string): string {
   const id = youtubeId(url);
-  if (id) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  if (id) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1`;
   return `${url}${url.includes("?") ? "&" : "?"}autoplay=1`;
 }
+
+/** Share of the player that must stay on screen for it to keep playing. */
+const PAUSE_BELOW_VISIBLE = 0.25;
 
 function isFileVideo(video: TutorialVideo): boolean {
   return video.source === "file" && Boolean(video.file_url);
@@ -109,12 +115,38 @@ function Player({
   onPlay: () => void;
 }) {
   const thumbnail = thumbnailOf(video);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+
+  // Pause once the player is mostly scrolled out of view; the visitor resumes it themselves.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= PAUSE_BELOW_VISIBLE || document.fullscreenElement) return;
+        videoRef.current?.pause();
+        frameRef.current?.contentWindow?.postMessage(
+          JSON.stringify({ event: "command", func: "pauseVideo", args: [] }),
+          "*",
+        );
+      },
+      { threshold: [0, PAUSE_BELOW_VISIBLE] },
+    );
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0A0A0A] shadow-sm">
+    <div
+      ref={boxRef}
+      className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#0A0A0A] shadow-sm"
+    >
       {isFileVideo(video) ? (
         // Native controls only: an overlay button on top would fight with them.
         <video
+          ref={videoRef}
           src={video.file_url ?? undefined}
           poster={thumbnail ?? undefined}
           controls
@@ -126,6 +158,7 @@ function Player({
         </video>
       ) : playing && video.url ? (
         <iframe
+          ref={frameRef}
           src={embedUrl(video.url)}
           title={video.title || "Video tutorial"}
           className="h-full w-full border-0"
