@@ -2,7 +2,12 @@ import baseApiSlice from "../../baseApi";
 
 export type AdminPageSlug = "about-us" | "privacy-policy" | "terms-and-conditions";
 /** About Us sections an admin can hide from the website as a whole. */
-export type AdminToggleableSection = "team" | "testimonials";
+export type AdminToggleableSection =
+  | "team"
+  | "testimonials"
+  | "videos"
+  | "faqs"
+  | "leading_institutions";
 export interface AdminPageContent {
   title: string;
   content: string | null;

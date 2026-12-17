@@ -101,6 +101,9 @@ type StructuredKey =
 const defaultSectionSettings: Record<AdminToggleableSection, boolean> = {
   team: true,
   testimonials: true,
+  videos: true,
+  faqs: true,
+  leading_institutions: true,
 };
 
 const defaultCoreValues = { vision: "", mission: "", strategy: "" };
@@ -1192,6 +1195,10 @@ export default function ContentPages() {
     setSectionSettings({
       team: currentData.data.section_settings?.team !== false,
       testimonials: currentData.data.section_settings?.testimonials !== false,
+      videos: currentData.data.section_settings?.videos !== false,
+      faqs: currentData.data.section_settings?.faqs !== false,
+      leading_institutions:
+        currentData.data.section_settings?.leading_institutions !== false,
     });
     setStructuredContent({
       team: toTeamEditableRows(currentData.data.team),
@@ -1546,7 +1553,7 @@ export default function ContentPages() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {(key === "team" || key === "testimonials") && (
+            {key in sectionSettings && (
               <label className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700">
                 <CustomSwitch
                   checked={sectionSettings[key]}

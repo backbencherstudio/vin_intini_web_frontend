@@ -6,6 +6,9 @@ import WrapperContainer from "../../_components/WrapperContainer";
 export default function OurImpact() {
   const { data, error, isLoading } = useGetAboutUsQuery({});
   const item = data?.data.leading_institutions || [];
+
+  if (item.length === 0) return null;
+
   return (
     <div className="w-full ">
       <WrapperContainer>

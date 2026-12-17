@@ -12,7 +12,9 @@ import { useGetAboutUsQuery } from "@/feature/slice/aboutUs/aboutUs";
 export default function FAQ() {
     const { data, error, isLoading } = useGetAboutUsQuery({});
     const item = data?.data.faqs || [];
-   
+
+    if (item.length === 0) return null;
+
     return (
         <div className="w-full py-12 sm:py-16 lg:py-24">
             <div className="container">

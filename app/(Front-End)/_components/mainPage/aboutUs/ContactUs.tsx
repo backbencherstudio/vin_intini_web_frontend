@@ -29,31 +29,36 @@ export default function ContactUs() {
             </p>
           </div>
 
-          <p className="text-[#0B0B0B] text-base font-medium leading-6 tracking-[0.08px] mb-4">
-            Trusted by Students/Faculty/Alum of Leading Academic Institutions
-          </p>
+          {item.length > 0 && (
+            <>
+              <p className="text-[#0B0B0B] text-base font-medium leading-6 tracking-[0.08px] mb-4">
+                Trusted by Students/Faculty/Alum of Leading Academic
+                Institutions
+              </p>
 
-          <div className="">
-            <div className="flex flex-wrap gap-6">
-              {item.map((coin, index) => (
-                <div
-                  key={index}
-                  className="flex h-12 w-12 items-center justify-center relative group"
-                >
-                  <Image
-                    src={coin?.logo_url}
-                    alt={`Coin ${index + 1}`}
-                    width={60}
-                    height={60}
-                    className="h-12 w-12 object-contain"
-                  />
-                  <div className="absolute bottom-13 left-1/2 -translate-x-1/4 opacity-0 group-hover:opacity-100 transition-opacity bg-primaryColor text-white text-xs px-2 py-1 rounded">
-                    {coin.name}
-                  </div>
+              <div className="">
+                <div className="flex flex-wrap gap-6">
+                  {item.map((coin, index) => (
+                    <div
+                      key={index}
+                      className="flex h-12 w-12 items-center justify-center relative group"
+                    >
+                      <Image
+                        src={coin?.logo_url}
+                        alt={`Coin ${index + 1}`}
+                        width={60}
+                        height={60}
+                        className="h-12 w-12 object-contain"
+                      />
+                      <div className="absolute bottom-13 left-1/2 -translate-x-1/4 opacity-0 group-hover:opacity-100 transition-opacity bg-primaryColor text-white text-xs px-2 py-1 rounded">
+                        {coin.name}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="space-y-4 bg-[#FFFFFF] w-full">
