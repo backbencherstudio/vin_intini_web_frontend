@@ -48,7 +48,6 @@ export default function MeetTheTeam({
       <div className="container">
         <SectionHeader
           headingId="meet-the-team-heading"
-          eyebrow="Meet Our Team"
           title="Meet The"
           highlight="Mind Unite Team"
           description="Building the platform for brain health professionals, students, and industry partners."

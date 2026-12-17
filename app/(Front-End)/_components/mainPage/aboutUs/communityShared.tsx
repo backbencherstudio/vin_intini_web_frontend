@@ -19,7 +19,8 @@ export function SectionHeader({
   headingId,
 }: {
   headingId?: string;
-  eyebrow: string;
+  /** Small label above the heading; left out where it would repeat the heading. */
+  eyebrow?: string;
   title: string;
   highlight: string;
   description?: string;
@@ -27,9 +28,11 @@ export function SectionHeader({
   return (
     // Wide enough for a one-line description from lg up; it wraps naturally on smaller screens.
     <div className="mx-auto max-w-4xl space-y-3 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primaryColor sm:text-base">
-        {eyebrow}
-      </p>
+      {eyebrow && (
+        <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primaryColor sm:text-base">
+          {eyebrow}
+        </p>
+      )}
       <h2 id={headingId} className="text-2xl font-semibold leading-[130%] text-blackColor sm:text-3xl lg:text-4xl xl:text-5xl">
         {title} <span className="text-primaryColor">{highlight}</span>
       </h2>
