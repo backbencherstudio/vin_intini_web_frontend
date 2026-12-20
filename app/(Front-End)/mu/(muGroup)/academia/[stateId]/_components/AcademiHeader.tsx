@@ -22,6 +22,9 @@ type PropType = {
     }[];
     onSearch?: (query: string) => void;
     searchPlaceHolder?: string;
+    /** Label in front of the filter dropdown. */
+    filterLabel?: string;
+    filterPlaceholder?: string;
 };
 
 export default function AcademiHeader({
@@ -32,6 +35,8 @@ export default function AcademiHeader({
     description,
     onSearch,
     searchPlaceHolder = "Search...",
+    filterLabel = "Degree Filter",
+    filterPlaceholder = "Select a degree",
 }: PropType) {
     const [searchQuery, setSearchQuery] = useState<string>("");
     const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
@@ -68,7 +73,7 @@ export default function AcademiHeader({
                     {filterData && (
                         <div className="px-2 py-1 flex sm:grid sm:grid-cols-[auto_1fr] gap-2 md:gap-3 items-center justify-between bg-sectionColor w-full sm:w-fit rounded-lg">
                             <h2 className="text-descriptionColor text-sm md:text-base font-normal leading-[150%] tracking-[0.08px] whitespace-nowrap">
-                                Degree Filter
+                                {filterLabel}
                             </h2>
                             <Select
                                 value={selectedDegree}
@@ -76,7 +81,7 @@ export default function AcademiHeader({
                             >
                                 <SelectTrigger className="bg-white w-full sm:w-auto min-w-36 grid grid-cols-[auto_1fr_auto] focus-visible:border-grayColor2 focus-visible:ring-0">
                                     <FilterIcon className="w-4 h-4 md:w-5 md:h-5" />
-                                    <SelectValue placeholder="Select a degree" />
+                                    <SelectValue placeholder={filterPlaceholder} />
                                 </SelectTrigger>
                                 <SelectContent className="z-99">
                                     <SelectGroup>
