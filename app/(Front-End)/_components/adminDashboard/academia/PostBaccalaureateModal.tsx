@@ -29,6 +29,7 @@ interface PostBaccalaureateModalProps {
 
 interface FormState {
   program_name: string;
+  program_details: string;
   state_id: string;
   location: string;
   latitude: string;
@@ -44,6 +45,7 @@ function getInitialFormState(
   if (!editingProgram) {
     return {
       program_name: "",
+      program_details: "",
       state_id: "",
       location: "",
       latitude: "",
@@ -56,6 +58,7 @@ function getInitialFormState(
 
   return {
     program_name: editingProgram.program_name || "",
+    program_details: editingProgram.program_details || "",
     state_id: editingProgram.state_id ? String(editingProgram.state_id) : "",
     location: editingProgram.location || "",
     latitude: editingProgram.latitude ?? editingProgram.map_pin?.latitude ?? "",
@@ -132,7 +135,7 @@ function PostBaccalaureateForm({
     }
 
     if (formData.category_ids.length === 0) {
-      toast.error("Please select at least one Degree/Recognition category.");
+      toast.error("Please select at least one Program Category.");
       return;
     }
 
@@ -149,6 +152,7 @@ function PostBaccalaureateForm({
 
     const payload = {
       program_name: formData.program_name.trim(),
+      program_details: formData.program_details.trim() || null,
       state_id: Number(formData.state_id),
       location: formData.location.trim() || null,
       latitude: latTrimmed || null,
@@ -194,6 +198,19 @@ function PostBaccalaureateForm({
             setFormData((prev) => ({
               ...prev,
               program_name: e.target.value,
+            }))
+          }
+        />
+
+        <CustomInput
+          label="Program Details"
+          placeholder="e.g. MS in Biomedical Sciences"
+          maxLength={255}
+          value={formData.program_details}
+          onChange={(e) =>
+            setFormData((prev) => ({
+              ...prev,
+              program_details: e.target.value,
             }))
           }
         />
@@ -274,7 +291,7 @@ function PostBaccalaureateForm({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="block text-sm font-medium text-gray-700">
-            Degree/Recognition Categories{" "}
+            Program Categories{" "}
             <span className="text-red-500">*</span>
           </label>
           <div className="flex items-center gap-3 text-xs text-gray-500">

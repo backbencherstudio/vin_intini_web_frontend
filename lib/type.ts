@@ -526,6 +526,8 @@ export interface PostBaccalaureateProgramType {
   id: number;
   state_id: number;
   program_name: string;
+  /** What the program is, e.g. "MS in Biomedical Sciences"; shown under the institution. */
+  program_details?: string | null;
   location: string | null;
   phone: string | null;
   website: string | null;

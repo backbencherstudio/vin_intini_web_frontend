@@ -49,19 +49,24 @@ export default function PostBaccalaureateTable({
       ),
     },
     {
-      label: "Institution",
+      label: "Institution/Program",
       accessor: "program_name",
       width: "260px",
       sortable: true,
       sortFunction: onToggleSort,
-      formatter: (accessor: string) => (
+      formatter: (accessor: string, row: PostBaccalaureateProgramType) => (
         <div className="w-full h-full text-start pl-2 pr-2 py-3 text-[#0B0B0B]">
           {accessor}
+          {row?.program_details && (
+            <span className="mt-0.5 block text-xs font-medium leading-snug text-[#5A5A5A]">
+              {row.program_details}
+            </span>
+          )}
         </div>
       ),
     },
     {
-      label: "Degree/Recognition",
+      label: "Program Category",
       accessor: "degree_recognitions",
       width: "220px",
       position: "justify-center",

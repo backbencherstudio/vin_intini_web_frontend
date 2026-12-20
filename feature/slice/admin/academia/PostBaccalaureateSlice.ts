@@ -110,6 +110,7 @@ const postBaccalaureateSlice = baseApiSlice.injectEndpoints({
       { success: boolean; message: string; data: PostBaccalaureateProgramType },
       {
         program_name: string;
+        program_details?: string | null;
         state_id: number;
         location?: string | null;
         latitude?: string | number | null;
@@ -136,6 +137,7 @@ const postBaccalaureateSlice = baseApiSlice.injectEndpoints({
       {
         id: number;
         program_name?: string;
+        program_details?: string | null;
         state_id?: number;
         location?: string | null;
         latitude?: string | number | null;

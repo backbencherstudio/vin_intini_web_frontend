@@ -292,6 +292,7 @@ const USAMapWithPointers = ({
                 <MapPopup
                   type="postbacc"
                   name={program.program_name}
+                  subtitle={program.program_details}
                   website={program.website}
                   degree={program.degree_recognitions}
                 />

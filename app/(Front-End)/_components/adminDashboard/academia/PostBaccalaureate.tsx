@@ -139,6 +139,11 @@ export default function PostBaccalaureate() {
           <span className="block text-[#0A0A0A] text-[14px] font-semibold leading-[140%] tracking-[0.07px]">
             {row.program_name}
           </span>
+          {row.program_details && (
+            <span className="block text-xs font-medium text-[#3A3A3A] mt-0.5">
+              {row.program_details}
+            </span>
+          )}
           {row.location && (
             <span className="block text-xs text-gray-500 mt-0.5 truncate">
               {row.location}
@@ -157,7 +162,7 @@ export default function PostBaccalaureate() {
       ),
     },
     {
-      header: "Degree/Recognition",
+      header: "Program Category",
       accessor: "degree_recognitions",
       cell: (row) => (
         <div className="flex flex-wrap gap-1.5 max-w-[260px]">

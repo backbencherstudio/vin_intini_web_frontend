@@ -5,6 +5,8 @@ import React from "react";
 type MapPopupProps = {
   type?: "hospital" | "university" | "residency" | "postbacc";
   name: string;
+  /** A second line under the name, e.g. the post-bacc program details. */
+  subtitle?: string | null;
   psychologyDegrees?: string[];
   counselingDegrees?: string[];
   neuroscienceDegrees?: string[];
@@ -26,6 +28,7 @@ function normalizeWebsiteUrl(raw?: string): string | undefined {
 const MapPopup = ({
   type,
   name,
+  subtitle,
   psychologyDegrees,
   counselingDegrees,
   neuroscienceDegrees,
@@ -63,6 +66,11 @@ const MapPopup = ({
             </Link>
           ) : (
             name
+          )}
+          {subtitle?.trim() && (
+            <span className="mt-0.5 block text-xs font-medium text-gray-500">
+              {subtitle}
+            </span>
           )}
         </h2>
       </div>
