@@ -23,7 +23,7 @@ const acadamiaSlice = baseApiSlice.injectEndpoints({
       }),
     }),
     getPostBaccalaureatePrograms: builder.query({
-      query: ({ id, limit, page, searchItem, search, category, sort }) => {
+      query: ({ id, limit, page, searchItem, search, category, categories, sort }) => {
         const resolvedSearch = searchItem ?? search;
         return {
           url: `/states/${id}/post-baccalaureate-programs`,
@@ -32,7 +32,7 @@ const acadamiaSlice = baseApiSlice.injectEndpoints({
             limit,
             page,
             ...(resolvedSearch ? { search: resolvedSearch } : {}),
-            ...(category ? { category } : {}),
+            ...(categories ? { categories } : category ? { category } : {}),
             ...(sort ? { sort } : {}),
           },
         };

@@ -28,7 +28,12 @@ export default function PostBaccalaureateProgramsPage() {
   const [currentPage, setCurrentPage] = useState<number>(pageParam);
   const [limit, setLimit] = useState<number>(10);
   const [search, setSearch] = useState<string>("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  // Chosen category ids, kept in the URL (?categories=3,7) so a refresh or a shared link keeps them.
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
+    (searchParams.get("categories") ?? "")
+      .split(",")
+      .filter((id) => /^\d+$/.test(id)),
+  );
   const [sort, setSort] = useState<"asc" | "desc">("asc");
   const prevSearchRef = useRef<string>("");
 
@@ -38,7 +43,7 @@ export default function PostBaccalaureateProgramsPage() {
       limit,
       page: currentPage,
       searchItem: search,
-      category: selectedCategory === "all" ? "" : selectedCategory,
+      categories: selectedCategories.join(","),
       sort,
     },
     { skip: !stateId },
@@ -48,7 +53,7 @@ export default function PostBaccalaureateProgramsPage() {
     const categories: PostBaccalaureateCategoryType[] =
       data?.categories || [];
     return categories.map((category) => ({
-      key: category.name,
+      key: String(category.id),
       label: category.name,
     }));
   }, [data?.categories]);
@@ -62,10 +67,15 @@ export default function PostBaccalaureateProgramsPage() {
     setCurrentPage(1);
   }, []);
 
-  const handleFilterChange = useCallback((value: string) => {
-    setSelectedCategory(value);
+  const handleFilterChange = (values: string[]) => {
+    setSelectedCategories(values);
     setCurrentPage(1);
-  }, []);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.set("page", "1");
+    if (values.length > 0) nextParams.set("categories", values.join(","));
+    else nextParams.delete("categories");
+    router.replace(`?${nextParams.toString()}`, { scroll: false });
+  };
 
   const handleToggleSort = useCallback(() => {
     setSort((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -93,8 +103,8 @@ export default function PostBaccalaureateProgramsPage() {
         title="Post-Baccalaureate Programs"
         description="Select an Institution and Click Map Pin for Website."
         filterData={filterData}
-        selectedDegree={selectedCategory}
-        setSelectedDegree={handleFilterChange}
+        selectedValues={selectedCategories}
+        onSelectedValuesChange={handleFilterChange}
         onSearch={handleSearch}
         searchPlaceHolder="Search Institution/Program..."
         filterLabel="Category Filter"
