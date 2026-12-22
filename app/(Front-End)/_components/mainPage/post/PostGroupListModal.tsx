@@ -8,7 +8,7 @@ import {
 } from "@/feature/slice/postCompose/postComposeSlice";
 import groupImage from "@/public/images/company-logo-1.png";
 import { GroupUserIcon } from "@/public/svgIcons/Icons";
-import { ArrowLeft, Check, ImageIcon } from "lucide-react";
+import { ArrowLeft, Check, ImageIcon, Search } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -31,7 +31,14 @@ function PostGroupListModal({
     setLocalSelectedGroupIds(selectedGroupIds || []);
   }, [selectedGroupIds]);
 
+  const [search, setSearch] = useState("");
   const groups = data?.data || [];
+  const searchQuery = search.trim().toLowerCase();
+  const visibleGroups = searchQuery
+    ? groups.filter((group: any) =>
+        String(group?.name ?? "").toLowerCase().includes(searchQuery),
+      )
+    : groups;
   const handleToggleGroup = (id: number) => {
     setLocalSelectedGroupIds((previous) => {
       if (previous.includes(id)) {
@@ -79,6 +86,22 @@ function PostGroupListModal({
         </div>
       </div>
 
+      {!isLoading && groups.length > 0 && (
+        <div className="shrink-0 border-b border-borderColor/60 px-4 pb-3 pt-3">
+          <label className="relative block">
+            <span className="sr-only">Search groups</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-grayColor1" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search groups"
+              className="w-full rounded-full border border-borderColor bg-white py-2 pl-9 pr-3 text-sm text-headerColor placeholder:text-grayColor1 focus:border-primaryColor focus:outline-none"
+            />
+          </label>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto px-4 py-3">
         <div className="space-y-2">
           {isLoading ? (
@@ -91,8 +114,12 @@ function PostGroupListModal({
             <div className="py-10 text-center text-sm text-grayColor1">
               You haven&apos;t joined any groups yet.
             </div>
+          ) : visibleGroups.length === 0 ? (
+            <div className="py-10 text-center text-sm text-grayColor1">
+              No groups match &ldquo;{search.trim()}&rdquo;
+            </div>
           ) : (
-            groups.map((group: any) => {
+            visibleGroups.map((group: any) => {
               const isSelected = localSelectedGroupIds.includes(group.id);
 
               return (

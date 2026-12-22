@@ -449,11 +449,8 @@ function PostModal({
           ? "Followers"
           : "Connections only"
         : postVisibility === "group" && !idustry
-          ? selectedGroups.length === 1
-            ? selectedGroups[0].name
-            : selectedGroupIds.length > 1
-              ? `${selectedGroupIds.length} Groups`
-              : "Select Group"
+          ? // Group names are listed in the "Posting to" bar below.
+            "Group post"
           : "Post to Anyone";
 
   const commentLabel =
