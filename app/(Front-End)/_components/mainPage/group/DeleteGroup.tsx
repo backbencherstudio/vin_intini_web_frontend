@@ -55,11 +55,14 @@ function DeleteGroup({
           </div>
           <div className="mt-4">
             <h2 className="text-lg font-semibold text-headerColor">
-              Delete Post
+              Delete this post?
             </h2>
             <p className="text-sm text-descriptionColor leading-[140%] mt-1">
-              Are you sure you want to delete the post? Connection of these
-              group no longer be able see the post in this group!
+              {isIndustryPost
+                ? "This post will be removed from your company page and from everyone's feed. This can't be undone."
+                : groupId
+                  ? "This post will be removed from the group and members will no longer see it. This can't be undone."
+                  : "This post will be removed from your profile and from everyone's feed. This can't be undone."}
             </p>
           </div>
           <div className="flex mt-6 items-center justify-center gap-3">

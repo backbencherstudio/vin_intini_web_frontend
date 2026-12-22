@@ -225,19 +225,6 @@ function PostAction({ post, meta }: PostCardProps) {
                   {isSaved ? "Unsave post" : "Save post"}
                 </DropdownMenuItem>
               )}
-              {Boolean(can_delete || meta?.is_creator || meta?.is_own_profile) && (
-                <DropdownMenuItem
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    setMenuOpen(false);
-                    setIsDeleted(true);
-                  }}
-                  className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus:bg-gray-50 focus:text-gray-900 text-nowrap"
-                >
-                  <DeleteIcon />
-                  Delete post
-                </DropdownMenuItem>
-              )}
               {post?.visibility === "groups" && can_edit && (
                 <DropdownMenuItem
                   onSelect={(event) => {
@@ -309,6 +296,23 @@ function PostAction({ post, meta }: PostCardProps) {
                   >
                     <Flag className="h-4 w-4 text-gray-600 shrink-0" />
                     Report post
+                  </DropdownMenuItem>
+                </>
+              )}
+              {/* Destructive action last, set apart and in red. */}
+              {Boolean(can_delete || meta?.is_creator || meta?.is_own_profile) && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      setMenuOpen(false);
+                      setIsDeleted(true);
+                    }}
+                    className="cursor-pointer flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-redColor hover:bg-red-50 focus:bg-red-50 focus:text-redColor text-nowrap"
+                  >
+                    <DeleteIcon />
+                    Delete post
                   </DropdownMenuItem>
                 </>
               )}
