@@ -229,7 +229,7 @@ export const EquipmentCard = ({
             : "border-[#ECEFF3] bg-white shadow-xs"
         }`}
       >
-        <div className="relative h-45 w-full overflow-hidden rounded-[10px]">
+        <div className="relative h-45 w-full overflow-hidden rounded-[10px] bg-[#F8FAFB]">
           {badgeText && (
             <div
               className={`absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 bg-linear-to-r ${badgeGradient} text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm`}
@@ -249,7 +249,7 @@ export const EquipmentCard = ({
             width={400}
             height={300}
             onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain p-2.5"
             unoptimized
             priority={priority}
             loading={priority ? undefined : "lazy"}
