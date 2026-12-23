@@ -1,21 +1,18 @@
-import {
-  GlobalIcon,
-  GroupUserIcon,
-  MultiUserIcon,
-} from "@/public/svgIcons/Icons";
-import { Lock } from "lucide-react";
+// The Material icons the mobile app shows (Icons.public, people_alt, groups,
+// lock), so a post looks the same on the web and in the app.
+import { MdGroups, MdLock, MdPeopleAlt, MdPublic } from "react-icons/md";
 
 /** Who can see a post, by the API's `visibility`; unknown or empty reads as public. */
 const VISIBILITY_LOOK: Record<
   string,
   { label: string; Icon: React.ComponentType<{ className?: string }> }
 > = {
-  public: { label: "Anyone", Icon: GlobalIcon },
-  connections: { label: "Connections only", Icon: MultiUserIcon },
-  followers: { label: "Followers", Icon: MultiUserIcon },
-  groups: { label: "Group members", Icon: GroupUserIcon },
-  group: { label: "Group members", Icon: GroupUserIcon },
-  private: { label: "Only me", Icon: Lock },
+  public: { label: "Anyone", Icon: MdPublic },
+  connections: { label: "Connections only", Icon: MdPeopleAlt },
+  followers: { label: "Followers", Icon: MdPeopleAlt },
+  groups: { label: "Group members", Icon: MdGroups },
+  group: { label: "Group members", Icon: MdGroups },
+  private: { label: "Only me", Icon: MdLock },
 };
 
 /** The small icon after a post's time, as LinkedIn and Facebook show it. */
