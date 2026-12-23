@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HiOutlineBuildingOffice2 } from "react-icons/hi2";
 import PostComment from "./PostComment";
+import PostVisibilityIcon from "./PostVisibilityIcon";
 
 function formatDuration(seconds: number): string {
   if (!seconds || !Number.isFinite(seconds)) return "";
@@ -414,7 +415,11 @@ function PostImageShowDialog({
             {authorTitle}
           </p>
         )}
-        <p className="text-xs text-grayColor1">{postDate}</p>
+        <p className="flex items-center gap-1 text-xs text-grayColor1">
+          {postDate}
+          <span aria-hidden="true">•</span>
+          <PostVisibilityIcon visibility={post?.visibility} className="h-3 w-3" />
+        </p>
       </div>
     </div>
   );

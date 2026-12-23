@@ -182,7 +182,7 @@ export interface PostFeedType {
   user: UserProfileType;
   description: string;
   relationship_status: "connected" | "not_connected" | "pending" | "declined";
-  visibility: "public" | "groups" | "connections";
+  visibility: "public" | "groups" | "connections" | "followers" | "private";
   who_can_comment: "anyone" | "connections" | "no_one";
   total_like: number;
   liked_by_me: boolean;

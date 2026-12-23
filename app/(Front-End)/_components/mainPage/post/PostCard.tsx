@@ -12,6 +12,7 @@ import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import PostComment from "./PostComment";
 import PostImageRender from "./PostImageRender";
 import PostLikeList from "./PostLikeList";
+import PostVisibilityIcon from "./PostVisibilityIcon";
 
 type PostCardProps = {
   post?: PostFeedType;
@@ -139,8 +140,10 @@ function PostCard({
                 <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
                   {industry?.tagline || "CEO & Founder, MindUnite"}
                 </p>
-                <p className="text-[14px] leading-5 text-grayColor1">
+                <p className="flex items-center gap-1 text-[14px] leading-5 text-grayColor1">
                   {formatPostDate(post?.created_at || new Date().toISOString())}
+                  <span aria-hidden="true">•</span>
+                  <PostVisibilityIcon visibility={post?.visibility} />
                 </p>
               </div>
             </>
@@ -185,8 +188,10 @@ function PostCard({
                     className="h-3.5 w-3.5"
                   />
                 </div>
-                <p className="text-[14px] leading-5 text-grayColor1">
+                <p className="flex items-center gap-1 text-[14px] leading-5 text-grayColor1">
                   {formatPostDate(post?.created_at || new Date().toISOString())}
+                  <span aria-hidden="true">•</span>
+                  <PostVisibilityIcon visibility={post?.visibility} />
                 </p>
               </div>
             </>
@@ -215,8 +220,10 @@ function PostCard({
                 <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
                   {user?.title || "CEO & Founder, MindUnite"}
                 </p>
-                <p className="text-[14px] leading-5 text-grayColor1">
+                <p className="flex items-center gap-1 text-[14px] leading-5 text-grayColor1">
                   {formatPostDate(post?.created_at || new Date().toISOString())}
+                  <span aria-hidden="true">•</span>
+                  <PostVisibilityIcon visibility={post?.visibility} />
                 </p>
               </div>
             </>
