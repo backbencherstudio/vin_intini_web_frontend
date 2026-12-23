@@ -23,7 +23,7 @@ export const psychologyFields: PsychologyField[] = [
     category: "Developmental and Educational Psychology",
     description: "",
     bulletPoints: [
-      " Developmental Psychology: Studies how people grow and adapt at different life stages, from infancy to old age.",
+      "Developmental Psychology: Studies how people grow and adapt at different life stages, from infancy to old age.",
       "Educational Psychology: Investigates how people learn and the best ways to teach them.",
     ],
   },
@@ -44,7 +44,7 @@ export const psychologyFields: PsychologyField[] = [
     description: "",
     bulletPoints: [
       "Experimental Psychology: utilizes scientific methods to research the brain and behavior.",
-      "Cognitive Psychology: Studies mental processes such a s perception, memory, thought, and decision-making.",
+      "Cognitive Psychology: Studies mental processes such as perception, memory, thought, and decision-making.",
       "Biopsychology (Neuroscience): Explores the relationship between biological processes (like brain chemistry) and behavior.",
     ],
   },
