@@ -98,7 +98,7 @@ export default function PublicationBoostResponseModal({
                 Boost Campaign Response
               </h2>
               <p className="text-xs text-descriptionColor">
-                Live performance and audience reach across MindUnite
+                Live performance and audience reach across Mind Unite
               </p>
             </div>
           </div>

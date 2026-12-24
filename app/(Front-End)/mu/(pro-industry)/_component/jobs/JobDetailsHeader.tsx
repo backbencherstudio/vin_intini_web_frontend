@@ -287,7 +287,7 @@ function JobDetailsHeader() {
               <div className="flex items-center gap-2.5">
                 <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
                 <span className="font-semibold text-red-800 text-sm">
-                  Job Post Rejected by MindUnite Administrator
+                  Job Post Rejected by Mind Unite Administrator
                 </span>
               </div>
             </div>
@@ -442,7 +442,7 @@ function JobDetailsHeader() {
               <div className="flex items-center gap-2.5">
                 <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
                 <span className="font-semibold text-red-800 text-sm">
-                  Job Post Rejected by MindUnite Administrator
+                  Job Post Rejected by Mind Unite Administrator
                 </span>
               </div>
             </div>
@@ -455,7 +455,7 @@ function JobDetailsHeader() {
                 <div className="space-y-1.5 flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-red-900 text-sm">
-                      Job Posting Rejected by MindUnite Administrator
+                      Job Posting Rejected by Mind Unite Administrator
                     </span>
                     <span className="rounded-full border border-red-300 bg-white px-2 py-0.5 text-[10px] font-bold text-red-800 uppercase tracking-wide">
                       Rejected Listing

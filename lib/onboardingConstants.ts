@@ -114,6 +114,6 @@ export const PROFILE_ALERT_PREFERENCES: readonly ProfileAlertPreferenceItem[] = 
   {
     key: "notify_offers",
     label: "Premium features and special offers",
-    description: "Hear about MindUnite membership updates and promotions.",
+    description: "Hear about Mind Unite membership updates and promotions.",
   },
 ];

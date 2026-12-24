@@ -15,7 +15,7 @@ const segoeUi = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "MindUnite",
+  title: "Mind Unite",
   description: AppConfig().app.slogan,
 };
 

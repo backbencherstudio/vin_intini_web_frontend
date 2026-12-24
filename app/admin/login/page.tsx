@@ -159,7 +159,7 @@ export default function AdminLoginPage() {
             <Link href="/" className="inline-block transition hover:opacity-90">
               <Image
                 src={logo}
-                alt="MindUnite Logo"
+                alt="Mind Unite Logo"
                 width={240}
                 height={34}
                 priority

@@ -66,7 +66,7 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
     );
   }
   const industryData = data?.data;
-  const displayName = industryData?.name || "MindUnite Industry";
+  const displayName = industryData?.name || "Mind Unite Industry";
 
   return (
     <div>

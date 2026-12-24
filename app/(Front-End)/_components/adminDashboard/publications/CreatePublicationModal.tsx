@@ -471,7 +471,7 @@ export default function CreatePublicationModal({
                 className="text-primaryColor focus:ring-primaryColor"
               />
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span className="text-xs">MindUnite Official</span>
+              <span className="text-xs">Mind Unite Official</span>
             </label>
           </div>
 

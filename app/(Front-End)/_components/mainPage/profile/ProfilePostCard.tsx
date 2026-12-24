@@ -42,7 +42,7 @@ function PostCard({ post, meta }: PostCardProps) {
 
   const displayName =
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
-    "MindUnite Member";
+    "Mind Unite Member";
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [shouldShowButton, setShouldShowButton] = useState(false);
@@ -105,7 +105,7 @@ function PostCard({ post, meta }: PostCardProps) {
                 <VerifiedBadge show={user?.has_verified_badge} />
               </div>
               <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
-                {user?.title || "CEO & Founder, MindUnite"}
+                {user?.title || "CEO & Founder, Mind Unite"}
               </p>
               <p className="text-[14px] leading-5 text-grayColor1">
                 {formatPostDate(post?.created_at || new Date().toISOString())}

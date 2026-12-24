@@ -94,7 +94,7 @@ export default function DashboardSidebar() {
         <Link href="/dashboard" className="flex items-center justify-center">
           <Image
             src={logo}
-            alt="MindUnite Logo"
+            alt="Mind Unite Logo"
             width={200}
             height={30}
             className="h-8 max-w-[190px] w-auto object-contain transition-all"

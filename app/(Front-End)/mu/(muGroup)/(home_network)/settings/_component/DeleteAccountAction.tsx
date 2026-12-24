@@ -31,7 +31,7 @@ function DeleteAccountAction() {
               Dangerous Area
             </h4>
             <p className="mt-1 text-sm text-[#4A4C56]">
-              Permanently close and delete your MindUnite account.
+              Permanently close and delete your Mind Unite account.
             </p>
           </div>
         </div>

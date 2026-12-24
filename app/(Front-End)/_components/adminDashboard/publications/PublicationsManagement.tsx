@@ -367,11 +367,11 @@ export default function PublicationsManagement({
           return (
             <div
               className="flex items-center gap-1.5"
-              title="Official Platform / MindUnite Admin Publication"
+              title="Official Platform / Mind Unite Admin Publication"
             >
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-teal-50 text-primaryColor border border-teal-200 whitespace-nowrap">
                 <ShieldCheck className="w-3.5 h-3.5 text-primaryColor" />
-                <span>MindUnite Admin</span>
+                <span>Mind Unite Admin</span>
               </span>
             </div>
           );

@@ -757,7 +757,7 @@ export default function ContactMessages() {
                     </h4>
                     <span className="text-xs text-gray-400">•</span>
                     <a
-                      href={`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject || "MindUnite Inquiry")}`}
+                      href={`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject || "Mind Unite Inquiry")}`}
                       className="text-xs font-medium text-[#04A1B7] hover:underline"
                     >
                       {selected.email}
@@ -916,7 +916,7 @@ export default function ContactMessages() {
 
                 {/* Quick Reply Button */}
                 <a
-                  href={`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject || "MindUnite Inquiry")}`}
+                  href={`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject || "Mind Unite Inquiry")}`}
                   onClick={() => handleStatusChange(selected, "replied")}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#04A1B7] px-4 text-sm font-medium text-white transition-colors hover:bg-[#038A9D] shadow-xs cursor-pointer"
                 >

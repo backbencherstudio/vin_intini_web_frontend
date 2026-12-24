@@ -133,12 +133,12 @@ function PostCard({
                     href={`/mu/industry/${industry?.id}`}
                     className="truncate text-base font-semibold leading-5 text-headerColor"
                   >
-                    {industry?.name || "CEO & Founder, MindUnite"}
+                    {industry?.name || "CEO & Founder, Mind Unite"}
                   </Link>
                   <VerifiedBadge show={industry?.has_verified_badge} />
                 </div>
                 <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
-                  {industry?.tagline || "CEO & Founder, MindUnite"}
+                  {industry?.tagline || "CEO & Founder, Mind Unite"}
                 </p>
                 <p className="flex items-center gap-1 text-[14px] leading-5 text-grayColor1">
                   {formatPostDate(post?.created_at || new Date().toISOString())}
@@ -172,7 +172,7 @@ function PostCard({
                   href={`/mu/my-network/group/${group?.id}`}
                   className="line-clamp-1 text-base font-semibold leading-5 text-headerColor"
                 >
-                  {group?.name || "CEO & Founder, MindUnite"}{" "}
+                  {group?.name || "CEO & Founder, Mind Unite"}{" "}
                   {/* <span className="text-primaryColor">{group ? group?.name : ""}</span> */}
                 </Link>
                 <div className="flex min-w-0 items-center gap-1">
@@ -181,7 +181,7 @@ function PostCard({
                     className="truncate text-sm leading-5 text-descriptionColor"
                   >
                     {user?.first_name + " " + user?.last_name ||
-                      "CEO & Founder, MindUnite"}
+                      "CEO & Founder, Mind Unite"}
                   </Link>
                   <VerifiedBadge
                     show={user?.has_verified_badge}
@@ -218,7 +218,7 @@ function PostCard({
                   <VerifiedBadge show={user?.has_verified_badge} />
                 </div>
                 <p className="line-clamp-1 text-sm leading-5 text-descriptionColor">
-                  {user?.title || "CEO & Founder, MindUnite"}
+                  {user?.title || "CEO & Founder, Mind Unite"}
                 </p>
                 <p className="flex items-center gap-1 text-[14px] leading-5 text-grayColor1">
                   {formatPostDate(post?.created_at || new Date().toISOString())}

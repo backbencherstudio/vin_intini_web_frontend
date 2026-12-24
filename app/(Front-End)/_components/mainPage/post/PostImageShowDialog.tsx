@@ -356,7 +356,7 @@ function PostImageShowDialog({
   const authorName = industry
     ? industry?.name || "Industry"
     : `${user?.first_name || ""} ${user?.last_name || ""}`.trim() ||
-      "MindUnite Member";
+      "Mind Unite Member";
   const authorTitle = industry
     ? industry?.tagline || "Industry"
     : user?.title || "";

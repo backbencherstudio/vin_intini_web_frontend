@@ -94,7 +94,7 @@ function ProfileHeroSection({ userId }: { userId?: string }) {
   const displayName =
     [profileData?.first_name, profileData?.last_name]
       .filter(Boolean)
-      .join(" ") || "MindUnite Member";
+      .join(" ") || "Mind Unite Member";
 
   const openCropperWithFile = (
     file: File | undefined,
