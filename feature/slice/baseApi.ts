@@ -39,6 +39,21 @@ let refreshPromise: Promise<string | null> | null = null;
 
 const AUTH_EXEMPT_ENDPOINTS = ["/login", "/admin/login", "/register", "/sign-up", "/refresh", "/logout"];
 
+// Signed-out steps (2FA sign-in, account restore, forgot password): a 401 here
+// means a wrong code or password, so the page shows the error instead of
+// sending the user back to the login page.
+const SIGNED_OUT_ENDPOINTS = new Set([
+  "/2fa/verify-login",
+  "/2fa/recovery-init",
+  "/2fa/recovery-send-otp",
+  "/2fa/recovery-verify",
+  "/2fa/recovery/resend-otp",
+  "/account/restore",
+  "/send-otp",
+  "/verify-otp",
+  "/password-reset",
+]);
+
 async function runTokenRefresh(tokenBeforeLock: string | null): Promise<string | null> {
   // Another browser tab may have already rotated the token while we waited for the lock.
   const latestToken = await getToken();
@@ -109,9 +124,9 @@ const baseQueryWithReauth: BaseQueryFn<
 
   if (result.error && result.error.status === 401) {
     const requestUrl = typeof args === "string" ? args : args.url;
-    const isExempt = AUTH_EXEMPT_ENDPOINTS.some((path) =>
-      requestUrl?.includes(path),
-    );
+    const isExempt =
+      SIGNED_OUT_ENDPOINTS.has(requestUrl?.split("?")[0] ?? "") ||
+      AUTH_EXEMPT_ENDPOINTS.some((path) => requestUrl?.includes(path));
 
     if (!isExempt) {
       const currentToken = await getToken();
