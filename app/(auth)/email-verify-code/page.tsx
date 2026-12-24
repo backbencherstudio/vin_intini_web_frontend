@@ -129,8 +129,13 @@ export default function Page() {
       setResendCountdown(180);
       toast.success("OTP resent successfully.");
     } catch (error) {
-      // The server says how long to wait before another code can be sent.
+      // The server says how long to wait ("Please wait 07:00 min ..."), so
+      // the link counts down from there.
       const errorObj = error as { data?: { message?: string } };
+      const wait = errorObj?.data?.message?.match(/(\d+):(\d{2})/);
+      if (wait) {
+        setResendCountdown(Number(wait[1]) * 60 + Number(wait[2]));
+      }
       toast.error(
         errorObj?.data?.message || "Failed to resend OTP. Please try again.",
       );
