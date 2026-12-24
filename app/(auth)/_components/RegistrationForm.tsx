@@ -4,13 +4,17 @@ import ReusableInput from "@/components/reusable/InputFiled/ReusableInput";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useRegistrationMutation } from "@/feature/slice/auth/authSlice";
 import { OpenEyeIcon } from "@/public/svgIcons/Icons";
-import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "react-hot-toast";
 import { FiEyeOff } from "react-icons/fi";
+import {
+  getPasswordChecks,
+  passwordRuleValidation,
+  PasswordRulesList,
+} from "./PasswordRules";
 import SocialShare from "./SociaShare";
 
 interface RegFromData {
@@ -24,26 +28,6 @@ interface RegistrationErrorPayload {
     message?: string;
     errors?: Record<string, string[]>;
   };
-}
-
-function getPasswordChecks(password: string) {
-  return [
-    {
-      id: "length",
-      label: "At least 8 characters",
-      met: password.length >= 8,
-    },
-    {
-      id: "letter",
-      label: "At least one letter (A-Z or a-z)",
-      met: /[a-zA-Z]/.test(password),
-    },
-    {
-      id: "number",
-      label: "At least one number (0-9)",
-      met: /\d/.test(password),
-    },
-  ];
 }
 
 function RegistrationForm() {
@@ -135,21 +119,7 @@ function RegistrationForm() {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter your password"
-                {...register("password", {
-                  required: "Password is required",
-                  minLength: {
-                    value: 8,
-                    message: "Password must be at least 8 characters",
-                  },
-                  validate: {
-                    hasLetter: (val) =>
-                      /[a-zA-Z]/.test(val) ||
-                      "Password must contain at least one letter",
-                    hasNumber: (val) =>
-                      /\d/.test(val) ||
-                      "Password must contain at least one number",
-                  },
-                })}
+                {...register("password", passwordRuleValidation)}
                 onFocus={() => setShowPasswordRules(true)}
                 className="rounded-lg pr-10"
               />
@@ -164,33 +134,7 @@ function RegistrationForm() {
               </button>
             </div>
             {showPasswordRules && (
-              <ul
-                aria-label="Password requirements"
-                className="mt-2.5 space-y-1.5 rounded-lg border border-borderColor/70 bg-[#F9FAFB] px-3 py-2.5"
-              >
-                {passwordChecks.map((rule) => (
-                  <li
-                    key={rule.id}
-                    className={`flex items-center gap-2 text-xs transition-colors ${
-                      rule.met
-                        ? "font-medium text-emerald-700"
-                        : "text-descriptionColor/80"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                        rule.met
-                          ? "border-emerald-600 bg-emerald-600 text-white"
-                          : "border-gray-300 bg-white text-transparent"
-                      }`}
-                    >
-                      <Check className="h-2.5 w-2.5 stroke-[3]" />
-                    </span>
-                    <span>{rule.label}</span>
-                  </li>
-                ))}
-              </ul>
+              <PasswordRulesList password={passwordValue} />
             )}
             {errors.password && (
               <span className="text-xs text-red-500 mt-1 block">
@@ -219,7 +163,7 @@ function RegistrationForm() {
 
               <div className="  text-sm  text-descriptionColor pt-1">
                 By clicking <span className="font-medium">Join Now</span>, you
-                agree to the <span className="font-medium">MindUnite</span>{" "}
+                agree to the <span className="font-medium">Mind Unite</span>{" "}
                 <Link href={"/terms-conditions"} className="text-primaryColor">
                   Terms & Conditions
                 </Link>{" "}

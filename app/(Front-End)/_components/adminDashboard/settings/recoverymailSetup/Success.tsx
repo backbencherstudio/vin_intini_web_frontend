@@ -15,7 +15,7 @@ export default function Success({ onClose }: Props) {
         </div>
 
         <p className="text-headerColor text-center text-[20px] font-semibold leading-[130%] tracking-[0.1px]">
-          You Recovery Email OTP is Verified!
+          Your Recovery Email OTP is Verified!
         </p>
       </div>
 

@@ -9,7 +9,7 @@ function Page() {
       </div>
       <div className="mt-3 text-center">
         <p className="text-lg md:text-xl  lg:text-2xl font-medium">
-          You OTP is Verified!
+          Your OTP is Verified!
         </p>
         <Link
           href="/forgot-password/reset-password"

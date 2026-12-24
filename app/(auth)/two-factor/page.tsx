@@ -207,7 +207,7 @@ export default function Page() {
           </Link>{" "}
         </div>
         <div className="text-grayColor1">
-          Don’t have access device? Send code to{" "}
+          Don’t have access to your device? Send code to{" "}
           <button
             type="button"
             className="text-primaryColor cursor-pointer"

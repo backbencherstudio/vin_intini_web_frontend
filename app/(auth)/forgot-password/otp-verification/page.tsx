@@ -161,11 +161,11 @@ export default function Page() {
             OTP Verification
           </h1>
           <p className="mt-2 text-sm text-descriptionColor ">
-            We’ve sent a OTP to you{" "}
+            We’ve sent an OTP to{" "}
             <span className=" font-semibold text-descriptionColor">
               ‘{verifyMail}’
-            </span>{" "}
-            email. Please check out and input the correct code
+            </span>
+            . Please check your email and enter the code.
           </p>
         </div>
 
@@ -191,12 +191,12 @@ export default function Page() {
         <div className="text-center mt-2">
           {isError && (
             <span className="text-sm  text-redColor">
-              OTP didn’t matched! Try again
+              OTP didn’t match! Try again
             </span>
           )}
         </div>
         <div className="mt-4 flex justify-center items-center gap-1 text-center">
-          <p className="text-sm text-descriptionColor">Didn’t received code?</p>
+          <p className="text-sm text-descriptionColor">Didn’t receive code?</p>
           <button
             type="button"
             onClick={handleResendClick}
@@ -223,7 +223,7 @@ export default function Page() {
 
         <div className="mt-4 flex items-center justify-center">
           <Link
-            href="/forgot-password"
+            href="/login"
             className="inline-flex items-center gap-1 text-sm text-primaryColor hover:opacity-80 transition-opacity font-medium"
           >
             Back to Login

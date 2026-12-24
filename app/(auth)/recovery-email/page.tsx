@@ -9,16 +9,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
-
-
 export default function Page() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState(searchParams.get("email") || "");
-  const [recoveryEmail, setRecoveryEmail] = useState(
-    searchParams.get("recovery") || "",
-  );
+  const email = searchParams.get("email") || "";
+  const recoveryEmail = searchParams.get("recovery") || "";
+  const redirectParam = searchParams.get("redirect") || "";
+  const redirectQuery = redirectParam
+    ? `&redirect=${encodeURIComponent(redirectParam)}`
+    : "";
   const route = useRouter();
 
   const [twoFactorRecoveryCodeSentEmail, { isLoading }] =
@@ -36,14 +36,22 @@ export default function Page() {
       }
       const payload = {
         email: email,
-        recovery_email: code,
+        recovery_email: code.trim(),
         challenge_token: challengeToken,
       };
       const response = await twoFactorRecoveryCodeSentEmail(payload).unwrap();
-      toast.success(response?.message || "2FA verification successful!");
-      route.push(`/email-verify-code?email=${encodeURIComponent(email)}`);
+      toast.success(
+        response?.message || "Verification code sent to your recovery email.",
+      );
+      route.push(
+        `/email-verify-code?email=${encodeURIComponent(email)}&recovery=${encodeURIComponent(code.trim())}${redirectQuery}`,
+      );
     } catch (error) {
-      setError(error?.data?.message || "Invalid code. Please try again.");
+      const errorObj = error as { data?: { message?: string } };
+      setError(
+        errorObj?.data?.message ||
+          "Failed to send recovery email. Please try again.",
+      );
     }
   };
 
@@ -51,7 +59,7 @@ export default function Page() {
     <form onSubmit={handleSubmit} className="space-y-4 px-3">
       <div className="text-center pb-1">
         <h4 className="text-xl md:text-2xl leading-[130%] font-semibold text-headerColor text-center">
-          Enter your recovery mail
+          Enter your recovery email
         </h4>
         <h4 className="text-xl md:text-2xl leading-[130%] mt-1 font-semibold text-headerColor text-center">
           {recoveryEmail}
@@ -83,7 +91,7 @@ export default function Page() {
         <div className="text-center">
           Use{" "}
           <Link
-            href={`/two-factor?email=${encodeURIComponent(email)}`}
+            href={`/two-factor?email=${encodeURIComponent(email)}${redirectQuery}`}
             className="text-primaryColor"
           >
             Authentication App

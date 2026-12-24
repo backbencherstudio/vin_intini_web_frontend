@@ -50,7 +50,7 @@ export default function StepBackupCodes({
       <div className="flex flex-col items-center">
         <TwoFactorSuccessIcon />
         <p className="text-headerColor text-center text-[24px] font-semibold leading-[130%] tracking-[0.12px]">
-          Verifyed Two-Factor Authentication
+          Verified Two-Factor Authentication
         </p>
       </div>
 
@@ -88,7 +88,7 @@ export default function StepBackupCodes({
         disabled={!codes?.length}
         className="text-white text-[16px] font-medium leading-[160%] tracking-[0.08px]  py-2 cursor-pointer bg-primaryColor px-2 py-1 rounded-sm w-full flex items-center justify-center gap-2"
       >
-        Download this backup codes
+        Download these backup codes
         <Download className=" cursor-pointer text-white" size={18} />
       </button>
     </div>

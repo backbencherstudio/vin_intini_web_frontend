@@ -8,6 +8,10 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { FiEyeOff } from "react-icons/fi";
+import {
+  passwordRuleValidation,
+  PasswordRulesList,
+} from "../../_components/PasswordRules";
 
 export default function Page() {
   const router = useRouter();
@@ -24,6 +28,7 @@ export default function Page() {
   const [isShowingConfirmPassword, setIsShowingConfirmPassword] =
     useState(false);
   const [resetPassword, { isLoading }] = useResetPasswordMutation();
+  const [showPasswordRules, setShowPasswordRules] = useState(false);
   const togglePasswordVisibility = () => {
     setIsShowingPassword((prev) => !prev);
   };
@@ -104,7 +109,8 @@ export default function Page() {
             <div className="relative">
               <ReusableInput
                 id="new-password"
-                {...register("new_password", { required: true })}
+                {...register("new_password", passwordRuleValidation)}
+                onFocus={() => setShowPasswordRules(true)}
                 type={isShowingPassword ? "text" : "password"}
                 placeholder="••••••••"
                 className=" rounded-lg "
@@ -120,6 +126,9 @@ export default function Page() {
                 {isShowingPassword ? <FiEyeOff size={18} /> : <OpenEyeIcon />}
               </button>
             </div>
+            {showPasswordRules && (
+              <PasswordRulesList password={watch("new_password") || ""} />
+            )}
           </div>
           {errors.new_password && (
             <p className="text-sm text-red-500">

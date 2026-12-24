@@ -21,9 +21,10 @@ export default function Page() {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect") || "";
-  const [verifyMail, setVerifyMail] = useState<string>(
-    searchParams.get("email") || "",
-  );
+  const verifyMail = searchParams.get("email") || "";
+  // The code goes to the recovery email, so show that one; the sign-in email
+  // is only the fallback for older links.
+  const recoveryMail = searchParams.get("recovery") || verifyMail;
   const [resendCountdown, setResendCountdown] = useState(0);
   const [twoFactorRecoveryCodeVerifyEmail, { isLoading, isError, isSuccess }] =
     useTwoFactorRecoveryCodeVerifyEmailMutation();
@@ -128,7 +129,11 @@ export default function Page() {
       setResendCountdown(180);
       toast.success("OTP resent successfully.");
     } catch (error) {
-      toast.error("Failed to resend OTP. Please try again.");
+      // The server says how long to wait before another code can be sent.
+      const errorObj = error as { data?: { message?: string } };
+      toast.error(
+        errorObj?.data?.message || "Failed to resend OTP. Please try again.",
+      );
     }
   };
 
@@ -191,7 +196,7 @@ export default function Page() {
             Type OTP code we’ve sent to your recovery email
           </p>
           <p className=" font-semibold text-descriptionColor">
-            ‘{verifyMail}’
+            ‘{recoveryMail}’
           </p>{" "}
         </div>
 
@@ -217,12 +222,12 @@ export default function Page() {
         <div className="text-center mt-2">
           {isError && (
             <span className="text-sm  text-redColor">
-              OTP didn’t matched! Try again
+              OTP didn’t match! Try again
             </span>
           )}
         </div>
         <div className="mt-4 flex justify-center items-center gap-1 text-center">
-          <p className="text-sm text-descriptionColor">Didn’t received code?</p>
+          <p className="text-sm text-descriptionColor">Didn’t receive code?</p>
           <button
             type="button"
             onClick={handleResendClick}
