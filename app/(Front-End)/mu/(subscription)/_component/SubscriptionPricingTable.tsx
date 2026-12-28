@@ -114,21 +114,30 @@ export default function SubscriptionCards({
     return <PlansComingSoon />;
   }
 
+  const cards = showBasicPlan ? [buildBasicPlan(plans), ...plans] : plans;
+  // Compact grid: one column per card up to three, so one or two cards sit in the middle.
+  const compactGrid =
+    cards.length === 1
+      ? "max-w-sm grid-cols-1"
+      : cards.length === 2
+        ? "max-w-3xl grid-cols-1 md:grid-cols-2"
+        : "max-w-6xl grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
+
   return (
     <div className="w-full pt-3">
       {!plans.length && <PlansComingSoon />}
       <div
         className={
           compact
-            ? "mx-auto grid max-w-6xl grid-cols-1 gap-x-5 md:grid-cols-2 lg:grid-cols-3"
+            ? `mx-auto grid gap-x-5 ${compactGrid}`
             : "flex flex-wrap justify-center items-stretch gap-6"
         }
       >
-        {(showBasicPlan ? [buildBasicPlan(plans), ...plans] : plans).map(
+        {cards.map(
           (plan, index, list) => {
             // Two columns (tablet) with an odd count: centre the last card instead of leaving it on the left.
             const centreLast =
-              compact && list.length % 2 === 1 && index === list.length - 1;
+              compact && list.length > 2 && list.length % 2 === 1 && index === list.length - 1;
             const isFree = parseFloat(plan.billing_rate) === 0;
             const discount = Number(plan.discount_percent) || 0;
             const badgeColor =

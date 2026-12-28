@@ -51,6 +51,7 @@ async function Page({
         plans={plans}
         billingCycle={billingCycle}
         showBasicPlan={!plan_type}
+        compact
       />
     </div>
   );
