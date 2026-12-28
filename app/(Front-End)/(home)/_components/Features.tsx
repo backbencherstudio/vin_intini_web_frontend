@@ -9,7 +9,7 @@ import featureGroupImage from "@/public/images/feature-img.jpg";
 
 export default function Features() {
     return (
-        <div className="w-full bg-white">
+        <div id="features" className="w-full bg-white scroll-mt-24">
             <WrapperContainer>
                 <div className="grid md:grid-cols-8 xl:grid-cols-7 gap-2.5 sm:gap-4 md:gap-2.5 xl:gap-4">
                     <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:gap-2.5 xl:gap-4 md:col-span-4">

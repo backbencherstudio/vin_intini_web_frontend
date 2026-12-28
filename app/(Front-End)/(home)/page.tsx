@@ -59,7 +59,7 @@ export default async function Home() {
 
   return (
     <div className="w-full h-full">
-      <Hero />
+      <Hero exploreHref={plans.length > 0 ? "#pricing" : "#features"} />
       <Features />
       <HowWeWork />
       <MeetTheTeam highlightFeatured />
