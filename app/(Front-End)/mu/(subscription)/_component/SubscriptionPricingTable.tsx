@@ -90,7 +90,11 @@ export default function SubscriptionCards({
   onPlanSelect?: (plan: any) => void;
   /** Turns the Basic card's "Free" box into a link, e.g. "Join for Free" on the home page. */
   basicCta?: { label: string; href: string };
-  /** Tighter cards (home page): smaller rows and a narrower grid, descriptions up to 3 lines. */
+  /**
+   * Tighter cards (home page): smaller rows and a narrower grid. The cards share their rows
+   * (CSS subgrid), so the tops of a row are as tall as its longest description and the price
+   * buttons and feature rows line up without cutting any text.
+   */
   compact?: boolean;
 }) {
   const renderValue = (val) => {
@@ -112,9 +116,11 @@ export default function SubscriptionCards({
     <div className="w-full pt-3">
       {!plans.length && <PlansComingSoon />}
       <div
-        className={`flex flex-wrap justify-center items-stretch ${
-          compact ? "mx-auto max-w-6xl gap-5" : "gap-6"
-        }`}
+        className={
+          compact
+            ? "mx-auto grid max-w-6xl grid-cols-1 gap-x-5 md:grid-cols-2 lg:grid-cols-3"
+            : "flex flex-wrap justify-center items-stretch gap-6"
+        }
       >
         {(showBasicPlan ? [buildBasicPlan(plans), ...plans] : plans).map(
           (plan) => {
@@ -131,10 +137,11 @@ export default function SubscriptionCards({
             return (
               <div
                 key={plan.id}
-                className={`relative bg-white border border-borderColor rounded-2xl hover:shadow-md flex flex-col w-full ${
+                className={`relative bg-white border border-borderColor rounded-2xl hover:shadow-md ${
                   compact
-                    ? "md:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]"
-                    : "md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
+                    ? // mb instead of a row gap: a subgrid would put the gap inside the card too.
+                      "row-span-2 mb-5 grid grid-rows-subgrid gap-y-0"
+                    : "flex flex-col w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
                 }`}
               >
                 {discount > 0 && (
@@ -151,7 +158,7 @@ export default function SubscriptionCards({
                 )}
                 <div
                   className={`text-center border-b border-borderColor flex flex-col justify-between ${
-                    compact ? "p-5 sm:min-h-[208px]" : "p-6 sm:min-h-[268px]"
+                    compact ? "p-5" : "p-6 sm:min-h-[268px]"
                   }`}
                 >
                   <div>
@@ -163,12 +170,7 @@ export default function SubscriptionCards({
                       {plan.name}
                     </h3>
                     {plan.short_description && (
-                      <p
-                        className={`mt-2 mb-4 text-xs sm:text-sm leading-relaxed text-descriptionColor ${
-                          compact ? "line-clamp-3" : ""
-                        }`}
-                        title={compact ? plan.short_description : undefined}
-                      >
+                      <p className="mt-2.5 mb-4 text-xs sm:text-sm leading-relaxed text-descriptionColor">
                         {plan.short_description}
                       </p>
                     )}
