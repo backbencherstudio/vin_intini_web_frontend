@@ -217,12 +217,7 @@ export function JobListTableBar({
   const to = (page - 1) * pageSize + shown;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3.5">
-      <h3 className="flex items-center gap-2 text-base font-semibold text-headerColor">
-        {title}
-        <span className="rounded-full bg-primaryColor/10 px-2 py-0.5 text-xs font-semibold text-primaryColor tabular-nums">
-          {total}
-        </span>
-      </h3>
+      <h3 className="text-base font-semibold text-headerColor">{title}</h3>
       <p className="text-xs text-grayColor1 tabular-nums">
         Showing <span className="font-semibold text-descriptionColor">{from}–{to}</span> of{" "}
         <span className="font-semibold text-descriptionColor">{total}</span> jobs
