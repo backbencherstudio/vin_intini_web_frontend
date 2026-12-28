@@ -123,7 +123,10 @@ export default function SubscriptionCards({
         }
       >
         {(showBasicPlan ? [buildBasicPlan(plans), ...plans] : plans).map(
-          (plan) => {
+          (plan, index, list) => {
+            // Two columns (tablet) with an odd count: centre the last card instead of leaving it on the left.
+            const centreLast =
+              compact && list.length % 2 === 1 && index === list.length - 1;
             const isFree = parseFloat(plan.billing_rate) === 0;
             const discount = Number(plan.discount_percent) || 0;
             const badgeColor =
@@ -140,7 +143,11 @@ export default function SubscriptionCards({
                 className={`relative bg-white border border-borderColor rounded-2xl hover:shadow-md ${
                   compact
                     ? // mb instead of a row gap: a subgrid would put the gap inside the card too.
-                      "row-span-2 mb-5 grid grid-rows-subgrid gap-y-0"
+                      `row-span-2 mb-5 grid grid-rows-subgrid gap-y-0 ${
+                        centreLast
+                          ? "md:max-lg:col-span-2 md:max-lg:w-[calc(50%-10px)] md:max-lg:justify-self-center"
+                          : ""
+                      }`
                     : "flex flex-col w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
                 }`}
               >
