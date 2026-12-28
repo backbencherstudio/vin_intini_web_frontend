@@ -76,6 +76,18 @@ export default function SubscriptionCards({
   plans,
   billingCycle,
   showBasicPlan = true,
+  planHref = (plan) => `/mu/subscription/${plan.id}`,
+  onPlanSelect,
+  basicCta,
+}: {
+  plans: any[];
+  billingCycle?: string;
+  showBasicPlan?: boolean;
+  /** Where a paid plan's price button goes (the home page sends visitors to sign up). */
+  planHref?: (plan: any) => string;
+  onPlanSelect?: (plan: any) => void;
+  /** Turns the Basic card's "Free" box into a link, e.g. "Join for Free" on the home page. */
+  basicCta?: { label: string; href: string };
 }) {
   const renderValue = (val) => {
     if (typeof val === "boolean") {
@@ -138,7 +150,16 @@ export default function SubscriptionCards({
                     {!plan.short_description && <div className="mb-4" />}
                   </div>
 
-                  {isFree ? (
+                  {isFree && basicCta ? (
+                    <Link
+                      className="w-full py-2.5 px-4 block border border-primaryColor text-primaryColor font-semibold rounded-lg text-sm hover:bg-primaryColor hover:text-white transition-colors"
+                      href={basicCta.href}
+                    >
+                      <span className="text-base md:text-lg lg:text-xl font-semibold">
+                        {basicCta.label}
+                      </span>
+                    </Link>
+                  ) : isFree ? (
                     <div className="w-full py-2.5 px-4 border border-primaryColor text-headerColor rounded-lg text-sm">
                       <span className="text-base md:text-lg lg:text-xl font-semibold">
                         Free
@@ -147,7 +168,8 @@ export default function SubscriptionCards({
                   ) : (
                     <Link
                       className="w-full py-2.5 px-4 block hover:shadow-md bg-primaryColor text-white font-semibold rounded-lg text-sm hover:opacity-95 transition-opacity"
-                      href={`/mu/subscription/${plan.id}`}
+                      href={planHref(plan)}
+                      onClick={() => onPlanSelect?.(plan)}
                     >
                       <div className="flex items-baseline justify-center gap-2">
                         {discount > 0 &&

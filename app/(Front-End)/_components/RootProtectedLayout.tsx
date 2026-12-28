@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import MainNavbar from "./mainPage/MainNavbar";
+import PlanIntentBanner from "./mainPage/PlanIntentBanner";
 import ProfileSetupGateModal from "./mainPage/profile/ProfileSetupGateModal";
 import {
   type SetupChecklistState,
@@ -212,6 +213,12 @@ export default function RootProtectedLayout({
               </div>
             </div>
           )}
+
+        <PlanIntentBanner
+          ready={Boolean(userProfile) && !showGlobalSetupBanner}
+          isSubscribed={Boolean(userProfile?.subscription?.is_subscribed)}
+          onSubscriptionPage={pathname.startsWith("/mu/subscription")}
+        />
       </div>
 
       {shouldUseContainer ? (

@@ -20,6 +20,12 @@ export default function Navbar() {
         </Link>
         <div className="flex items-center gap-2.5 sm:gap-4 text-sm sm:text-base">
           <Link
+            href="/#pricing"
+            className="hidden md:inline-block px-2 py-2 font-medium hover:text-white transition-colors duration-300"
+          >
+            Pricing
+          </Link>
+          <Link
             href="/login"
             className="px-3.5 sm:px-5 py-1.5 sm:py-2 border border-[#07C3BB] rounded-lg sm:rounded-xl hover:bg-[#07C3BB] hover:text-white transition-all duration-300 font-medium cursor-pointer"
           >

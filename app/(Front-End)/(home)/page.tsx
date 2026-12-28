@@ -5,6 +5,7 @@ import GetApp from "./_components/GetApp";
 import Hero from "./_components/Hero";
 import HowWeWork from "./_components/HowWeWork";
 import OurImpact from "./_components/OurImpact";
+import PricingPlans, { type PublicPlan } from "./_components/PricingPlans";
 import MeetTheTeam from "../_components/mainPage/aboutUs/MeetTheTeam";
 import Testimonies from "../_components/mainPage/aboutUs/Testimonies";
 
@@ -26,6 +27,20 @@ function parseJwt(token: string) {
   }
 }
 
+/** The plans visitors can buy on the website; none (or an API error) leaves the section out. */
+async function getPublicPlans(): Promise<PublicPlan[]> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/public/plans`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return Array.isArray(json?.data?.plans) ? json.data.plans : [];
+  } catch {
+    return [];
+  }
+}
+
 export default async function Home() {
   const cookieStore = await cookies();
   const token = cookieStore.get("accessToken")?.value;
@@ -40,6 +55,8 @@ export default async function Home() {
     }
   }
 
+  const plans = await getPublicPlans();
+
   return (
     <div className="w-full h-full">
       <Hero />
@@ -47,6 +64,7 @@ export default async function Home() {
       <HowWeWork />
       <MeetTheTeam highlightFeatured />
       <Testimonies />
+      {plans.length > 0 && <PricingPlans plans={plans} />}
       {/* <Opportunities /> */}
       <OurImpact />
       <GetApp />
