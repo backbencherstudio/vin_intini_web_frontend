@@ -13,7 +13,7 @@ export default function Page() {
       <div>
         <AboutUs />
       </div>
-      <div>
+      <div id="who-we-are" className="scroll-mt-24">
         <WhoAre />
       </div>
       <div>

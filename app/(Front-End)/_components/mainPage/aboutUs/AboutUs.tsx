@@ -6,6 +6,16 @@ import Image from "next/image";
 import { useGetAboutUsQuery } from "@/feature/slice/aboutUs/aboutUs";
 import { AboutStar } from "@/public/svgIcons/Icons";
 
+/**
+ * Scrolls to the Video Tutorial section. That section renders only when an admin has
+ * added a video, so without one the button moves on to the next section instead.
+ */
+function scrollToFeatures() {
+  const target =
+    document.getElementById("video-tutorial") ?? document.getElementById("who-we-are");
+  target?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export default function Page() {
   const { data, error, isLoading } = useGetAboutUsQuery({});
 
@@ -38,7 +48,10 @@ export default function Page() {
               </p>
 
               <div className="flex justify-center md:justify-start">
-                <button className="text-whiteColor bg-primaryColor rounded-[12px] text-lg font-semibold leading-[160%] tracking-[0.08px] px-6 py-2 flex items-center gap-3 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={scrollToFeatures}
+                  className="text-whiteColor bg-primaryColor rounded-[12px] text-lg font-semibold leading-[160%] tracking-[0.08px] px-6 py-2 flex items-center gap-3 cursor-pointer">
                   Explore Features{" "}
                   <MoveRight className="text-white flex items-center justify-center my-auto" />
                 </button>
