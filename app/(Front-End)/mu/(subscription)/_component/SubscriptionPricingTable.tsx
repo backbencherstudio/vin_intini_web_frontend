@@ -35,7 +35,9 @@ const BASIC_PLAN_FEATURES: Record<string, boolean> = {
   "Company Profile": false,
   "Build Your Network": true,
   "Join Collaboration Groups": true,
-  "Direct Messaging": false,
+  // Basic members message the people they are connected with; messaging anyone is paid.
+  "Direct messaging with connections": true,
+  "Direct messaging with all platform users": false,
   "Posts, Articles, Photos, Videos": true,
   // Basic sees only how many people viewed their profile; who viewed needs a paid plan.
   "See Who Viewed Your Profile": false,
