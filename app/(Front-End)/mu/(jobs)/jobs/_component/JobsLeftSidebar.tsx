@@ -43,29 +43,26 @@ function JobsLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
               {item.label}
             </Link>
           ))}
+          <Link
+            href={`/mu/jobs/my-applications`}
+            onClick={onItemClick}
+            className={`flex items-center gap-3 p-2 text-sm rounded-md transition ${
+              isActive(`/mu/jobs/my-applications`)
+                ? "text-headerColor bg-lightGreenColor font-medium"
+                : "text-grayColor1 hover:text-headerColor hover:bg-gray-50"
+            }`}
+          >
+            <LineChartIcon className="w-4.5 h-4.5" />
+            My Applications
+          </Link>
         </div>
-      </div>
 
-      {/* Bottom Common Navigation */}
-      {/* Industry Pro members post jobs and, since 2026-12-28, apply to them too: both links. */}
-      <div className="pt-6 mt-auto space-y-3">
-        <Link
-          href={`/mu/jobs/my-applications`}
-          onClick={onItemClick}
-          className={`flex items-center gap-3 p-2 text-sm rounded-md transition ${
-            isActive(`/mu/jobs/my-applications`)
-              ? "text-headerColor bg-lightGreenColor font-medium"
-              : "text-grayColor1 hover:text-headerColor hover:bg-gray-50"
-          }`}
-        >
-          <LineChartIcon className="w-4.5 h-4.5" />
-          My Applications
-        </Link>
+        {/* Industry Pro members post jobs and, since 2026-12-28, apply to them too. */}
         {userProfileData?.subscription?.plan_type === "industry" && (
           <Link
             href={`/mu/post-job-position`}
             onClick={onItemClick}
-            className={`flex w-fit items-center gap-2 whitespace-nowrap rounded-lg bg-primaryColor px-3 py-2 text-sm font-medium text-whiteColor transition hover:bg-primaryColor/90 ${
+            className={`mt-4 flex w-fit items-center gap-2 whitespace-nowrap rounded-lg bg-primaryColor px-3 py-2 text-sm font-medium text-whiteColor transition hover:bg-primaryColor/90 ${
               isActive(`/mu/post-job-position`) ? "ring-2 ring-primaryColor/20" : ""
             }`}
           >
@@ -74,6 +71,7 @@ function JobsLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
           </Link>
         )}
       </div>
+
       <div className="pt-6 mt-auto ">
         <SubscriptionCard />
       </div>

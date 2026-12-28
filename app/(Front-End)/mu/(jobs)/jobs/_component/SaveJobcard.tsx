@@ -23,6 +23,7 @@ import { FiBookmark } from "react-icons/fi";
 import { IoMdDoneAll } from "react-icons/io";
 import ApplyTypeModal from "./ApplyTypeModal";
 import { JOB_APPLY_UPGRADE_HREF, jobApplyAccess } from "@/helper/jobApplyAccess";
+import { formatBadge } from "@/lib/jobStatusHelper";
 
 export interface SaveJobcardProps {
   job: any;
@@ -172,17 +173,17 @@ function SaveJobcard({
         <div className="flex flex-wrap items-center gap-2 mt-3.5">
           {employmentType && (
             <span className="bg-bgColor text-grayColor1 text-xs font-medium px-2.5 py-1 rounded-full capitalize">
-              {employmentType}
+              {formatBadge(employmentType)}
             </span>
           )}
           {workMode && (
             <span className="bg-bgColor text-grayColor1 text-xs font-medium px-2.5 py-1 rounded-full capitalize">
-              {workMode}
+              {formatBadge(workMode)}
             </span>
           )}
           {networkType && (
             <span className="bg-bgColor text-grayColor1 text-xs font-medium px-2.5 py-1 rounded-full capitalize">
-              {networkType}
+              {formatBadge(networkType)}
             </span>
           )}
         </div>

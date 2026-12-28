@@ -217,7 +217,8 @@ function QuickApplyModal({
               id="phone"
               label="Enter your Phone"
               type="tel"
-              placeholder="+880 1234 567890"
+              placeholder="+1 (555) 123-4567"
+              autoComplete="tel"
               required
               error={errors.phone?.message}
               {...register("phone", {
@@ -323,11 +324,17 @@ function QuickApplyModal({
               <ReusableInput
                 id="salaryExpectation"
                 label="Your Salary Expectation?"
-                placeholder="1-999999"
+                placeholder="50000"
+                prefix="$"
+                inputMode="decimal"
                 required
                 error={errors.salaryExpectation?.message}
                 {...register("salaryExpectation", {
                   required: "Salary expectation is required",
+                  pattern: {
+                    value: /^\d+(\.\d{1,2})?$/,
+                    message: "Enter the amount in numbers only, e.g. 50000",
+                  },
                 })}
                 className="rounded-lg h-11! md:h-12!"
               />

@@ -263,6 +263,7 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
               <ReusableInput
                 id="fullName"
                 label="Full name"
+                required
                 placeholder="Enter full name"
                 error={errors.fullName?.message}
                 {...register("fullName", { required: "Full name is required" })}
@@ -271,6 +272,7 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
               <ReusableInput
                 id="email"
                 label="Enter email"
+                required
                 type="email"
                 placeholder="example@email.com"
                 error={errors.email?.message}
@@ -291,7 +293,8 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
                 id="phone"
                 label="Phone number"
                 type="tel"
-                placeholder="Enter phone number"
+                placeholder="+1 (555) 123-4567"
+                autoComplete="tel"
                 error={errors.phone?.message}
                 {...register("phone")}
                 className="rounded-lg h-11! md:h-12!"
@@ -321,10 +324,14 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
                 label="Expected Salary"
                 required
                 type="number"
-                placeholder="Enter expected salary"
+                prefix="$"
+                min={0}
+                step="any"
+                placeholder="50000"
                 error={errors.expectedSalary?.message}
                 {...register("expectedSalary", {
                   required: "Expected salary is required",
+                  min: { value: 0, message: "Expected salary cannot be negative" },
                 })}
                 className="rounded-lg h-11! md:h-12!"
               />
