@@ -58,6 +58,18 @@ interface CampaignInsightsSheetProps {
   busyId: number | null;
 }
 
+/** A round ring spins evenly at any size; an open spinner icon wobbles on half pixels. */
+function BusyRing({ light = false }: { light?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`block h-4 w-4 animate-spin rounded-full border-2 will-change-transform ${
+        light ? "border-white/40 border-t-white" : "border-slate-200 border-t-primaryColor"
+      }`}
+    />
+  );
+}
+
 const money = (value: number | null | undefined) =>
   value == null ? "—" : `$${Number(value).toFixed(2)}`;
 
@@ -193,10 +205,10 @@ export default function CampaignInsightsSheet({
                     type="button"
                     disabled={busy}
                     onClick={() => onAction(campaign.id, "pause")}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-borderColor bg-white px-3.5 text-sm font-medium text-headerColor transition-colors hover:bg-slate-50 disabled:opacity-60"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-borderColor bg-white px-3.5 text-sm font-medium text-headerColor transition-colors hover:bg-slate-50 disabled:cursor-wait"
                   >
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pause className="h-4 w-4" />}
-                    Pause campaign
+                    {busy ? <BusyRing /> : <Pause className="h-4 w-4" />}
+                    {busy ? "Pausing..." : "Pause campaign"}
                   </button>
                 )}
                 {campaign.can_resume && (
@@ -204,10 +216,10 @@ export default function CampaignInsightsSheet({
                     type="button"
                     disabled={busy}
                     onClick={() => onAction(campaign.id, "resume")}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primaryColor px-3.5 text-sm font-medium text-white transition-colors hover:bg-primaryColor/90 disabled:opacity-60"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primaryColor px-3.5 text-sm font-medium text-white transition-colors hover:bg-primaryColor/90 disabled:cursor-wait"
                   >
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-                    Resume campaign
+                    {busy ? <BusyRing light /> : <Play className="h-4 w-4" />}
+                    {busy ? "Resuming..." : "Resume campaign"}
                   </button>
                 )}
                 {hasEnded && campaign.boostable && (
