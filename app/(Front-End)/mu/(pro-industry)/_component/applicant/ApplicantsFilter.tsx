@@ -39,7 +39,7 @@ function ApplicantsFilter({
     { key: "pending", label: "Pending", count: status_count?.pending ?? 0 },
     {
       key: "reviewing",
-      label: "Reviewed",
+      label: "In Review",
       count: status_count?.reviewing ?? 0,
     },
     {
@@ -49,7 +49,7 @@ function ApplicantsFilter({
     },
     {
       key: "interviewed",
-      label: "Interviewed",
+      label: "Interview",
       count: status_count?.interviewed ?? 0,
     },
     { key: "offered", label: "Offered", count: status_count?.offered ?? 0 },

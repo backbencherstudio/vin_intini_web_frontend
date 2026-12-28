@@ -6,13 +6,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStatusUpdateForApplicantsMutation } from "@/feature/slice/jobs/jobSlice";
 import { getBadgeConfig } from "@/public/demoData/RealData";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
+// In hiring order, with the labels applicants see in My Applications.
 const STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
-  { value: "reviewing", label: "Reviewed" },
-  { value: "interviewed", label: "Interview" },
+  { value: "reviewing", label: "In Review" },
   { value: "shortlisted", label: "Shortlisted" },
+  { value: "interviewed", label: "Interview" },
   { value: "offered", label: "Offered" },
   { value: "hired", label: "Hired" },
   { value: "rejected", label: "Rejected" },
@@ -68,15 +69,20 @@ function ApplicantStatusUpdate({
             align="end"
             className="w-36 bg-white shadow-lg z-50"
           >
-            {STATUS_OPTIONS.map((opt) => (
-              <DropdownMenuItem
-                key={opt.value}
-                onClick={() => handleStatusChange(row.id, opt.value)}
-                className="text-xs cursor-pointer py-1.5"
-              >
-                {opt.label}
-              </DropdownMenuItem>
-            ))}
+            {STATUS_OPTIONS.map((opt) => {
+              const isCurrent = String(row?.status ?? "").toLowerCase() === opt.value;
+              return (
+                <DropdownMenuItem
+                  key={opt.value}
+                  disabled={isCurrent}
+                  onClick={() => handleStatusChange(row.id, opt.value)}
+                  className={`text-xs cursor-pointer py-1.5 flex items-center justify-between ${isCurrent ? "font-semibold text-primaryColor! opacity-100!" : ""}`}
+                >
+                  {opt.label}
+                  {isCurrent && <Check className="w-3.5 h-3.5" />}
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
     </div>

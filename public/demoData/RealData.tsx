@@ -72,7 +72,7 @@ export const locationTypeOptions = [
       case "reviewing":
       case "in progress":
         return {
-          label: "Reviewed",
+          label: "In Review",
           colorClass:
             "bg-ratingColor/10 text-ratingColor border-ratingColor/30 hover:bg-ratingColor/12 [&_svg]:text-ratingColor",
         };
