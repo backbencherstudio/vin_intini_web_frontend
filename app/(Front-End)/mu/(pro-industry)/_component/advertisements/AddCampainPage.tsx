@@ -247,7 +247,7 @@ function AddCampaignContent() {
         const network = String(item.boostable?.network_type || item.network_type || "").toLowerCase();
 
         return (
-          <div className="flex max-w-[280px] items-center gap-3 px-2 py-3">
+          <div className="flex max-w-[260px] items-center gap-3 px-2 py-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-borderColor/70 bg-slate-50">
               {hasImage ? (
                 <Image
@@ -346,7 +346,7 @@ function AddCampaignContent() {
             ? `Starts ${longDate(item.starts_at)}`
             : state === "paused"
               ? item.freeze_days_remaining != null
-                ? `Paused · can stay paused ${item.freeze_days_remaining} more ${item.freeze_days_remaining === 1 ? "day" : "days"}`
+                ? `Paused · resume within ${item.freeze_days_remaining} ${item.freeze_days_remaining === 1 ? "day" : "days"}`
                 : "Paused"
               : state === "active"
                 ? item.boost_remaining_text || ""
@@ -359,15 +359,17 @@ function AddCampaignContent() {
               : "bg-slate-300";
 
         return (
-          <div className="w-full px-2 py-3" title={range}>
-            <span className="block text-xs font-medium whitespace-nowrap text-headerColor">
+          <div className="w-[170px] max-w-[170px] px-2 py-3" title={range}>
+            <span className="block truncate text-xs font-medium text-headerColor">
               {range}
             </span>
             <div className="mt-1.5 h-1.5 w-full max-w-36 overflow-hidden rounded-full bg-slate-100">
               <div className={`h-full rounded-full ${barColor}`} style={{ width: `${progress}%` }} />
             </div>
             {detail && (
-              <span className="mt-1 block truncate text-[11px] text-grayColor1">{detail}</span>
+              <span className="mt-1 block truncate text-[11px] text-grayColor1" title={detail}>
+                {detail}
+              </span>
             )}
           </div>
         );
