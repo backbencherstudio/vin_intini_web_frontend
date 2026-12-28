@@ -1,6 +1,6 @@
 import { formatBadge } from "@/lib/jobStatusHelper";
-import { format } from "date-fns";
-import { CalendarClock, Eye, MapPin, Users } from "lucide-react";
+import { differenceInCalendarDays, format } from "date-fns";
+import { Eye, MapPin, Users } from "lucide-react";
 import Link from "next/link";
 import JobListAction from "./JobListAction";
 import { JobItem } from "./JobListCard";
@@ -9,9 +9,9 @@ import JobStatusChange from "./JobStatusChange";
 /** Shared table header look for the company's job lists. */
 export const JOB_LIST_TABLE_HEADER = {
   position: "justify-start" as const,
-  padding: "12px 20px",
+  padding: "11px 16px",
   bg: "#F8FAFC",
-  text: "#6B7280",
+  text: "#64748B",
   fontWeight: "600",
   fontSize: "12px",
   rounded: "0px",
@@ -19,64 +19,102 @@ export const JOB_LIST_TABLE_HEADER = {
 
 export const JOB_LIST_ROW_STYLE = {
   hover: true,
-  hoverbg: "hover:bg-[#F9FAFB]",
+  hoverbg: "hover:bg-[#F8FCFD]",
   border: "border-b border-gray-100",
 };
 
-function closingLabel(endDate?: string | null): string | null {
-  if (!endDate) return null;
-  const date = new Date(endDate);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${date < new Date() ? "Closed" : "Closes"} ${format(date, "MMM d, yyyy")}`;
+function initials(name?: string): string {
+  return (name || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+}
+
+/** The closing date with how long is left, coloured by urgency. */
+function Deadline({ endDate }: { endDate?: string | null }) {
+  const date = endDate ? new Date(endDate) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return <span className="text-xs text-grayColor1">No deadline</span>;
+  }
+  const daysLeft = differenceInCalendarDays(date, new Date());
+  const chip =
+    daysLeft < 0
+      ? { text: "Ended", className: "bg-red-50 text-red-600" }
+      : daysLeft === 0
+        ? { text: "Ends today", className: "bg-amber-50 text-amber-700" }
+        : daysLeft <= 7
+          ? { text: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`, className: "bg-amber-50 text-amber-700" }
+          : { text: `${daysLeft} days left`, className: "bg-emerald-50 text-emerald-700" };
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span className="text-sm font-medium whitespace-nowrap text-headerColor">{format(date, "MMM d, yyyy")}</span>
+      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${chip.className}`}>
+        {chip.text}
+      </span>
+    </div>
+  );
 }
 
 /** Columns of the company's job lists (active and archived). */
-export function buildJobListColumns() {
+export function buildJobListColumns({ page = 1, pageSize = 10 }: { page?: number; pageSize?: number } = {}) {
   return [
+    {
+      label: "#",
+      accessor: "sl",
+      width: "56px",
+      position: "justify-center",
+      formatter: (_: unknown, __: JobItem, index: number) => (
+        <div className="px-3 text-center text-sm font-medium text-grayColor1 tabular-nums">
+          {(page - 1) * pageSize + index + 1}
+        </div>
+      ),
+    },
     {
       label: "Job",
       accessor: "job_title",
-      width: "360px",
+      width: "330px",
       position: "justify-start",
       formatter: (_: unknown, row: JobItem) => {
         const badges = row.badges && row.badges.length > 0 ? row.badges : [];
-        const closing = closingLabel(row.announcement_end_date);
         return (
-          <div className="min-w-0 px-5 py-4">
-            <Link
-              href={`/mu/job-listing/${row.id}/job-details`}
-              title={row.job_title}
-              className="block max-w-[340px] truncate text-sm font-semibold text-headerColor transition-colors hover:text-primaryColor"
-            >
-              {row.job_title}
-            </Link>
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              {row.job_id && (
-                <span className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-descriptionColor">
-                  #{row.job_id}
-                </span>
-              )}
-              {badges.map((badge, idx) => (
-                <span
-                  key={idx}
-                  className="rounded-md border border-gray-200 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-grayColor1"
-                >
-                  {formatBadge(badge)}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-grayColor1">
-              <span className="inline-flex items-center gap-1" title={row.location || undefined}>
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="max-w-[200px] truncate">{row.location || "Location not set"}</span>
+          <div className="flex min-w-0 items-center gap-3 px-4 py-4">
+            {row.industry_logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={row.industry_logo}
+                alt=""
+                className="h-11 w-11 shrink-0 rounded-xl border border-gray-100 bg-white object-cover"
+              />
+            ) : (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primaryColor/10 text-sm font-bold text-primaryColor">
+                {initials(row.industry_name)}
               </span>
-              {closing && (
-                <span className="inline-flex items-center gap-1">
-                  <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-                  {closing}
-                </span>
+            )}
+            <div className="min-w-0">
+              <Link
+                href={`/mu/job-listing/${row.id}/job-details`}
+                title={row.job_title}
+                className="block max-w-[280px] truncate text-sm font-semibold text-headerColor transition-colors hover:text-primaryColor"
+              >
+                {row.job_title}
+              </Link>
+              <div className="mt-0.5 text-xs text-grayColor1">
+                Job ID <span className="font-semibold text-descriptionColor">{row.job_id}</span>
+              </div>
+              {badges.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  {badges.map((badge, idx) => (
+                    <span
+                      key={idx}
+                      className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-[#475569]"
+                    >
+                      {formatBadge(badge)}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -84,30 +122,53 @@ export function buildJobListColumns() {
       },
     },
     {
+      label: "Location",
+      accessor: "location",
+      width: "170px",
+      position: "justify-start",
+      formatter: (_: unknown, row: JobItem) => (
+        <div className="flex items-start gap-1.5 px-4 py-4 text-sm text-descriptionColor">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-grayColor1" />
+          <span className="line-clamp-2">{row.location || "Not set"}</span>
+        </div>
+      ),
+    },
+    {
+      label: "Deadline",
+      accessor: "announcement_end_date",
+      width: "130px",
+      position: "justify-start",
+      formatter: (_: unknown, row: JobItem) => (
+        <div className="px-4 py-4">
+          <Deadline endDate={row.announcement_end_date} />
+        </div>
+      ),
+    },
+    {
       label: "Views",
       accessor: "views_count",
-      width: "90px",
+      width: "80px",
       position: "justify-center",
       formatter: (_: unknown, row: JobItem) => (
-        <div className="flex items-center justify-center gap-1.5 px-4 py-4 text-sm font-medium text-descriptionColor">
+        <div className="flex items-center justify-center gap-1.5 px-3 py-4 text-sm font-medium text-descriptionColor tabular-nums">
           <Eye className="h-4 w-4 shrink-0 text-grayColor1" />
-          <span>{(row.views_count ?? 0).toLocaleString()}</span>
+          {(row.views_count ?? 0).toLocaleString()}
         </div>
       ),
     },
     {
       label: "Applicants",
       accessor: "applications_count",
-      width: "110px",
+      width: "100px",
       position: "justify-center",
       formatter: (_: unknown, row: JobItem) => {
         const count = row.applications_count ?? 0;
         return (
-          <div className="flex justify-center px-4 py-4">
+          <div className="flex justify-center px-3 py-4">
             <Link
               href={`/mu/job-listing/${row.id}/applicants`}
               title="View applicants"
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums transition-colors ${
                 count > 0
                   ? "bg-primaryColor/10 text-primaryColor hover:bg-primaryColor/20"
                   : "text-grayColor1 hover:bg-gray-100"
@@ -123,7 +184,7 @@ export function buildJobListColumns() {
     {
       label: "Status",
       accessor: "status",
-      width: "140px",
+      width: "130px",
       position: "justify-center",
       formatter: (value: string, row: JobItem) => <JobStatusChange value={value} row={row} />,
     },
@@ -131,9 +192,41 @@ export function buildJobListColumns() {
       // A blank, not an empty string, so the header cell keeps its height and background.
       label: "\u00a0",
       accessor: "action",
-      width: "64px",
+      width: "56px",
       position: "justify-center",
       formatter: (_: unknown, row: JobItem) => <JobListAction row={row} />,
     },
   ];
+}
+
+/** "Showing 1-10 of 24 jobs" bar above a job list table. */
+export function JobListTableBar({
+  title,
+  page,
+  pageSize,
+  shown,
+  total,
+}: {
+  title: string;
+  page: number;
+  pageSize: number;
+  shown: number;
+  total: number;
+}) {
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = (page - 1) * pageSize + shown;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3.5">
+      <h3 className="flex items-center gap-2 text-base font-semibold text-headerColor">
+        {title}
+        <span className="rounded-full bg-primaryColor/10 px-2 py-0.5 text-xs font-semibold text-primaryColor tabular-nums">
+          {total}
+        </span>
+      </h3>
+      <p className="text-xs text-grayColor1 tabular-nums">
+        Showing <span className="font-semibold text-descriptionColor">{from}–{to}</span> of{" "}
+        <span className="font-semibold text-descriptionColor">{total}</span> jobs
+      </p>
+    </div>
+  );
 }

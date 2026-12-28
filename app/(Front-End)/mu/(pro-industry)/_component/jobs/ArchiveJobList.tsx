@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import EmptyJobs from "./EmptyJobs";
-import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER } from "./jobListColumns";
+import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER, JobListTableBar } from "./jobListColumns";
 import { JobItem } from "./JobListCard";
 import JoblistSkleton from "./JoblistSkleton";
 import JobsListError from "./JobsListError";
@@ -62,9 +62,9 @@ export default function ArchiveJobList() {
 
   // Extract jobs array
   const rawJobs: JobItem[] = responseData?.data || [];
-  const { current_page: page = 1, limit: pageSize = 10 } = responseData || {};
+  const { current_page: page = 1, limit: pageSize = 10, total = rawJobs.length } = responseData || {};
 
-  const columns = buildJobListColumns();
+  const columns = buildJobListColumns({ page, pageSize });
 
   return (
     <div className="w-full pb-10">
@@ -75,7 +75,8 @@ export default function ArchiveJobList() {
       ) : rawJobs.length === 0 ? (
         <EmptyJobs clearAllFilters={clearAllFilters} />
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+          <JobListTableBar title="Archived jobs" page={page} pageSize={pageSize} shown={rawJobs.length} total={total} />
           <DynamicTable
             columns={columns}
             data={rawJobs}

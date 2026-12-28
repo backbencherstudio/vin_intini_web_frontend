@@ -8,7 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import EmptyJobs from "./EmptyJobs";
-import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER } from "./jobListColumns";
+import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER, JobListTableBar } from "./jobListColumns";
 import { JobItem } from "./JobListCard";
 import JoblistSkleton from "./JoblistSkleton";
 
@@ -90,7 +90,7 @@ export default function AllJobList() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const columns = buildJobListColumns();
+  const columns = buildJobListColumns({ page, pageSize });
 
   return (
     <div className="w-full pb-10">
@@ -119,7 +119,8 @@ export default function AllJobList() {
       ) : (
         /* Dynamic Table and Pagination */
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <JobListTableBar title="All jobs" page={page} pageSize={pageSize} shown={rawJobs.length} total={total} />
             <DynamicTable
               columns={columns}
               data={rawJobs}
