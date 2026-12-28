@@ -11,18 +11,39 @@ import {
 } from "@/components/ui/select";
 import { useGetResidenciesQuery } from "@/feature/slice/academia/academiaSlice";
 import { Limits } from "@/public/staticData";
-import { useParams } from "next/navigation";
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useEffect, useState } from "react";
 import AcademiHeader from "../_components/AcademiHeader";
 import TableLoading from "../grad-undergrad-programs/_components/TableLoading";
 import MedResidencyTable from "./_components/MedResidencyTable";
+
+const DEGREE_OPTIONS = [
+  { label: "MD-PhD", key: "MD-PhD" },
+  { label: "MD", key: "MD" },
+  { label: "DO", key: "DO" },
+  { label: "Residency", key: "Residency" },
+];
 
 export default function Page() {
   const [limit, setLimit] = useState<number>(10);
   const [page, setPage] = useState<number>(1);
   const [searchItem, setSearchItem] = useState<string>("");
   const { stateId } = useParams();
-  const [selectedDegree, setSelectedDegree] = useState<string>("all");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  // Chosen degrees, kept in the URL (?degrees=MD,DO) so a refresh or a shared link keeps them.
+  const [selectedDegrees, setSelectedDegrees] = useState<string[]>(() => {
+    const fromUrl = (searchParams.get("degrees") ?? "").split(",");
+    return DEGREE_OPTIONS.map((option) => option.key).filter((key) =>
+      fromUrl.includes(key),
+    );
+  });
   const [isAccending, setIsAccending] = useState<boolean>(true);
 
   const { data, isLoading, isFetching, error } = useGetResidenciesQuery({
@@ -30,7 +51,10 @@ export default function Page() {
     limit,
     page,
     searchItem,
-    degree: selectedDegree !== "all" ? selectedDegree : undefined,
+    degree:
+      selectedDegrees.length > 0
+        ? encodeURIComponent(selectedDegrees.join(","))
+        : undefined,
     sort: isAccending ? "asc" : "desc",
   });
 
@@ -41,9 +65,22 @@ export default function Page() {
    
   };
 
+  const handleDegreesChange = (values: string[]) => {
+    // Keep the options' order, so the URL and the request don't depend on the order of ticking.
+    const ordered = DEGREE_OPTIONS.map((option) => option.key).filter((key) =>
+      values.includes(key),
+    );
+    setSelectedDegrees(ordered);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (ordered.length > 0) nextParams.set("degrees", ordered.join(","));
+    else nextParams.delete("degrees");
+    const query = nextParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
   useEffect(() => {
     setPage(1);
-  }, [selectedDegree, searchItem, limit]);
+  }, [selectedDegrees, searchItem, limit]);
 
   return (
     <div className="xl:pl-6 space-y-6">
@@ -52,26 +89,9 @@ export default function Page() {
         description="Select a Program and Click Map for Website."
         onSearch={handleSearch}
         searchPlaceHolder="Search Program/Program Type..."
-        filterData={[
-          {
-            label: "MD-PhD",
-            key: "MD-PhD",
-          },
-          {
-            label: "MD",
-            key: "MD",
-          },
-          {
-            label: "DO",
-            key: "DO",
-          },
-          {
-            label: "Residency",
-            key: "Residency",
-          },
-        ]}
-        selectedDegree={selectedDegree}
-        setSelectedDegree={setSelectedDegree}
+        filterData={DEGREE_OPTIONS}
+        selectedValues={selectedDegrees}
+        onSelectedValuesChange={handleDegreesChange}
       />
       {isFetching || isLoading ? (
         <TableLoading />
