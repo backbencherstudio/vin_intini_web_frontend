@@ -2,7 +2,6 @@
 import { useGetAboutUsQuery } from "@/feature/slice/aboutUs/aboutUs";
 import Image from "next/image";
 import Marquee from "react-fast-marquee";
-import WrapperContainer from "../../_components/WrapperContainer";
 export default function OurImpact() {
   const { data, error, isLoading } = useGetAboutUsQuery({});
   const item = data?.data.leading_institutions || [];
@@ -10,8 +9,12 @@ export default function OurImpact() {
   if (item.length === 0) return null;
 
   return (
-    <div className="w-full ">
-      <WrapperContainer>
+    // A slim tinted band, so the logo strip stands apart from Plans & Pricing above it.
+    <section
+      aria-label="Leading academic institutions"
+      className="w-full border-y border-[#E9EDF2] bg-[#F8FBFF]"
+    >
+      <div className="container py-8 sm:py-10 lg:py-12">
         <div className="space-y-8">
           {/* <div className="space-y-12">
                         <div className="space-y-4">
@@ -38,14 +41,16 @@ export default function OurImpact() {
                             ))}
                         </div>
                     </div> */}
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 items-center gap-4 md:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 items-center gap-4 md:gap-6">
             <div className=" w-full pb-4 md:pb-0">
               <h3 className="text-blackColor  text-center md:text-start text-2xl md:text-xl xl:text-2xl 2xl:text-[32px] font-semibold leading-[130%]">
                 Trusted by Students/Faculty/Alum of Leading Academic Institutions
               </h3>
             </div>
             <div className=" w-full ">
+              {/* autoFill repeats the logos, so a short list leaves no gap in the strip. */}
               <Marquee
+                autoFill
                 gradient={false}
                 speed={50}
                 pauseOnHover={true}
@@ -73,7 +78,7 @@ export default function OurImpact() {
             </div>
           </div>
         </div>
-      </WrapperContainer>
-    </div>
+      </div>
+    </section>
   );
 }

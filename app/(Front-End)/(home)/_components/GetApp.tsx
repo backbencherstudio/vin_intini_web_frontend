@@ -8,7 +8,7 @@ import appStoreLogo from "@/public/images/appstore.svg";
 
 export default function GetApp() {
     return (
-        <div className="py-4! container">
+        <div className="pt-10! sm:pt-14! lg:pt-16! pb-4! container">
             <div className="p-12 bg-[#E4EEFF] rounded-2xl flex flex-col-reverse sm:grid grid-cols-[1fr_auto] gap-6">
                 <div className="w-full max-w-[600px] grid grid-cols-1 justify-between gap-5">
                     <div className="space-y-5">
