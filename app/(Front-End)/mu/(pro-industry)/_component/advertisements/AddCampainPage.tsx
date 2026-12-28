@@ -234,7 +234,7 @@ function AddCampaignContent() {
       label: "Ad",
       accessor: "product_name",
       position: "justify-start",
-      width: "290px",
+      width: "260px",
       formatter: (_: any, item: BoostCampaignItem) => {
         const isPublication = isPublicationCampaign(item);
         const displayName =
@@ -247,7 +247,7 @@ function AddCampaignContent() {
         const network = String(item.boostable?.network_type || item.network_type || "").toLowerCase();
 
         return (
-          <div className="flex max-w-[310px] items-center gap-3 px-2 py-3">
+          <div className="flex max-w-[280px] items-center gap-3 px-2 py-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-borderColor/70 bg-slate-50">
               {hasImage ? (
                 <Image
@@ -315,7 +315,7 @@ function AddCampaignContent() {
       label: "Plan",
       accessor: "amount_paid",
       position: "justify-start",
-      width: "130px",
+      width: "120px",
       formatter: (_: any, item: BoostCampaignItem) => (
         <div className="px-2 py-3 whitespace-nowrap">
           <span className="block text-sm font-semibold text-headerColor">
@@ -332,7 +332,7 @@ function AddCampaignContent() {
       label: "Schedule",
       accessor: "starts_at",
       position: "justify-start",
-      width: "190px",
+      width: "170px",
       formatter: (_: any, item: BoostCampaignItem) => {
         const state = campaignState(item);
         const progress = Math.max(0, Math.min(100, Number(item.progress_percentage ?? 0)));
@@ -363,7 +363,7 @@ function AddCampaignContent() {
             <span className="block text-xs font-medium whitespace-nowrap text-headerColor">
               {range}
             </span>
-            <div className="mt-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-1.5 h-1.5 w-full max-w-36 overflow-hidden rounded-full bg-slate-100">
               <div className={`h-full rounded-full ${barColor}`} style={{ width: `${progress}%` }} />
             </div>
             {detail && (
@@ -377,7 +377,7 @@ function AddCampaignContent() {
       label: "Impressions",
       accessor: "total_impressions",
       position: "justify-center",
-      width: "100px",
+      width: "95px",
       formatter: (_: any, item: BoostCampaignItem) => (
         <span className="block px-2 text-center text-sm font-semibold text-headerColor tabular-nums">
           {Number(item.total_impressions || 0).toLocaleString()}
@@ -437,7 +437,7 @@ function AddCampaignContent() {
       label: "Status",
       accessor: "status",
       position: "justify-center",
-      width: "120px",
+      width: "105px",
       formatter: (_: any, item: BoostCampaignItem) => (
         <div className="flex justify-center px-2 py-3 whitespace-nowrap">
           <CommonStatusDropdown
@@ -615,7 +615,7 @@ function AddCampaignContent() {
           <DynamicTable
             columns={columns}
             data={campaignsList}
-            tableMinWidth="1080px"
+            tableMinWidth="1000px"
             header={{
               bg: "#F8FAFC",
               padding: "12px 16px",
