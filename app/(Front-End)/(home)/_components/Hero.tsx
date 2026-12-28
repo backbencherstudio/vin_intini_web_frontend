@@ -2,14 +2,18 @@ import JoinButton from "@/components/reusable/JoinButton";
 import heroImage from "@/public/images/hero-img.png";
 import { DiamondIcon } from "@/public/svgIcons/Icons";
 import Image from "next/image";
-import Link from "next/link";
+import ScrollToSectionLink from "./ScrollToSectionLink";
 import WrapperContainer from "../../_components/WrapperContainer";
 
 /**
  * `exploreHref`: the Plans & Pricing section when there are plans (button "Explore Plans"),
  * else the Features section ("Explore Features").
  */
-export default function Hero({ exploreHref = "#features" }: { exploreHref?: string }) {
+export default function Hero({
+  exploreHref = "#features",
+}: {
+  exploreHref?: "#pricing" | "#features";
+}) {
   return (
     <div
       className="w-full"
@@ -43,14 +47,14 @@ export default function Hero({ exploreHref = "#features" }: { exploreHref?: stri
             </div>
             <div className="flex items-center gap-4">
               <JoinButton title="Join Now" redirectUrl="/sign-up" />
-              <Link
+              <ScrollToSectionLink
                 href={exploreHref}
                 className="flex items-center px-3 sm:px-6 md:px-3 lg:px-6 py-1.5 sm:py-3 md:py-1.5 lg:py-3 gap-1.5 sm:gap-3 rounded-lg sm:rounded-xl md:rounded-lg lg:rounded-xl bg-transparent text-primaryColor border border-primaryColor hover:bg-primaryColor/10 hover:rounded transition-all duration-300 cursor-pointer"
               >
                 <span className="text-xs sm:text-base md:text-sm lg:text-lg font-semibold leading-[160%]">
                   {exploreHref === "#pricing" ? "Explore Plans" : "Explore Features"}
                 </span>
-              </Link>
+              </ScrollToSectionLink>
             </div>
           </div>
           <div className="w-full h-full relative">
