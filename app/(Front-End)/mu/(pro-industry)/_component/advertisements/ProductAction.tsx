@@ -132,7 +132,8 @@ export function ProductBoostCell({ row, canManage }: ProductActionProps) {
         </span>
         {left && <span className="text-[11px] whitespace-nowrap text-grayColor1">{left}</span>}
         <span className="text-[11px] whitespace-nowrap text-descriptionColor tabular-nums">
-          {impressions.toLocaleString()} impr. · {clicks.toLocaleString()} clicks
+          {impressions.toLocaleString()} impr. · {clicks.toLocaleString()}{" "}
+          {clicks === 1 ? "click" : "clicks"}
         </span>
       </div>
     );
