@@ -1,11 +1,8 @@
 "use client";
 
-import {
-  AdvertisementIcon,
-  ApplicantIcon,
-  JobsIcon,
-} from "@/public/svgIcons/Icons";
-import { ArchiveIcon } from "lucide-react";
+import { ApplicantIcon, JobsIcon } from "@/public/svgIcons/Icons";
+import { ArchiveIcon, Layers } from "lucide-react";
+import Link from "next/link";
 
 export interface RecruiterCardsData {
   active_positions?: {
@@ -43,8 +40,8 @@ function RecruiterStateList({ cards, isLoading }: RecruiterStateListProps) {
       title: "Active Positions",
       value: cards?.active_positions?.total ?? 0,
       growth: cards?.active_positions?.growth,
-      icon: AdvertisementIcon,
-      href: "/mu/job-listing",
+      icon: JobsIcon,
+      href: "/mu/job-listing?status=active",
     },
     {
       id: "total_applicants",
@@ -58,8 +55,8 @@ function RecruiterStateList({ cards, isLoading }: RecruiterStateListProps) {
       id: "total_job_posts",
       title: "Total Job Posts",
       value: cards?.total_job_posts?.total ?? 0,
-      growth: "Active listings",
-      icon: JobsIcon,
+      growth: "All job posts",
+      icon: Layers,
       href: "/mu/job-listing",
     },
     {
@@ -68,7 +65,7 @@ function RecruiterStateList({ cards, isLoading }: RecruiterStateListProps) {
       value: cards?.total_archived_jobs?.total ?? 0,
       growth: "Archived listings",
       icon: ArchiveIcon,
-      href: "/mu/job-listing",
+      href: "/mu/job-listing/archive-jobs",
     },
   ];
 
@@ -77,9 +74,10 @@ function RecruiterStateList({ cards, isLoading }: RecruiterStateListProps) {
       {cardItems.map((item) => {
         const Icon = item.icon;
         return (
-          <div
+          <Link
             key={item.id}
-            className="bg-white rounded-2xl border border-borderColor/80 p-3  hover:shadow-md transition-shadow group flex flex-col justify-between"
+            href={item.href}
+            className="bg-white rounded-2xl border border-borderColor/80 p-3  hover:shadow-md hover:border-primaryColor/30 transition-all group flex flex-col justify-between"
           >
             <div className="flex items-center  gap-3">
               <div
@@ -104,7 +102,7 @@ function RecruiterStateList({ cards, isLoading }: RecruiterStateListProps) {
                 </span>
               </div>
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>

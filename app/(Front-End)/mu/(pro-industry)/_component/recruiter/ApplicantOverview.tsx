@@ -5,6 +5,7 @@ import { getBadgeConfig } from "@/public/demoData/RealData";
 import { OpenEyeIcon } from "@/public/svgIcons/Icons";
 import Image from "next/image";
 import Link from "next/link";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 
 interface ApplicantOverviewProps {
   recentApplicants?: any[];
@@ -15,13 +16,28 @@ export default function ApplicantOverview({
 }: ApplicantOverviewProps) {
   const applicantColumns = [
     {
-      label: "Job ID",
-      accessor: "job_id",
+      label: "Job",
+      accessor: "job_title",
       sortable: false,
-      formatter: (val: any) => (
-        <span className="text-sm font-semibold text-headerColor px-3">
-          {val ? (val.startsWith("#") ? val : `#${val}`) : "—"}
-        </span>
+      formatter: (_: any, row: any) => (
+        <div className="min-w-0 max-w-56 px-3 py-2">
+          {row.job_post_id ? (
+            <Link
+              href={`/mu/job-listing/${row.job_post_id}/job-details`}
+              title={row.job_title}
+              className="block truncate text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors"
+            >
+              {row.job_title || "Untitled job"}
+            </Link>
+          ) : (
+            <span className="block truncate text-sm font-semibold text-headerColor">{row.job_title || "—"}</span>
+          )}
+          {row.job_id && (
+            <span className="mt-0.5 block text-xs text-grayColor1">
+              Job ID <span className="font-medium text-descriptionColor">{String(row.job_id).replace(/^#/, "")}</span>
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -45,9 +61,20 @@ export default function ApplicantOverview({
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-headerColor truncate">
-              {row.applicant_name}
-            </p>
+            <div className="flex min-w-0 items-center gap-1">
+              {row.applicant_username || row.applicant_id ? (
+                <Link
+                  href={`/mu/profile/${row.applicant_username || row.applicant_id}`}
+                  title={`View ${row.applicant_name}'s profile`}
+                  className="text-sm font-semibold text-headerColor truncate hover:text-primaryColor hover:underline transition-colors"
+                >
+                  {row.applicant_name}
+                </Link>
+              ) : (
+                <p className="text-sm font-semibold text-headerColor truncate">{row.applicant_name}</p>
+              )}
+              <VerifiedBadge show={row.has_verified_badge} className="h-3.5 w-3.5" />
+            </div>
             <p className="text-xs text-descriptionColor truncate mt-0.5">
               {row.applicant_email}
             </p>
@@ -56,12 +83,12 @@ export default function ApplicantOverview({
       ),
     },
     {
+      // The applicant's own current position, as in the job's applicants list.
       label: "Position",
-      accessor: "position",
-      with: "250px",
-      formatter: (val: any, row: any) => (
+      accessor: "applicant_position",
+      formatter: (val: any) => (
         <span className="text-sm text-headerColor wrap-break-word max-w-50 font-medium px-3">
-          {val || row.job_title}
+          {val || "—"}
         </span>
       ),
     },
@@ -87,9 +114,9 @@ export default function ApplicantOverview({
       position: "justify-center",
       formatter: (value: any, row: any) => (
         <p
-          className={`px-3 py-1 capitalize text-sm rounded-sm text-center border leading-[140%] ${getBadgeConfig(row.status)?.colorClass}`}
+          className={`px-3 py-1 text-sm rounded-sm text-center border whitespace-nowrap leading-[140%] ${getBadgeConfig(row.status)?.colorClass}`}
         >
-          {value}
+          {getBadgeConfig(row.status)?.label || value}
         </p>
       ),
     },
@@ -100,9 +127,9 @@ export default function ApplicantOverview({
       formatter: (_, row: any) => (
         <div className="flex items-center justify-center gap-3 px-3">
           <Link
-            href={`/mu/job-listing/${row?.job_post_id}/applicants`}
+            href={`/mu/job-listing/applicant/${row?.id}?status=all`}
             className="text-gray-400 hover:text-primaryColor transition-colors cursor-pointer"
-            title="View Applicant"
+            title="View application"
           >
             <OpenEyeIcon className="w-4 h-4" />
           </Link>

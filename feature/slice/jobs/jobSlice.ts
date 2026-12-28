@@ -47,6 +47,14 @@ const jobSlice = baseApiSlice.injectEndpoints({
       }),
       providesTags: ["Job"],
     }),
+    getRecruiterActivityFeed: builder.query({
+      query: (params: { page?: number; per_page?: number } = {}) => ({
+        url: `/industry/recruiter-dashboard/activity-feed`,
+        method: "GET",
+        params,
+      }),
+      providesTags: ["Job"],
+    }),
     getJobDetails: builder.query({
       query: (id) => ({
         url: `/industry/job-post/${id}`,
@@ -122,6 +130,7 @@ export const {
   useGetJobCountByCityQuery,
   useGetStateByJobOfferingQuery,
   useGetRecruiterDashboardDataQuery,
+  useGetRecruiterActivityFeedQuery,
   useGetJobDetailsQuery,
   useCreateJobsMutation,
   useGetAllJobApplicantsQuery,

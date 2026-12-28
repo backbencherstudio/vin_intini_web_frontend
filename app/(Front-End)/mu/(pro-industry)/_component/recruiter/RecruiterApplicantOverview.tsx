@@ -3,6 +3,7 @@
 import AnalyticsRangeToggle from "@/components/reusable/AnalyticsRangeToggle";
 import { MultiUserIcon } from "@/public/svgIcons/Icons";
 import Link from "next/link";
+import ActivityFeedItemRow, { type ActivityFeedEntry } from "./ActivityFeedItem";
 import { useEffect, useMemo, useState } from "react";
 import {
   Area,
@@ -27,15 +28,7 @@ interface ApplicantsChartData {
   monthly?: GraphPoint[];
 }
 
-interface ActivityFeedItem {
-  id: string | number;
-  type?: string;
-  title?: string;
-  message?: string;
-  time?: string;
-  created_at_human?: string;
-  is_read?: boolean;
-}
+type ActivityFeedItem = ActivityFeedEntry;
 
 interface RecruiterApplicantOverviewProps {
   applicantsChart?: ApplicantsChartData;
@@ -69,6 +62,8 @@ function RecruiterApplicantOverview({
     }));
   }, [applicantsChart, chartRange]);
 
+  const hasApplicants = chartData.some((d) => d.applicants > 0);
+
   // Max value for Y-axis domain
   const chartMaxVal = useMemo(() => {
     const maxVal = Math.max(...chartData.map((d) => d.applicants), 4);
@@ -95,7 +90,15 @@ function RecruiterApplicantOverview({
         </div>
 
         {/* Line Chart */}
-        <div className="h-68 w-full mt-2">
+        <div className="relative h-68 w-full mt-2">
+          {!hasApplicants && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-center">
+              <p className="text-sm font-semibold text-headerColor">
+                No applications {chartRange === "weekly" ? "this week" : "this year"} yet
+              </p>
+              <p className="mt-1 text-xs text-grayColor1">New applications will show up here.</p>
+            </div>
+          )}
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
@@ -192,27 +195,7 @@ function RecruiterApplicantOverview({
 
           <div className="  ">
             {activityFeed.length > 0 ? (
-              activityFeed.map((item) => (
-                <div
-                  key={item.id}
-                  className="pt-3.5 first:pt-0 border-b pb-4 flex items-start gap-3"
-                >
-                  <span className="w-2.5 h-2.5 rounded-full bg-buttonColor shrink-0 mt-1.5 shadow-xs" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-sm font-semibold text-headerColor truncate">
-                        {item.title}
-                      </h4>
-                      <span className="text-sm text-grayColor1 shrink-0">
-                        {item.time || item.created_at_human}
-                      </span>
-                    </div>
-                    <p className="text-sm text-grayColor1 mt-0.5 line-clamp-2">
-                      {item.message}
-                    </p>
-                  </div>
-                </div>
-              ))
+              activityFeed.map((item) => <ActivityFeedItemRow key={item.id} item={item} />)
             ) : (
               <div className="py-8 text-center text-xs text-grayColor1">
                 No recent activities recorded.

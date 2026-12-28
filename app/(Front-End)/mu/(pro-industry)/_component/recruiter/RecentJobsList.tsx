@@ -39,7 +39,7 @@ export default function RecentJobsList({
           </div>
           <div className="min-w-0 flex-1 overflow-hidden">
             <Link
-              href={`/mu/recruiter-dashboard/${row.id}`}
+              href={`/mu/job-listing/${row.id}/job-details`}
               className="block w-full max-w-82.5 text-sm font-semibold text-headerColor hover:text-primaryColor truncate transition-colors"
               
             >
@@ -121,7 +121,7 @@ export default function RecentJobsList({
       formatter: (_: any, row: any) => (
         <div className="flex items-center justify-end gap-2 pr-3">
           <Link
-            href={`/mu/recruiter-dashboard/${row.id}`}
+            href={`/mu/job-listing/${row.id}/job-details`}
             className="p-1.5 rounded-lg border border-borderColor hover:bg-primaryColor text-grayColor1 hover:text-whiteColor transition-colors"
             title="View Job"
           >
