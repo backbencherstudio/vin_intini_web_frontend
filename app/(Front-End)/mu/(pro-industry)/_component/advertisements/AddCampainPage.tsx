@@ -255,6 +255,8 @@ function AddCampaignContent() {
                   alt={displayName}
                   width={48}
                   height={48}
+                  // Wide or tall photos are cropped to a square: fetch enough pixels so the crop stays sharp.
+                  sizes="256px"
                   className="h-full w-full object-cover"
                 />
               ) : isPublication ? (

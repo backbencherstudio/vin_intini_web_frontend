@@ -141,6 +141,8 @@ export default function AdvertisementsPage() {
                   alt={row.product_name || "Product"}
                   width={48}
                   height={48}
+                  // Wide or tall photos are cropped to a square: fetch enough pixels so the crop stays sharp.
+                  sizes="256px"
                   className="w-full h-full object-cover"
                 />
               ) : (

@@ -158,7 +158,7 @@ export default function CampaignInsightsSheet({
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-borderColor/70 bg-slate-50">
                   {hasImage ? (
-                    <Image src={imageUrl} alt={name} width={48} height={48} className="h-full w-full object-cover" />
+                    <Image src={imageUrl} alt={name} width={48} height={48} sizes="256px" className="h-full w-full object-cover" />
                   ) : isPublication ? (
                     <FileText className="h-5 w-5 text-primaryColor" />
                   ) : (
