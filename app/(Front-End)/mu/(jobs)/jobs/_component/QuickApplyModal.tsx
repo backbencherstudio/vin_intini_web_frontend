@@ -51,13 +51,13 @@ function QuickApplyModal({
     (user?.first_name
       ? `${user.first_name} ${user.last_name || ""}`.trim()
       : null) ||
-    "Sheikh Muhammad Ashik";
+    "Your name";
 
   const userHeadline =
     user?.title ||
     user?.headline ||
     user?.about ||
-    "UI/UX Designer at Softvence Delta | SaaS & Fintech Product Designer | Turning Complex User Needs into Clear, Accessible Experiences Dhaka, Bangladesh";
+    "";
 
   const userAvatar = user?.profile_image_url || emptyImage;
   const userEmail = user?.email || "";
@@ -187,9 +187,11 @@ function QuickApplyModal({
                   <h5 className="text-sm font-semibold text-headerColor leading-snug">
                     {userName}
                   </h5>
-                  <p className="text-xs text-grayColor1 leading-relaxed mt-0.5 line-clamp-3">
-                    {userHeadline}
-                  </p>
+                  {userHeadline && (
+                    <p className="text-xs text-grayColor1 leading-relaxed mt-0.5 line-clamp-3">
+                      {userHeadline}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

@@ -809,7 +809,7 @@ export default function CreateAdvertisementForm({
             <ReusableInput
               id="poc_name"
               label="Name"
-              placeholder="e.g., Sheikh Muhammad Ashik"
+              placeholder="e.g., Emily Johnson"
               className="rounded-lg border-borderColor text-sm text-headerColor"
               error={errors.poc_name?.message}
               {...register("poc_name")}
@@ -818,7 +818,7 @@ export default function CreateAdvertisementForm({
               id="poc_email"
               type="email"
               label="Email"
-              placeholder="e.g., smashik@company.com"
+              placeholder="e.g., emily.johnson@company.com"
               className="rounded-lg border-borderColor text-sm text-headerColor"
               error={errors.poc_email?.message}
               {...register("poc_email", {
@@ -832,7 +832,7 @@ export default function CreateAdvertisementForm({
               id="poc_phone"
               type="tel"
               label="Phone Number"
-              placeholder="e.g., +1 234 5678 87"
+              placeholder="e.g., +1 (555) 123-4567"
               className="rounded-lg border-borderColor text-sm text-headerColor"
               error={errors.poc_phone?.message}
               {...register("poc_phone")}
