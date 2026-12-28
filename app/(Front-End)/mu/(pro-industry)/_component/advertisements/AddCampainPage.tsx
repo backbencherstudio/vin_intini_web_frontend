@@ -668,6 +668,7 @@ function AddCampaignContent() {
       </div>
 
       <CampaignInsightsSheet
+        key={insightsId ?? "closed"}
         campaignId={insightsId}
         onClose={() => setInsightsId(null)}
         onAction={runAction}

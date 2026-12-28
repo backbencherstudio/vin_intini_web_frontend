@@ -122,7 +122,8 @@ export default function CampaignInsightsSheet({
     <Sheet open={Boolean(campaignId)} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side="right"
-        className="w-full gap-0 overflow-y-auto bg-white p-0 sm:max-w-xl"
+        overlayClassName="z-120"
+        className="z-120 w-full gap-0 overflow-y-auto bg-white p-0 sm:max-w-xl"
       >
         <SheetHeader className="border-b border-borderColor/70 px-6 py-5">
           <SheetTitle className="text-lg font-bold text-headerColor">Campaign insights</SheetTitle>
