@@ -128,7 +128,8 @@ export function buildJobListColumns() {
       formatter: (value: string, row: JobItem) => <JobStatusChange value={value} row={row} />,
     },
     {
-      label: "",
+      // A blank, not an empty string, so the header cell keeps its height and background.
+      label: "\u00a0",
       accessor: "action",
       width: "64px",
       position: "justify-center",
