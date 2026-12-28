@@ -24,7 +24,7 @@ function Page() {
       <div className="mb-4">
         <h1 className="text-xl font-bold text-headerColor md:text-2xl">Activity Feed</h1>
         <p className="mt-1 text-sm text-descriptionColor">
-          Applications to your jobs, messages to your company and updates from the Mind Unite team.
+          Applications to your jobs and updates from the Mind Unite team about your jobs and products.
         </p>
       </div>
 

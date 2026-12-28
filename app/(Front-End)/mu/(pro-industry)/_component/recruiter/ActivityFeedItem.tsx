@@ -1,4 +1,5 @@
 import { format, isToday, isYesterday } from "date-fns";
+import Link from "next/link";
 
 export interface ActivityFeedEntry {
   id: string | number;
@@ -9,6 +10,8 @@ export interface ActivityFeedEntry {
   created_at?: string | null;
   created_at_human?: string;
   is_read?: boolean;
+  actor_name?: string | null;
+  actor_username?: string | null;
 }
 
 /** "Today, 9:18 AM", "Yesterday, 1:09 PM" or "Dec 22, 1:09 PM": never a bare clock time. */
@@ -45,7 +48,22 @@ export default function ActivityFeedItem({ item }: { item: ActivityFeedEntry }) 
             {when.label}
           </time>
         </div>
-        {item.message && <p className="mt-0.5 line-clamp-2 text-sm text-grayColor1">{item.message}</p>}
+        {item.message && (
+          <p className="mt-0.5 line-clamp-2 text-sm text-grayColor1">
+            {item.actor_name &&
+              (item.actor_username ? (
+                <Link
+                  href={`/mu/profile/${item.actor_username}`}
+                  className="font-semibold text-headerColor hover:text-primaryColor hover:underline"
+                >
+                  {item.actor_name}
+                </Link>
+              ) : (
+                <span className="font-semibold text-headerColor">{item.actor_name}</span>
+              ))}{" "}
+            {item.message}
+          </p>
+        )}
       </div>
     </div>
   );
