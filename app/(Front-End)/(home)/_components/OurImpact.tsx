@@ -14,7 +14,7 @@ export default function OurImpact() {
       aria-label="Leading academic institutions"
       className="w-full border-y border-[#E9EDF2] bg-[#F8FBFF]"
     >
-      <div className="container py-8 sm:py-10 lg:py-12">
+      <div className="container py-8! sm:py-10! lg:py-12!">
         <div className="space-y-8">
           {/* <div className="space-y-12">
                         <div className="space-y-4">
