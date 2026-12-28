@@ -164,9 +164,9 @@ export function ProductBoostCell({ row, canManage, onInsights }: ProductActionPr
       <Link
         href={`/mu/products/${row.id}/boosting-plan`}
         title="Show this product at the top of its network"
-        className="inline-flex h-8 items-center gap-1 rounded-lg border border-purple-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-purple-700 transition-colors hover:border-purple-300 hover:bg-purple-50 active:scale-95"
+        className="group inline-flex h-8 items-center gap-1 rounded-lg border border-borderColor bg-white px-3 text-xs font-semibold whitespace-nowrap text-descriptionColor transition-colors hover:border-purple-300 hover:bg-purple-50 hover:text-purple-700 active:scale-95"
       >
-        <Zap className="h-3.5 w-3.5 fill-purple-600 text-purple-600" />
+        <Zap className="h-3.5 w-3.5 text-grayColor1 transition-colors group-hover:fill-purple-600 group-hover:text-purple-600" />
         Boost
       </Link>
     </div>
