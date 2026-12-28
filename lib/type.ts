@@ -381,6 +381,9 @@ export interface ApplicantItemType {
   applied_on: string;
   network: string;
   status: string;
+  applicant_id?: number | string | null;
+  applicant_username?: string | null;
+  has_verified_badge?: boolean;
 }
 
 export interface StatusCountsType {
@@ -430,6 +433,7 @@ export interface JobApplicationDetailsType {
     username?: string;
     email?: string;
     profile_image?: string | null;
+    has_verified_badge?: boolean;
   };
   job?: {
     id?: number | string;

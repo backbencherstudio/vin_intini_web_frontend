@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import ApplicantStatusUpdate from "./ApplicantStatusUpdate";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { formatApplicationId } from "@/lib/jobStatusHelper";
 
 function ApplicantsUserHeader({
@@ -46,6 +47,8 @@ function ApplicantsUserHeader({
   // Derive display data
   const candidateName =
     applicant.full_name || applicant.applicant?.name || "Candidate";
+  const profileUser = applicant.applicant?.username || applicant.applicant?.id;
+  const profileHref = profileUser ? `/mu/profile/${profileUser}` : null;
   const userInitials =
     candidateName
       .split(" ")
@@ -77,8 +80,19 @@ function ApplicantsUserHeader({
 
             {/* Name and Subtitle */}
             <div>
-              <h1 className="text-base md:text-lg lg:text-xl font-bold text-headerColor">
-                {candidateName}
+              <h1 className="flex items-center gap-1.5 text-base md:text-lg lg:text-xl font-bold text-headerColor">
+                {profileHref ? (
+                  <Link
+                    href={profileHref}
+                    className="hover:text-primaryColor hover:underline transition-colors"
+                    title={`View ${candidateName}'s profile`}
+                  >
+                    {candidateName}
+                  </Link>
+                ) : (
+                  candidateName
+                )}
+                <VerifiedBadge show={applicant.applicant?.has_verified_badge} />
               </h1>
               <p className="text-xs md:text-sm text-descriptionColor mt-0.5">
                 {applicant?.current_position || "No position available"}

@@ -20,6 +20,13 @@ import EmptyJobs from "../jobs/EmptyJobs";
 import ApplicantStatusUpdate from "./ApplicantStatusUpdate";
 import ApplicantsFilter from "./ApplicantsFilter";
 import { formatApplicationId } from "@/lib/jobStatusHelper";
+import VerifiedBadge from "@/components/reusable/VerifiedBadge";
+
+/** The applicant's member profile, by username (falls back to id). */
+function applicantProfileHref(row: ApplicantItemType): string | null {
+  const user = row.applicant_username || row.applicant_id;
+  return user ? `/mu/profile/${user}` : null;
+}
 
 export interface AplicantDetailsPageProps {
   id?: string | number;
@@ -146,12 +153,23 @@ export default function AplicantDetailsPage({
             )}
           </div>
           <div className="min-w-0">
-            <h4
-              className="text-sm font-semibold text-headerColor truncate hover:text-primaryColor transition-colors cursor-pointer"
-              title={row.applicant_name}
-            >
-              {row.applicant_name}
-            </h4>
+            <div className="flex min-w-0 items-center gap-1">
+              {applicantProfileHref(row) ? (
+                <Link
+                  href={applicantProfileHref(row)!}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-sm font-semibold text-headerColor truncate hover:text-primaryColor hover:underline transition-colors"
+                  title={`View ${row.applicant_name}'s profile`}
+                >
+                  {row.applicant_name}
+                </Link>
+              ) : (
+                <h4 className="text-sm font-semibold text-headerColor truncate" title={row.applicant_name}>
+                  {row.applicant_name}
+                </h4>
+              )}
+              <VerifiedBadge show={row.has_verified_badge} className="h-3.5 w-3.5" />
+            </div>
             <p
               className="text-xs text-descriptionColor truncate mt-0.5"
               title={row.email}
