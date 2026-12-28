@@ -18,13 +18,14 @@ import {
   LikeIcon,
   OpenEyeIcon,
 } from "@/public/svgIcons/Icons";
-import { FileText, Zap } from "lucide-react";
+import { CalendarDays, FileText } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import AdvertismentStatusUpdate from "./AdvertismentStatusUpdate";
 import AdvertismentViewModal from "./AdvertismentViewModal";
-import ProductAction from "./ProductAction";
+import ProductAction, { isProductBoosted, ProductBoostCell } from "./ProductAction";
+import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 
 export default function AdvertisementsPage() {
   const searchParams = useSearchParams();
@@ -44,17 +45,14 @@ export default function AdvertisementsPage() {
   const { data: dashboardResponse, isLoading: isDashboardLoading } =
     useGetAdvertisementDashboardQuery({});
 
-  const {
-    data: listingResponse,
-    isLoading: isListingLoading,
-    refetch,
-  } = useGetAdvertisementDataQuery({
-    page,
-    per_page: pageSize,
-    ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
-    ...(statusFilter !== "all" ? { status: statusFilter } : {}),
-    ...(networkFilter !== "all" ? { network_type: networkFilter } : {}),
-  });
+  const { data: listingResponse, isLoading: isListingLoading } =
+    useGetAdvertisementDataQuery({
+      page,
+      per_page: pageSize,
+      ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
+      ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+      ...(networkFilter !== "all" ? { network_type: networkFilter } : {}),
+    });
 
   const dashboardData = dashboardResponse?.data;
   const advertisements = listingResponse?.data || [];
@@ -90,7 +88,21 @@ export default function AdvertisementsPage() {
     },
   ];
 
-  // Table Columns Definition matching unified dashboard system
+  // After the Industry Pro plan ends the products stay live; they can be viewed or deleted, not boosted or edited.
+  // Until the profile has loaded nothing is unlocked, so a lapsed plan never flashes working buttons.
+  const { data: userProfileData } = useGetUserProfileQuery("user");
+  const canManage =
+    Boolean(userProfileData?.user?.role?.toLowerCase()?.includes("admin")) ||
+    userProfileData?.subscription?.plan_type === "industry";
+
+  const listPage = pagination?.current_page || page;
+  const listPageSize = pagination?.per_page || pageSize;
+  const listTotal = pagination?.total ?? advertisements.length;
+  const listFrom = listTotal === 0 ? 0 : (listPage - 1) * listPageSize + 1;
+  const listTo = (listPage - 1) * listPageSize + advertisements.length;
+  const hasFilters =
+    Boolean(searchQuery.trim()) || statusFilter !== "all" || networkFilter !== "all";
+
   const columns = [
     {
       label: "#",
@@ -99,94 +111,91 @@ export default function AdvertisementsPage() {
       width: "52px",
       formatter: (_: any, __: any, index: number) => (
         <span className="text-xs font-medium text-descriptionColor tabular-nums text-center block">
-          {(page - 1) * pageSize + index + 1}
+          {(listPage - 1) * listPageSize + index + 1}
         </span>
       ),
     },
     {
-      label: "Products",
+      label: "Product",
       accessor: "product_name",
       position: "justify-start",
-      width: "280px",
+      width: "320px",
       formatter: (_: any, row: any) => {
-        const isBoosted = Boolean(
-          row.is_boosted || (row.boost_days_left && row.boost_days_left > 0),
-        );
-        const boostText =
-          row.boost_remaining_text ||
-          (row.boost_days_left ? `${row.boost_days_left} days left` : null);
-        const networkRaw = String(row.network_type || "psychology");
-        const isPsychology = networkRaw.toLowerCase() === "psychology";
-        const industryRaw = String(row.industry_type || "biotechnology");
-        const industryLower = industryRaw.toLowerCase();
-        const isBiotech =
-          industryLower === "biotechnology" || industryLower === "biotech";
-        const industryLabel = isBiotech ? "Biotech" : industryRaw;
+        const isBoosted = isProductBoosted(row);
+        const network = String(row.network_type || "").toLowerCase();
+        const industry = String(row.industry_type || "").toLowerCase();
         const subCategory = row.category_name || row.section_name || null;
 
         return (
-          <div className="flex items-center gap-3 py-2.5 px-2 max-w-[300px] sm:max-w-[340px]">
+          <div className="flex items-center gap-3 py-3 px-2 max-w-[340px]">
             <div
-              className={`w-12 h-11 rounded-xl border overflow-hidden shrink-0 flex items-center justify-center ${
+              className={`w-12 h-12 rounded-xl border overflow-hidden shrink-0 flex items-center justify-center ${
                 isBoosted
-                  ? "border-purple-200 ring-1 ring-purple-100 bg-purple-50/40"
+                  ? "border-purple-200 ring-2 ring-purple-100 bg-purple-50/40"
                   : "border-borderColor/70 bg-slate-50"
               }`}
             >
-              {row.image_url || row.image ? (
+              {row.image_url ? (
                 <Image
-                  src={row.image_url || row.image}
+                  src={row.image_url}
                   alt={row.product_name || "Product"}
                   width={48}
-                  height={44}
+                  height={48}
                   className="w-full h-full object-cover"
                 />
               ) : (
                 <span className="text-sm font-bold text-primaryColor">
-                  {(row.product_name || "P").charAt(0)}
+                  {(row.product_name || "P").charAt(0).toUpperCase()}
                 </span>
               )}
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setPreviewProductId(row.id)}
-                  title={row.product_name}
-                  className="text-left text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors truncate max-w-[165px] sm:max-w-[205px] cursor-pointer"
-                >
-                  {row.product_name}
-                </button>
-                {isBoosted && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap shrink-0">
-                    <Zap className="w-3 h-3 fill-purple-600 text-purple-600" />
-                    <span>{boostText ? `Boosted • ${boostText}` : "Boosted"}</span>
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setPreviewProductId(row.id)}
+                title={row.product_name}
+                className="block max-w-full truncate text-left text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors cursor-pointer"
+              >
+                {row.product_name}
+              </button>
+              <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-grayColor1">
+                {row.product_id && (
+                  <span className="shrink-0 whitespace-nowrap">
+                    Product ID{" "}
+                    <span className="font-semibold text-descriptionColor">{row.product_id}</span>
                   </span>
                 )}
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                <span
-                  className={`inline-flex items-center font-semibold px-2 py-0.5 rounded-full capitalize whitespace-nowrap ${
-                    isPsychology
-                      ? "bg-orengeColor/10 text-orengeColor"
-                      : "bg-blueColor/10 text-blueColor"
-                  }`}
-                >
-                  {networkRaw}
-                </span>
-                <span className="inline-flex items-center font-medium px-2 py-0.5 rounded-full capitalize whitespace-nowrap bg-slate-100 text-slate-700">
-                  {industryLabel}
-                </span>
+                {row.product_id && subCategory && <span className="shrink-0">·</span>}
                 {subCategory && (
-                  <span className="text-descriptionColor truncate max-w-[160px]">
-                    • {subCategory}
+                  <span className="truncate" title={subCategory}>
+                    {subCategory}
                   </span>
                 )}
-              </div>
+              </p>
+              {(network || industry) && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {network && (
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold whitespace-nowrap ${
+                        network === "psychology"
+                          ? "bg-orengeColor/10 text-orengeColor"
+                          : "bg-blueColor/10 text-blueColor"
+                      }`}
+                    >
+                      {productLabel(network)}
+                    </span>
+                  )}
+                  {industry && (
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 font-medium whitespace-nowrap text-slate-700">
+                      {productLabel(industry)}
+                    </span>
+                  )}
+                </div>
+              )}
               {row.status === "rejected" && row.rejection_reason && (
                 <p
                   title={row.rejection_reason}
-                  className="mt-1 line-clamp-1 rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700 border border-red-200"
+                  className="mt-1.5 line-clamp-1 rounded border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700"
                 >
                   Reason: {row.rejection_reason}
                 </p>
@@ -201,35 +210,36 @@ export default function AdvertisementsPage() {
       accessor: "status",
       position: "justify-center",
       width: "130px",
-      formatter: (_: string, row: any) => (
-        <AdvertismentStatusUpdate row={row} />
-      ),
+      formatter: (_: string, row: any) => <AdvertismentStatusUpdate row={row} />,
+    },
+    {
+      label: "Promotion",
+      accessor: "is_boosted",
+      position: "justify-center",
+      width: "150px",
+      formatter: (_: any, row: any) => <ProductBoostCell row={row} canManage={canManage} />,
     },
     {
       label: "Views",
       accessor: "views_count",
       position: "justify-center",
-      width: "95px",
+      width: "100px",
       formatter: (value: any, row: any) => {
-        const isBoosted = Boolean(row.is_boosted || row.is_sponsored);
+        const views = Number(value ?? 0);
+        // A visitor is counted once, a view every time, so there are never more unique visitors than views.
+        const unique = Math.min(Number(row.unique_views_count ?? 0), views);
         return (
           <div
             className="flex flex-col items-center justify-center px-2 cursor-default"
-            title={
-              isBoosted
-                ? `${Number(value ?? 0).toLocaleString()} total views • ${Number(row.unique_views_count ?? 0).toLocaleString()} unique • ${Number(row.impressions_count ?? 0).toLocaleString()} impressions • ${Number(row.clicks_count ?? 0).toLocaleString()} clicks`
-                : `${Number(value ?? 0).toLocaleString()} total views • ${Number(row.unique_views_count ?? 0).toLocaleString()} unique`
-            }
+            title={`${views.toLocaleString()} views by ${unique.toLocaleString()} unique visitors`}
           >
             <div className="flex items-center gap-1.5 text-sm font-semibold text-headerColor tabular-nums whitespace-nowrap">
               <OpenEyeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
-              <span>{Number(value ?? 0).toLocaleString()}</span>
+              <span>{views.toLocaleString()}</span>
             </div>
-            {row.unique_views_count !== undefined && (
-              <span className="text-[10px] font-medium text-descriptionColor tabular-nums whitespace-nowrap">
-                {Number(row.unique_views_count ?? 0).toLocaleString()} unique
-              </span>
-            )}
+            <span className="text-[11px] font-medium text-grayColor1 tabular-nums whitespace-nowrap">
+              {unique.toLocaleString()} unique
+            </span>
           </div>
         );
       },
@@ -247,13 +257,32 @@ export default function AdvertisementsPage() {
       ),
     },
     {
-      label: "Action",
+      label: "Listed",
+      accessor: "created_at",
+      position: "justify-center",
+      width: "115px",
+      formatter: (value: any) => {
+        const date = value ? new Date(value) : null;
+        if (!date || Number.isNaN(date.getTime())) {
+          return <span className="block text-center text-xs text-grayColor1">—</span>;
+        }
+        return (
+          <span
+            title={date.toLocaleString()}
+            className="flex items-center justify-center gap-1.5 px-2 text-xs font-medium text-descriptionColor whitespace-nowrap"
+          >
+            <CalendarDays className="h-3.5 w-3.5 text-grayColor1" />
+            {date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          </span>
+        );
+      },
+    },
+    {
+      label: "\u00a0",
       accessor: "actions",
-      position: "justify-end",
-      width: "195px",
-      formatter: (_: any, row: any) => (
-        <ProductAction row={row} onSuccess={refetch} />
-      ),
+      position: "justify-center",
+      width: "56px",
+      formatter: (_: any, row: any) => <ProductAction row={row} canManage={canManage} />,
     },
   ];
 
@@ -277,9 +306,26 @@ export default function AdvertisementsPage() {
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
         {/* Panel Header Toolbar */}
         <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <h2 className="text-base sm:text-lg font-bold text-headerColor">
-            Your Product Listings
-          </h2>
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-headerColor">
+              Your Product Listings
+            </h2>
+            <p className="mt-0.5 text-xs text-grayColor1 tabular-nums">
+              {listTotal === 0 ? (
+                "No products to show"
+              ) : (
+                <>
+                  Showing{" "}
+                  <span className="font-semibold text-descriptionColor">
+                    {listFrom}–{listTo}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-descriptionColor">{listTotal}</span>{" "}
+                  products
+                </>
+              )}
+            </p>
+          </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="w-full sm:w-56">
@@ -320,7 +366,7 @@ export default function AdvertisementsPage() {
         <DynamicTable
           columns={columns}
           data={advertisements}
-          tableMinWidth="760px"
+          tableMinWidth="980px"
           header={{
             bg: "#F8FAFC",
             padding: "12px 16px",
@@ -337,7 +383,9 @@ export default function AdvertisementsPage() {
           noDataMessage={
             isListingLoading
               ? "Loading products..."
-              : "No product advertisements found."
+              : hasFilters
+                ? "No products match your search or filters."
+                : "You have not listed any products yet."
           }
         />
 
@@ -373,4 +421,13 @@ export default function AdvertisementsPage() {
       )}
     </div>
   );
+}
+
+/** "psychotropics" → "Psychotropics", "biotechnology" → "Biotechnology". */
+function productLabel(value: string) {
+  return value
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
