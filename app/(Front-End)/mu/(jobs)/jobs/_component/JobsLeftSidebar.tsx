@@ -47,8 +47,21 @@ function JobsLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
       </div>
 
       {/* Bottom Common Navigation */}
-      <div className="pt-6 mt-auto ">
-        {userProfileData?.subscription?.plan_type === "industry" ? (
+      {/* Industry Pro members post jobs and, since 2026-12-28, apply to them too: both links. */}
+      <div className="pt-6 mt-auto space-y-3">
+        <Link
+          href={`/mu/jobs/my-applications`}
+          onClick={onItemClick}
+          className={`flex items-center gap-3 p-2 text-sm rounded-md transition ${
+            isActive(`/mu/jobs/my-applications`)
+              ? "text-headerColor bg-lightGreenColor font-medium"
+              : "text-grayColor1 hover:text-headerColor hover:bg-gray-50"
+          }`}
+        >
+          <LineChartIcon className="w-4.5 h-4.5" />
+          My Applications
+        </Link>
+        {userProfileData?.subscription?.plan_type === "industry" && (
           <Link
             href={`/mu/post-job-position`}
             onClick={onItemClick}
@@ -58,19 +71,6 @@ function JobsLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
           >
             <PlusIcon className="w-4.5 h-4.5" />
             Post a New Job Position
-          </Link>
-        ) : (
-          <Link
-            href={`/mu/jobs/my-applications`}
-            onClick={onItemClick}
-            className={`flex items-center gap-3 p-2 text-sm rounded-md transition ${
-              isActive(`/mu/jobs/my-applications`)
-                ? "text-headerColor bg-lightGreenColor font-medium"
-                : "text-grayColor1 hover:text-headerColor hover:bg-gray-50"
-            }`}
-          >
-            <LineChartIcon className="w-4.5 h-4.5" />
-            My Applications
           </Link>
         )}
       </div>

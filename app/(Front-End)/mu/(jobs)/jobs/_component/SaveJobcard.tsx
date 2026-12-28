@@ -22,6 +22,7 @@ import toast from "react-hot-toast";
 import { FiBookmark } from "react-icons/fi";
 import { IoMdDoneAll } from "react-icons/io";
 import ApplyTypeModal from "./ApplyTypeModal";
+import { JOB_APPLY_UPGRADE_HREF, jobApplyAccess } from "@/helper/jobApplyAccess";
 
 export interface SaveJobcardProps {
   job: any;
@@ -51,11 +52,6 @@ function SaveJobcard({
 
   const currentUserId = userProfile?.user?.id;
   const currentIndustryId = userProfile?.industry?.company?.id;
-  const isIndustryUser = Boolean(
-    userProfile?.subscription?.plan_type === "industry" ||
-      currentIndustryId ||
-      userProfile?.industry?.has_company,
-  );
   const jobIndustryId = company?.id ?? jobData?.industry_id;
   const isOwnJob = Boolean(
     jobData?.is_own_industry ||
@@ -67,7 +63,11 @@ function SaveJobcard({
         jobData?.created_by &&
         Number(currentUserId) === Number(jobData.created_by)),
   );
-  const canApply = isApply && !isIndustryUser && !isOwnJob;
+  // Premium and Industry Pro members apply (Industry Pro also to their own company's jobs);
+  // anyone else is sent to the Premium plan.
+  const access = jobApplyAccess(userProfile);
+  const isOpenForApplications = !jobData?.status || jobData.status === "published";
+  const canApply = isApply;
 
   const workMode = jobData?.work_mode || "Remote";
   const employmentType = jobData?.employment_type || "Full-time";
@@ -258,13 +258,21 @@ function SaveJobcard({
               icon={<IoMdDoneAll className="w-4 h-4 text-lightGreenColor2" />}
               className="px-5 font-semibold! py-2! rounded-full! disabled:bg-lightGreenColor2/10! disabled:text-lightGreenColor2! disabled:border-lightGreenColor2! cursor-not-allowed! text-sm!"
             />
-          ) : (
+          ) : !isOpenForApplications ? null : access === "apply" ? (
             <ButtonReuseable
               title="Apply Now"
               onClick={() => setIsOpen(true)}
               icon={<ApplicantIcon className="w-4 h-4" />}
               className="w-full bg-primaryColor py-2!"
             />
+          ) : (
+            <Link
+              href={JOB_APPLY_UPGRADE_HREF}
+              className="w-full bg-primaryColor py-2! text-white rounded-lg flex items-center justify-center gap-2 font-medium"
+            >
+              <ApplicantIcon className="w-4 h-4" />
+              Apply Now
+            </Link>
           )}
 
           <Link
@@ -277,7 +285,21 @@ function SaveJobcard({
         </div>
       )}
 
-      {canApply && <ApplyTypeModal open={isOpen} setOpen={setIsOpen} />}
+      {canApply && access === "apply" && (
+        <ApplyTypeModal
+          open={isOpen}
+          setOpen={setIsOpen}
+          jobData={{
+            industry_name: companyName,
+            industry_id: jobIndustryId,
+            jobTitle,
+            jobId,
+            job_apply: Boolean(jobData?.is_applied),
+            status: jobData?.status,
+            is_own_industry: isOwnJob,
+          }}
+        />
+      )}
     </div>
   );
 }

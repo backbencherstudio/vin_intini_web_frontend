@@ -1,5 +1,6 @@
 import ButtonReuseable from "@/components/reusable/CustomButton";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
+import { JOB_APPLY_UPGRADE_HREF, jobApplyAccess } from "@/helper/jobApplyAccess";
 import { cn } from "@/lib/utils";
 import {
   Archive,
@@ -30,22 +31,10 @@ interface JobApplyAactionProps {
 function JobApplyAaction({ jobData }: JobApplyAactionProps) {
   const [isApplying, setIsApplying] = useState(false);
   const { data } = useGetUserProfileQuery("");
-  const planName = data?.subscription?.plan_type || "basic_user";
   const isPublished = jobData.status === "published";
   const hasApplied = Boolean(jobData.job_apply);
-  const isPremiumUser = planName === "premium";
-  const isBasicUser = planName === "basic_user";
-  const isIndustryUser = Boolean(
-    planName === "industry" ||
-      data?.industry?.company?.id ||
-      data?.industry?.has_company,
-  );
-  const isOwnJob = Boolean(
-    jobData?.is_own_industry ||
-      (data?.industry?.company?.id &&
-        jobData?.industry_id &&
-        Number(data.industry.company.id) === Number(jobData.industry_id)),
-  );
+  // Premium and Industry Pro members apply (Industry Pro also to their own company's jobs).
+  const access = jobApplyAccess(data);
 
   const renderApplyAction = () => {
     // 1. If candidate ALREADY applied, always show clean "Applied" confirmation
@@ -106,11 +95,7 @@ function JobApplyAaction({ jobData }: JobApplyAactionProps) {
       );
     }
 
-    if (isIndustryUser || isOwnJob) {
-      return null;
-    }
-
-    if (isPremiumUser) {
+    if (access === "apply") {
       return (
         <ButtonReuseable
           title="Apply Now"
@@ -120,18 +105,14 @@ function JobApplyAaction({ jobData }: JobApplyAactionProps) {
       );
     }
 
-    if (isBasicUser) {
-      return (
-        <Link
-          href="/mu/subscription?plan_type=premium&billing=monthly"
-          className="px-5 font-semibold! py-2! rounded-full! hover:bg-primaryColor! hover:text-whiteColor! bg-white! text-primaryColor! border border-primaryColor text-sm!"
-        >
-          Apply Now
-        </Link>
-      );
-    }
-
-    return null;
+    return (
+      <Link
+        href={JOB_APPLY_UPGRADE_HREF}
+        className="px-5 font-semibold! py-2! rounded-full! hover:bg-primaryColor! hover:text-whiteColor! bg-white! text-primaryColor! border border-primaryColor text-sm!"
+      >
+        Apply Now
+      </Link>
+    );
   };
 
   return (
