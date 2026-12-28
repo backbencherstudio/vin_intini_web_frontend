@@ -79,6 +79,7 @@ export default function SubscriptionCards({
   planHref = (plan) => `/mu/subscription/${plan.id}`,
   onPlanSelect,
   basicCta,
+  compact = false,
 }: {
   plans: any[];
   billingCycle?: string;
@@ -89,11 +90,13 @@ export default function SubscriptionCards({
   onPlanSelect?: (plan: any) => void;
   /** Turns the Basic card's "Free" box into a link, e.g. "Join for Free" on the home page. */
   basicCta?: { label: string; href: string };
+  /** Tighter cards (home page): smaller rows and a narrower grid, descriptions up to 3 lines. */
+  compact?: boolean;
 }) {
   const renderValue = (val) => {
     if (typeof val === "boolean") {
       return val ? (
-        <HiBadgeCheck className="text-primaryColor text-xl" />
+        <HiBadgeCheck className={`text-primaryColor ${compact ? "text-lg" : "text-xl"}`} />
       ) : (
         <CrossIcon />
       );
@@ -108,7 +111,11 @@ export default function SubscriptionCards({
   return (
     <div className="w-full pt-3">
       {!plans.length && <PlansComingSoon />}
-      <div className="flex flex-wrap justify-center items-stretch gap-6">
+      <div
+        className={`flex flex-wrap justify-center items-stretch ${
+          compact ? "mx-auto max-w-6xl gap-5" : "gap-6"
+        }`}
+      >
         {(showBasicPlan ? [buildBasicPlan(plans), ...plans] : plans).map(
           (plan) => {
             const isFree = parseFloat(plan.billing_rate) === 0;
@@ -124,7 +131,11 @@ export default function SubscriptionCards({
             return (
               <div
                 key={plan.id}
-                className="relative bg-white border border-borderColor rounded-2xl hover:shadow-md flex flex-col w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
+                className={`relative bg-white border border-borderColor rounded-2xl hover:shadow-md flex flex-col w-full ${
+                  compact
+                    ? "md:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]"
+                    : "md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)]"
+                }`}
               >
                 {discount > 0 && (
                   <div
@@ -138,13 +149,26 @@ export default function SubscriptionCards({
                     Save {discount}%
                   </div>
                 )}
-                <div className="p-6 text-center border-b border-borderColor flex flex-col justify-between sm:min-h-[268px]">
+                <div
+                  className={`text-center border-b border-borderColor flex flex-col justify-between ${
+                    compact ? "p-5 sm:min-h-[208px]" : "p-6 sm:min-h-[268px]"
+                  }`}
+                >
                   <div>
-                    <h3 className="text-xl md:text-2xl font-bold text-headerColor">
+                    <h3
+                      className={`font-bold text-headerColor ${
+                        compact ? "text-lg md:text-xl" : "text-xl md:text-2xl"
+                      }`}
+                    >
                       {plan.name}
                     </h3>
                     {plan.short_description && (
-                      <p className="mt-2.5 mb-4 text-xs sm:text-sm leading-relaxed text-descriptionColor">
+                      <p
+                        className={`mt-2 mb-4 text-xs sm:text-sm leading-relaxed text-descriptionColor ${
+                          compact ? "line-clamp-3" : ""
+                        }`}
+                        title={compact ? plan.short_description : undefined}
+                      >
                         {plan.short_description}
                       </p>
                     )}
@@ -211,9 +235,15 @@ export default function SubscriptionCards({
                   {plan.features?.map((item, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between px-5 py-3.5 hover:bg-slate-50 transition-colors text-left"
+                      className={`flex items-center justify-between hover:bg-slate-50 transition-colors text-left ${
+                        compact ? "px-4 py-2.5" : "px-5 py-3.5"
+                      }`}
                     >
-                      <span className="text-sm md:text-base font-medium text-headerColor pr-3">
+                      <span
+                        className={`font-medium text-headerColor pr-3 ${
+                          compact ? "text-sm" : "text-sm md:text-base"
+                        }`}
+                      >
                         {item.key}
                       </span>
                       <div className="shrink-0 flex items-center justify-center">

@@ -68,6 +68,7 @@ export default function PricingPlans({ plans }: { plans: PublicPlan[] }) {
               })
             }
             basicCta={{ label: "Join for Free", href: "/sign-up" }}
+            compact
           />
         </div>
       </div>
