@@ -22,6 +22,11 @@ export default function PublicationStatusUpdate({
     usePublicationStatusUpdateMutation();
 
   const status = normalizePublicationStatus(row.status);
+  // A draft can be published from here, but "Draft" is not offered as a target.
+  const options =
+    status === "draft"
+      ? [{ value: "draft", label: "Draft" }, ...PUBLICATION_STATUS_OPTIONS]
+      : PUBLICATION_STATUS_OPTIONS;
 
   const handleStatusChange = async (newStatus: string) => {
     if (disabled || isUpdatingStatus || newStatus === status) return;
@@ -47,7 +52,7 @@ export default function PublicationStatusUpdate({
     <div className={className || "flex justify-center px-2"}>
       <CommonStatusDropdown
         value={status}
-        options={PUBLICATION_STATUS_OPTIONS}
+        options={options}
         onChange={handleStatusChange}
         isLoading={isUpdatingStatus}
         disabled={disabled}

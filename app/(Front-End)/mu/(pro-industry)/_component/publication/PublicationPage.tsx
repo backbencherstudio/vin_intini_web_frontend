@@ -11,15 +11,19 @@ import Search from "@/components/reusable/Search";
 import { useGetMyPublicationsQuery } from "@/feature/slice/jobs/publicationSlice";
 import {
   ApplicantIcon,
+  LikeIcon,
   OpenEyeIcon,
   PublicationsMenueIcon,
 } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
-import { ArrowUpRight, Calendar1, FileText, Plus, Zap } from "lucide-react";
+import { CalendarDays, FileText, Plus, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import PublicationAction from "./PublicationAction";
+import PublicationAction, {
+  isPublicationBoosted,
+  PublicationBoostCell,
+} from "./PublicationAction";
 import PublicationStatusUpdate from "./PublicationStatusUpdate";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import {
@@ -45,17 +49,19 @@ export default function PublicationPage() {
   const [previewPublicationId, setPreviewPublicationId] = useState<
     number | string | null
   >(null);
-  const { data: userProfileData } = useGetUserProfileQuery("user");
+  const { data: userProfileData, isLoading: isProfileLoading } =
+    useGetUserProfileQuery("user");
   const isPremiumPlan = userProfileData?.subscription?.plan_type === "premium";
   const isPremiumView = Boolean(isPremiumPlan || pathname?.includes("/premium"));
   // After the plan ends: publications stay listed and can be deleted, not edited, boosted or added to.
   const isAdminUser = Boolean(
     userProfileData?.user?.role?.toLowerCase()?.includes("admin"),
   );
+  // Row actions stay locked until the plan is known, so a lapsed plan never flashes working buttons;
+  // the "plan ended" notice only shows once we know for sure.
   const canManage =
-    !userProfileData ||
-    isAdminUser ||
-    Boolean(userProfileData?.subscription?.is_subscribed);
+    isAdminUser || Boolean(userProfileData?.subscription?.is_subscribed);
+  const planEnded = !isProfileLoading && Boolean(userProfileData) && !canManage;
 
   useEffect(() => {
     setCurrentPage(1);
@@ -129,164 +135,113 @@ export default function PublicationPage() {
     },
   ];
 
-  // Table Columns Definition matching senior UI/UX standard
+  const listPage = pagination?.current_page || currentPage;
+  const listPageSize = pagination?.per_page || perPage;
+  const listTotal = pagination?.total ?? publicationsList.length;
+  const listFrom = listTotal === 0 ? 0 : (listPage - 1) * listPageSize + 1;
+  const listTo = (listPage - 1) * listPageSize + publicationsList.length;
+  const hasFilters =
+    Boolean(searchQuery.trim()) || networkFilter !== "all" || statusFilter !== "all";
+
   const columns = [
     {
       label: "#",
       accessor: "no",
       position: "justify-center",
-      width: "48px",
+      width: "52px",
       formatter: (_: any, __: any, index: number) => (
         <span className="text-xs font-medium text-descriptionColor tabular-nums text-center block">
-          {(currentPage - 1) * perPage + index + 1}
+          {(listPage - 1) * listPageSize + index + 1}
         </span>
       ),
     },
     {
-      label: "Publications",
+      label: "Publication",
       accessor: "title",
       position: "justify-start",
-      width: "275px",
+      width: "330px",
       formatter: (_: any, row: any) => {
-        const isBoosted = Boolean(
-          row.is_boosted || (row.boost_days_left && row.boost_days_left > 0)
-        );
-        const boostText =
-          row.boost_remaining_text ||
-          (row.boost_days_left ? `${row.boost_days_left} days left` : "Boosted");
-        const network = String(row.network_type || "psychology").toLowerCase();
-        const isPsychology = network === "psychology";
-        const isNeuroscience = network === "neuroscience";
+        const isBoosted = isPublicationBoosted(row);
+        const network = String(row.network_type || "").toLowerCase();
+        const fileType = String(row.file_extension || "").toUpperCase();
+        const authors: string[] = Array.isArray(row.authors)
+          ? row.authors.filter(Boolean)
+          : [];
+        const typeLabel = row.publication_type
+          ? row.publication_type_label || getPublicationCategoryLabel(row.publication_type)
+          : null;
+        const focuses: string[] = Array.isArray(row.publication_focuses)
+          ? row.publication_focuses
+          : [];
+        const isNewRelease = !isBoosted && (row.is_new_release || row.badge === "New Release");
 
         return (
-          <div className="flex items-start gap-3 py-2.5 px-2 min-w-0 max-w-[275px] sm:max-w-[305px]">
-            {/* Visual Icon / Document Thumbnail */}
+          <div className="flex items-center gap-3 py-3 px-2 min-w-0 max-w-[350px]">
             <div
-              className={`w-9 h-9 mt-0.5 rounded-lg border flex items-center justify-center shrink-0 ${
+              className={`relative w-11 h-12 rounded-lg border flex items-center justify-center shrink-0 ${
                 isBoosted
-                  ? "bg-purple-50 border-purple-200 text-purple-600"
+                  ? "bg-purple-50 border-purple-200 text-purple-600 ring-2 ring-purple-100"
                   : "bg-[#E6F8F6] border-[#b2e7e2]/70 text-primaryColor"
               }`}
             >
-              <FileText
-                className={`w-4 h-4 ${
-                  isBoosted ? "text-purple-600" : "text-primaryColor"
-                }`}
-              />
+              <FileText className="w-5 h-5" />
+              {fileType && (
+                <span className="absolute -bottom-1.5 rounded bg-headerColor px-1 text-[8px] font-bold leading-3.5 tracking-wide text-white">
+                  {fileType}
+                </span>
+              )}
             </div>
 
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setPreviewPublicationId(row.id)}
-                  title={row.title}
-                  className="text-left font-semibold text-sm text-headerColor hover:text-primaryColor transition-colors truncate max-w-[170px] sm:max-w-[215px] cursor-pointer"
-                >
-                  {row.title || "Untitled Publication"}
-                </button>
-                {row.website_url && (
-                  <a
-                    href={row.website_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Open external source link"
-                    className="text-gray-400 hover:text-primaryColor transition-colors shrink-0"
-                  >
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                )}
-              </div>
-
-              {(row.publication_type || row.publication_focus) && (
-                <div className="flex items-center gap-1.5 text-xs text-descriptionColor min-w-0 max-w-[205px] sm:max-w-[235px]">
-                  {row.publication_type && (
-                    <span className="truncate">
-                      {row.publication_type_label ||
-                        getPublicationCategoryLabel(row.publication_type)}
-                    </span>
-                  )}
-                  {row.publication_type && row.publication_focus && (
-                    <span className="text-gray-300 shrink-0">•</span>
-                  )}
-                  {row.publication_focus && (
-                    <span className="font-medium text-headerColor/75 truncate">
-                      {row.publication_focus}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span
-                  className={`inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize whitespace-nowrap ${
-                    isPsychology
-                      ? "bg-orengeColor/10 text-orengeColor border border-orengeColor/25"
-                      : isNeuroscience
-                        ? "bg-blueColor/10 text-blueColor border border-blueColor/25"
-                        : "bg-primaryColor/10 text-primaryColor border border-primaryColor/25"
-                  }`}
-                >
-                  {row.network_type || "Psychology"}
-                </span>
-
-                {isBoosted ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 whitespace-nowrap shrink-0">
-                    <Zap className="w-2.5 h-2.5 fill-purple-600 text-purple-600" />
-                    <span>
-                      {boostText && boostText.toLowerCase() !== "boosted"
-                        ? `Boosted • ${boostText}`
-                        : "Boosted"}
-                    </span>
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setPreviewPublicationId(row.id)}
+                title={row.title}
+                className="block max-w-full truncate text-left text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors cursor-pointer"
+              >
+                {row.title || "Untitled Publication"}
+              </button>
+              <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-grayColor1">
+                {row.publication_id && (
+                  <span className="shrink-0 whitespace-nowrap">
+                    ID{" "}
+                    <span className="font-semibold text-descriptionColor">{row.publication_id}</span>
                   </span>
-                ) : (row.is_new_release || row.badge === "New Release") ? (
-                  <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 whitespace-nowrap shrink-0">
+                )}
+                {row.publication_id && authors.length > 0 && <span className="shrink-0">·</span>}
+                {authors.length > 0 && (
+                  <span className="truncate" title={authors.join(", ")}>
+                    By {authors.join(", ")}
+                  </span>
+                )}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                {network && (
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold capitalize whitespace-nowrap ${
+                      network === "psychology"
+                        ? "bg-orengeColor/10 text-orengeColor"
+                        : "bg-blueColor/10 text-blueColor"
+                    }`}
+                  >
+                    {network}
+                  </span>
+                )}
+                {typeLabel && (
+                  <span
+                    className="inline-flex max-w-[170px] items-center truncate rounded-full bg-slate-100 px-2 py-0.5 font-medium whitespace-nowrap text-slate-700"
+                    title={focuses.length ? `${typeLabel} — ${focuses.join(", ")}` : typeLabel}
+                  >
+                    {typeLabel}
+                  </span>
+                )}
+                {isNewRelease && (
+                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-semibold whitespace-nowrap text-amber-700">
                     New Release
                   </span>
-                ) : null}
+                )}
               </div>
             </div>
-          </div>
-        );
-      },
-    },
-    {
-      label: "Publish Date",
-      accessor: "created_at",
-      position: "justify-start",
-      width: "125px",
-      formatter: (val: string) => (
-        <div className="flex items-center gap-1.5 px-2 text-xs font-medium text-descriptionColor whitespace-nowrap tabular-nums">
-          <Calendar1 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-          <span>{val ? dayjs(val).format("DD MMM YYYY") : "—"}</span>
-        </div>
-      ),
-    },
-    {
-      label: "Views",
-      accessor: "views_count",
-      position: "justify-center",
-      width: "85px",
-      formatter: (val: any, row: any) => {
-        const isBoosted = Boolean(row.is_boosted || row.is_sponsored);
-        return (
-          <div
-            className="flex flex-col items-center justify-center px-2 cursor-default"
-            title={
-              isBoosted
-                ? `${(val ?? 0).toLocaleString()} total views • ${(row.unique_views_count ?? 0).toLocaleString()} unique • ${(row.impressions_count ?? 0).toLocaleString()} impressions • ${(row.clicks_count ?? 0).toLocaleString()} clicks`
-                : `${(val ?? 0).toLocaleString()} total views • ${(row.unique_views_count ?? 0).toLocaleString()} unique`
-            }
-          >
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-headerColor tabular-nums whitespace-nowrap">
-              <OpenEyeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
-              <span>{(val ?? 0).toLocaleString()}</span>
-            </div>
-            {row.unique_views_count !== undefined && (
-              <span className="text-[10px] font-medium text-descriptionColor tabular-nums whitespace-nowrap">
-                {Number(row.unique_views_count ?? 0).toLocaleString()} unique
-              </span>
-            )}
           </div>
         );
       },
@@ -295,20 +250,77 @@ export default function PublicationPage() {
       label: "Status",
       accessor: "status",
       position: "justify-center",
-      width: "195px",
+      width: "170px",
       formatter: (_: string, row: any) => <PublicationStatusUpdate row={row} />,
     },
     {
-      label: "Action",
-      accessor: "actions",
-      position: "justify-end",
-      width: "205px",
+      label: "Promotion",
+      accessor: "is_boosted",
+      position: "justify-center",
+      width: "150px",
       formatter: (_: any, row: any) => (
-        <PublicationAction
-          ispremium={isPremiumView}
-          row={row}
-          canManage={canManage}
-        />
+        <PublicationBoostCell row={row} ispremium={isPremiumView} canManage={canManage} />
+      ),
+    },
+    {
+      label: "Views",
+      accessor: "views_count",
+      position: "justify-center",
+      width: "100px",
+      formatter: (val: any, row: any) => {
+        const views = Number(val ?? 0);
+        // A visitor is counted once, a view every time, so there are never more unique visitors than views.
+        const unique = Math.min(Number(row.unique_views_count ?? 0), views);
+        return (
+          <div
+            className="flex flex-col items-center justify-center px-2 cursor-default"
+            title={`${views.toLocaleString()} views by ${unique.toLocaleString()} unique visitors`}
+          >
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-headerColor tabular-nums whitespace-nowrap">
+              <OpenEyeIcon className="w-3.5 h-3.5 text-primaryColor shrink-0" />
+              <span>{views.toLocaleString()}</span>
+            </div>
+            <span className="text-[11px] font-medium text-grayColor1 tabular-nums whitespace-nowrap">
+              {unique.toLocaleString()} unique
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      label: "Likes",
+      accessor: "likes_count",
+      position: "justify-center",
+      width: "80px",
+      formatter: (val: any) => (
+        <div className="flex items-center justify-center gap-1.5 px-2 text-sm font-semibold text-headerColor tabular-nums whitespace-nowrap">
+          <LikeIcon className="w-3.5 h-3.5 text-descriptionColor shrink-0" />
+          <span>{Number(val ?? 0).toLocaleString()}</span>
+        </div>
+      ),
+    },
+    {
+      label: "Published",
+      accessor: "created_at",
+      position: "justify-center",
+      width: "120px",
+      formatter: (val: string) => (
+        <span
+          title={val ? dayjs(val).format("DD MMM YYYY, h:mm A") : undefined}
+          className="flex items-center justify-center gap-1.5 px-2 text-xs font-medium text-descriptionColor whitespace-nowrap tabular-nums"
+        >
+          <CalendarDays className="w-3.5 h-3.5 text-grayColor1 shrink-0" />
+          {val ? dayjs(val).format("MMM D, YYYY") : "—"}
+        </span>
+      ),
+    },
+    {
+      label: "\u00a0",
+      accessor: "actions",
+      position: "justify-center",
+      width: "56px",
+      formatter: (_: any, row: any) => (
+        <PublicationAction ispremium={isPremiumView} row={row} canManage={canManage} />
       ),
     },
   ];
@@ -332,7 +344,7 @@ export default function PublicationPage() {
         <div className="shrink-0 self-start sm:self-auto">
           <Link
             href={
-              !canManage
+              planEnded
                 ? `/mu/subscription?plan_type=${isPremiumView ? "premium" : "industry"}&billing=monthly`
                 : isPremiumView
                   ? `/mu/premium/publications/create`
@@ -341,12 +353,12 @@ export default function PublicationPage() {
             className="h-10 inline-flex items-center gap-1.5 bg-primaryColor hover:bg-primaryColor/90 text-white px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer shadow-xs active:scale-98"
           >
             <Plus className="w-4 h-4" />
-            <span>{canManage ? "Add a New Publication" : "Subscribe to publish"}</span>
+            <span>{planEnded ? "Subscribe to publish" : "Add a New Publication"}</span>
           </Link>
         </div>
       </div>
 
-      {!canManage && (
+      {planEnded && (
         <div
           role="status"
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
@@ -372,9 +384,26 @@ export default function PublicationPage() {
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
         {/* Panel Header Toolbar */}
         <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <h2 className="text-base sm:text-lg font-bold text-headerColor">
-            Your Publication Listings
-          </h2>
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-headerColor">
+              Your Publication Listings
+            </h2>
+            <p className="mt-0.5 text-xs text-grayColor1 tabular-nums">
+              {listTotal === 0 ? (
+                "No publications to show"
+              ) : (
+                <>
+                  Showing{" "}
+                  <span className="font-semibold text-descriptionColor">
+                    {listFrom}–{listTo}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-descriptionColor">{listTotal}</span>{" "}
+                  {listTotal === 1 ? "publication" : "publications"}
+                </>
+              )}
+            </p>
+          </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="w-full sm:w-56">
@@ -405,7 +434,7 @@ export default function PublicationPage() {
         <DynamicTable
           columns={columns}
           data={publicationsList}
-          tableMinWidth="820px"
+          tableMinWidth="1000px"
           header={{
             bg: "#F8FAFC",
             padding: "12px 16px",
@@ -422,7 +451,9 @@ export default function PublicationPage() {
           noDataMessage={
             isMyPublicationsLoading || isMyPublicationsFetching
               ? "Loading publications..."
-              : "No publications found. Click 'Add a New Publication' to create your first article."
+              : hasFilters
+                ? "No publications match your search or filters."
+                : "You have not added any publications yet."
           }
         />
 
