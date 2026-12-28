@@ -283,32 +283,14 @@ function AddCampaignContent() {
                   {displayName}
                 </span>
               )}
+              {/* Quiet grey meta lines: the table's colour is kept for status and progress */}
+              <p className="mt-0.5 truncate text-xs text-descriptionColor">
+                {isPublication ? "Publication" : "Product"}
+                {network && <span className="capitalize"> · {network}</span>}
+              </p>
               {itemCode && (
-                <p className="mt-0.5 text-[11px] text-grayColor1">
-                  {isPublication ? "Publication ID" : "Product ID"}{" "}
-                  <span className="font-semibold text-descriptionColor">{itemCode}</span>
-                </p>
+                <p className="mt-0.5 text-[11px] text-grayColor1 tabular-nums">ID {itemCode}</p>
               )}
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold whitespace-nowrap ${
-                    isPublication ? "bg-sky-50 text-sky-700" : "bg-teal-50 text-teal-700"
-                  }`}
-                >
-                  {isPublication ? "Publication" : "Product"}
-                </span>
-                {network && (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold capitalize whitespace-nowrap ${
-                      network === "psychology"
-                        ? "bg-orengeColor/10 text-orengeColor"
-                        : "bg-blueColor/10 text-blueColor"
-                    }`}
-                  >
-                    {network}
-                  </span>
-                )}
-              </div>
             </div>
           </div>
         );
