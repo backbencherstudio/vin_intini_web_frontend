@@ -35,7 +35,8 @@ import { BoostCampaignItem } from "@/types/boosting";
 import dayjs from "dayjs";
 import {
   CircleDot,
-  Eye,
+  BarChart3,
+  ChevronRight,
   FileText,
   Info,
   Loader2,
@@ -51,8 +52,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import PublicationViewModal from "../publication/PublicationViewModal";
-import AdvertismentViewModal from "./AdvertismentViewModal";
+import CampaignInsightsSheet from "./CampaignInsightsSheet";
 
 const statusOptions: Option[] = [
   { value: "all", label: "All Status" },
@@ -108,7 +108,7 @@ function AddCampaignContent() {
   const [networkFilter, setNetworkFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
-  const [preview, setPreview] = useState<{ id: number; isPublication: boolean } | null>(null);
+  const [insightsId, setInsightsId] = useState<number | null>(null);
 
   // The signed-in member's own first name for the greeting (never a placeholder name).
   const { data: profileResponse } = useGetUserProfileQuery("user");
@@ -269,8 +269,11 @@ function AddCampaignContent() {
               {item.boostable ? (
                 <button
                   type="button"
-                  onClick={() => setPreview({ id: item.boostable_id, isPublication })}
-                  title={displayName}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setInsightsId(item.id);
+                  }}
+                  title={`${displayName} — see campaign insights`}
                   className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-headerColor transition-colors hover:text-primaryColor"
                 >
                   {displayName}
@@ -464,7 +467,8 @@ function AddCampaignContent() {
         const ended = state === "completed" || state === "cancelled";
 
         return (
-          <div className="flex justify-center px-2 py-3">
+          // Clicks in the menu (even from its portal) must not also open the row.
+          <div className="flex justify-center px-2 py-3" onClick={(event) => event.stopPropagation()}>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -481,15 +485,10 @@ function AddCampaignContent() {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="z-50 w-56 bg-white p-1 shadow-lg">
-                {item.boostable && (
-                  <DropdownMenuItem
-                    className={menuItemClass}
-                    onSelect={() => setPreview({ id: item.boostable_id, isPublication })}
-                  >
-                    <Eye className="h-4 w-4" />
-                    {isPublication ? "View publication" : "View product"}
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem className={menuItemClass} onSelect={() => setInsightsId(item.id)}>
+                  <BarChart3 className="h-4 w-4" />
+                  View insights
+                </DropdownMenuItem>
                 {canPause && (
                   <DropdownMenuItem
                     className={menuItemClass}
@@ -535,14 +534,23 @@ function AddCampaignContent() {
 
   return (
     <div className="w-full space-y-6 pb-10">
-      <div className="border-b border-borderColor pb-5">
-        <h1 className="text-xl font-bold text-headerColor sm:text-2xl">
-          Advertisement Management Dashboard
-        </h1>
-        <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
-          {firstName ? `Welcome back, ${firstName}! ` : ""}Track how your boosted products and
-          publications are performing.
-        </p>
+      <div className="flex flex-col justify-between gap-3 border-b border-borderColor pb-5 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-xl font-bold text-headerColor sm:text-2xl">
+            Advertisement Management Dashboard
+          </h1>
+          <p className="mt-1 text-xs text-descriptionColor sm:text-sm">
+            {firstName ? `Welcome back, ${firstName}! ` : ""}Track how your boosted products and
+            publications are performing. Select a campaign to see its insights.
+          </p>
+        </div>
+        <Link
+          href="/mu/analytics/advertisement"
+          className="inline-flex shrink-0 items-center gap-1 self-start text-sm font-semibold text-primaryColor hover:underline sm:self-auto"
+        >
+          View full analytics
+          <ChevronRight className="h-4 w-4" />
+        </Link>
       </div>
 
       {isLoading ? (
@@ -629,6 +637,8 @@ function AddCampaignContent() {
               hover: true,
               hoverbg: "hover:bg-slate-50/70",
               border: "border-b last:border-b-0 border-x-0 border-borderColor/60",
+              rowClickable: true,
+              rowClick: (row: BoostCampaignItem) => setInsightsId(row.id),
             }}
             noDataMessage={
               hasFilters
@@ -657,25 +667,12 @@ function AddCampaignContent() {
         )}
       </div>
 
-      {preview && !preview.isPublication && (
-        <AdvertismentViewModal
-          open
-          setOpen={(open) => {
-            if (!open) setPreview(null);
-          }}
-          adId={preview.id}
-          is_owner={true}
-        />
-      )}
-      {preview && preview.isPublication && (
-        <PublicationViewModal
-          open
-          setOpen={(open) => {
-            if (!open) setPreview(null);
-          }}
-          publicationId={preview.id}
-        />
-      )}
+      <CampaignInsightsSheet
+        campaignId={insightsId}
+        onClose={() => setInsightsId(null)}
+        onAction={runAction}
+        busyId={actionLoadingId}
+      />
     </div>
   );
 }

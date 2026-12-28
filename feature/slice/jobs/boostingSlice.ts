@@ -17,6 +17,13 @@ const boostingSlice = baseApiSlice.injectEndpoints({
       }),
       providesTags: ["boosting"],
     }),
+    getBoostCampaignInsights: build.query({
+      query: (campaignId: string | number) => ({
+        url: `/industry/boost-campaigns/${campaignId}/insights`,
+        method: "GET",
+      }),
+      providesTags: ["boosting"],
+    }),
     getBoostingPosts: build.query({
       query: (params) => ({
         url: `/industry/boost-campaigns`,
@@ -106,6 +113,7 @@ export const {
   useGetBoostingPostsQuery,
   useGetBoostOrderSummaryQuery,
   useGetBoostingAdvertisementCampaignQuery,
+  useGetBoostCampaignInsightsQuery,
   usePauseBoostingCampaignMutation,
   useResumeBoostingCampaignMutation,
   useLazyGetBoostOrderSummaryQuery,
