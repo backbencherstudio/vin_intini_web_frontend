@@ -8,6 +8,8 @@ export interface CommonStateCardProps {
   badgeText?: string;
   isPositive?: boolean;
   growthText?: string;
+  /** A plain line under the number, for cards that have no growth badge. */
+  note?: React.ReactNode;
   icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
   iconBg?: string;
   iconColor?: string;
@@ -22,6 +24,7 @@ export default function CommonStateCard({
   isPositive = true,
   growthText = "From last month",
   icon: Icon,
+  note,
   iconBg,
   iconColor,
   className = "",
@@ -78,6 +81,9 @@ export default function CommonStateCard({
             <span className="text-xs text-grayColor1">{growthText}</span>
           )}
         </div>
+      )}
+      {growthPercentage === undefined && !badgeText && note && (
+        <p className="mt-2 text-xs text-grayColor1">{note}</p>
       )}
     </div>
   );
