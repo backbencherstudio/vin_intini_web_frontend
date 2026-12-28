@@ -192,7 +192,7 @@ export default function SubscriptionCards({
                     </div>
                   ) : (
                     <Link
-                      className="w-full py-2.5 px-4 block hover:shadow-md bg-primaryColor text-white font-semibold rounded-lg text-sm hover:opacity-95 transition-opacity"
+                      className="w-full py-2.5 px-4 block border border-transparent hover:shadow-md bg-primaryColor text-white font-semibold rounded-lg text-sm hover:opacity-95 transition-opacity"
                       href={planHref(plan)}
                       onClick={onPlanSelect ? () => onPlanSelect(plan) : undefined}
                     >
