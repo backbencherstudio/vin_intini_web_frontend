@@ -85,6 +85,7 @@ export default function SubscriptionCards({
   showBasicPlan?: boolean;
   /** Where a paid plan's price button goes (the home page sends visitors to sign up). */
   planHref?: (plan: any) => string;
+  /** Home page only: the subscription page renders these cards on the server, where a click handler cannot go. */
   onPlanSelect?: (plan: any) => void;
   /** Turns the Basic card's "Free" box into a link, e.g. "Join for Free" on the home page. */
   basicCta?: { label: string; href: string };
@@ -169,7 +170,7 @@ export default function SubscriptionCards({
                     <Link
                       className="w-full py-2.5 px-4 block hover:shadow-md bg-primaryColor text-white font-semibold rounded-lg text-sm hover:opacity-95 transition-opacity"
                       href={planHref(plan)}
-                      onClick={() => onPlanSelect?.(plan)}
+                      onClick={onPlanSelect ? () => onPlanSelect(plan) : undefined}
                     >
                       <div className="flex items-baseline justify-center gap-2">
                         {discount > 0 &&
