@@ -22,8 +22,14 @@ import { CalendarDays, FileText } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  usePauseBoostingCampaignMutation,
+  useResumeBoostingCampaignMutation,
+} from "@/feature/slice/jobs/boostingSlice";
 import AdvertismentStatusUpdate from "./AdvertismentStatusUpdate";
-import AdvertismentViewModal from "./AdvertismentViewModal";
+import CampaignInsightsSheet from "./CampaignInsightsSheet";
+import ProductOwnerViewModal from "./ProductOwnerViewModal";
 import ProductAction, { isProductBoosted, ProductBoostCell } from "./ProductAction";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 
@@ -37,6 +43,25 @@ export default function AdvertisementsPage() {
   const [previewProductId, setPreviewProductId] = useState<
     number | string | null
   >(null);
+  const [insightsId, setInsightsId] = useState<number | null>(null);
+  const [campaignBusyId, setCampaignBusyId] = useState<number | null>(null);
+  const [pauseCampaign] = usePauseBoostingCampaignMutation();
+  const [resumeCampaign] = useResumeBoostingCampaignMutation();
+
+  const runCampaignAction = async (campaignId: number, action: "pause" | "resume") => {
+    setCampaignBusyId(campaignId);
+    try {
+      const res =
+        action === "pause"
+          ? await pauseCampaign(campaignId).unwrap()
+          : await resumeCampaign(campaignId).unwrap();
+      toast.success(res?.message || (action === "pause" ? "Campaign paused." : "Campaign resumed."));
+    } catch (err: any) {
+      toast.error(err?.data?.message || `Failed to ${action} the campaign.`);
+    } finally {
+      setCampaignBusyId(null);
+    }
+  };
 
   useEffect(() => {
     setPage(1);
@@ -160,39 +185,14 @@ export default function AdvertisementsPage() {
               >
                 {row.product_name}
               </button>
-              <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-grayColor1">
-                {row.product_id && (
-                  <span className="shrink-0 whitespace-nowrap">
-                    Product ID{" "}
-                    <span className="font-semibold text-descriptionColor">{row.product_id}</span>
-                  </span>
-                )}
-                {row.product_id && subCategory && <span className="shrink-0">·</span>}
-                {subCategory && (
-                  <span className="truncate" title={subCategory}>
-                    {subCategory}
-                  </span>
-                )}
+              {/* Quiet grey meta lines: the table's colour is kept for status and promotion */}
+              <p className="mt-0.5 truncate text-xs text-descriptionColor" title={[productLabel(network), productLabel(industry), subCategory].filter(Boolean).join(" · ")}>
+                {[network && productLabel(network), industry && productLabel(industry), subCategory]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-              {(network || industry) && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                  {network && (
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold whitespace-nowrap ${
-                        network === "psychology"
-                          ? "bg-orengeColor/10 text-orengeColor"
-                          : "bg-blueColor/10 text-blueColor"
-                      }`}
-                    >
-                      {productLabel(network)}
-                    </span>
-                  )}
-                  {industry && (
-                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 font-medium whitespace-nowrap text-slate-700">
-                      {productLabel(industry)}
-                    </span>
-                  )}
-                </div>
+              {row.product_id && (
+                <p className="mt-0.5 text-[11px] text-grayColor1 tabular-nums">ID {row.product_id}</p>
               )}
               {row.status === "rejected" && row.rejection_reason && (
                 <p
@@ -219,7 +219,9 @@ export default function AdvertisementsPage() {
       accessor: "is_boosted",
       position: "justify-center",
       width: "150px",
-      formatter: (_: any, row: any) => <ProductBoostCell row={row} canManage={canManage} />,
+      formatter: (_: any, row: any) => (
+        <ProductBoostCell row={row} canManage={canManage} onInsights={setInsightsId} />
+      ),
     },
     {
       label: "Views",
@@ -284,7 +286,14 @@ export default function AdvertisementsPage() {
       accessor: "actions",
       position: "justify-center",
       width: "56px",
-      formatter: (_: any, row: any) => <ProductAction row={row} canManage={canManage} />,
+      formatter: (_: any, row: any) => (
+        <ProductAction
+          row={row}
+          canManage={canManage}
+          onView={setPreviewProductId}
+          onInsights={setInsightsId}
+        />
+      ),
     },
   ];
 
@@ -411,16 +420,23 @@ export default function AdvertisementsPage() {
         )}
       </div>
 
-      {previewProductId && (
-        <AdvertismentViewModal
-          open={Boolean(previewProductId)}
-          setOpen={(open) => {
-            if (!open) setPreviewProductId(null);
-          }}
-          adId={previewProductId}
-          is_owner={true}
-        />
-      )}
+      <ProductOwnerViewModal
+        key={previewProductId ?? "closed"}
+        productId={previewProductId}
+        onClose={() => setPreviewProductId(null)}
+        canManage={canManage}
+        onOpenInsights={(campaignId) => {
+          setPreviewProductId(null);
+          setInsightsId(campaignId);
+        }}
+      />
+      <CampaignInsightsSheet
+        key={insightsId ?? "none"}
+        campaignId={insightsId}
+        onClose={() => setInsightsId(null)}
+        onAction={runCampaignAction}
+        busyId={campaignBusyId}
+      />
     </div>
   );
 }

@@ -11,7 +11,6 @@ import { BarChart3, Eye, MoreVertical, Pencil, Trash2, Zap } from "lucide-react"
 import Link from "next/link";
 import { useState } from "react";
 import AdvertisementDeleteModal from "./AdvertisementDeleteModal";
-import AdvertismentViewModal from "./AdvertismentViewModal";
 
 export const PLAN_ENDED_HINT =
   "Boosting and editing need an active Industry Pro plan. Your product stays live.";
@@ -27,11 +26,14 @@ interface ProductActionProps {
   row: any;
   /** False once the owner's Industry Pro plan has ended: the product can then only be viewed or deleted. */
   canManage: boolean;
+  /** Opens the product's details, held by the page so one modal serves every row. */
+  onView?: (productId: number) => void;
+  /** Opens the insights of the product's running boost. */
+  onInsights?: (campaignId: number) => void;
 }
 
 /** Row actions of the company's product list, behind one "more" button. */
-export default function ProductAction({ row, canManage }: ProductActionProps) {
-  const [viewModalOpen, setViewModalOpen] = useState(false);
+export default function ProductAction({ row, canManage, onView, onInsights }: ProductActionProps) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const isRejected = row.status?.toLowerCase() === "rejected";
@@ -53,10 +55,19 @@ export default function ProductAction({ row, canManage }: ProductActionProps) {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="z-50 w-56 bg-white p-1 shadow-lg">
-            <DropdownMenuItem className={itemClass} onSelect={() => setViewModalOpen(true)}>
-              {isBoosted ? <BarChart3 className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              {isBoosted ? "View details & boost stats" : "View details"}
+            <DropdownMenuItem className={itemClass} onSelect={() => onView?.(row.id)}>
+              <Eye className="h-4 w-4" />
+              View details
             </DropdownMenuItem>
+            {isBoosted && row.ad_campaign_id && onInsights && (
+              <DropdownMenuItem
+                className={itemClass}
+                onSelect={() => onInsights(Number(row.ad_campaign_id))}
+              >
+                <BarChart3 className="h-4 w-4" />
+                Boost insights
+              </DropdownMenuItem>
+            )}
             {canChange ? (
               <DropdownMenuItem asChild className={itemClass}>
                 <Link href={`/mu/products/${row.id}/edit`}>
@@ -91,15 +102,6 @@ export default function ProductAction({ row, canManage }: ProductActionProps) {
         </DropdownMenu>
       </div>
 
-      {viewModalOpen && (
-        <AdvertismentViewModal
-          open={viewModalOpen}
-          setOpen={setViewModalOpen}
-          adId={row.id}
-          is_owner={true}
-        />
-      )}
-
       {deleteModalOpen && (
         <AdvertisementDeleteModal
           open={deleteModalOpen}
@@ -112,7 +114,7 @@ export default function ProductAction({ row, canManage }: ProductActionProps) {
 }
 
 /** The "Promotion" cell: the live boost with its numbers, or the button to start one. */
-export function ProductBoostCell({ row, canManage }: ProductActionProps) {
+export function ProductBoostCell({ row, canManage, onInsights }: ProductActionProps) {
   const isRejected = row.status?.toLowerCase() === "rejected";
 
   if (isProductBoosted(row)) {
@@ -121,12 +123,16 @@ export function ProductBoostCell({ row, canManage }: ProductActionProps) {
       (row.boost_days_left ? `${row.boost_days_left} days left` : null);
     const impressions = Number(row.impressions_count ?? 0);
     const clicks = Number(row.clicks_count ?? 0);
+    const canOpen = Boolean(row.ad_campaign_id && onInsights);
     return (
-      <div
-        className="flex flex-col items-center gap-1 px-2 py-3"
-        title={`${impressions.toLocaleString()} impressions • ${clicks.toLocaleString()} clicks${row.ctr_formatted ? ` • ${row.ctr_formatted} CTR` : ""}`}
+      <button
+        type="button"
+        disabled={!canOpen}
+        onClick={() => canOpen && onInsights?.(Number(row.ad_campaign_id))}
+        className="group mx-auto flex flex-col items-center gap-1 rounded-lg px-2 py-2 enabled:cursor-pointer"
+        title={canOpen ? "See how the boost is doing" : undefined}
       >
-        <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-purple-700">
+        <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-purple-700 transition-colors group-enabled:group-hover:bg-purple-100">
           <Zap className="h-3 w-3 fill-purple-600 text-purple-600" />
           Boosted
         </span>
@@ -135,7 +141,7 @@ export function ProductBoostCell({ row, canManage }: ProductActionProps) {
           {impressions.toLocaleString()} impr. · {clicks.toLocaleString()}{" "}
           {clicks === 1 ? "click" : "clicks"}
         </span>
-      </div>
+      </button>
     );
   }
 
