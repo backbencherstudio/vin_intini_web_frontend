@@ -36,8 +36,6 @@ interface InsightsData {
     reach: number;
     ctr: number;
     amount_paid: number;
-    cost_per_click: number | null;
-    cost_per_thousand_impressions: number | null;
     best_day: string | null;
     best_day_impressions: number;
   };
@@ -87,7 +85,7 @@ function DayTooltip({
   );
 }
 
-/** The side panel of one boost: its daily trend, where it was shown, reach and cost. */
+/** The side panel of one boost: its daily trend, where it was shown and its reach. */
 export default function CampaignInsightsSheet({
   campaignId,
   onClose,
@@ -341,24 +339,6 @@ export default function CampaignInsightsSheet({
               )}
             </section>
 
-            {/* What it cost */}
-            <section className="rounded-xl border border-borderColor/70">
-              <h3 className="border-b border-borderColor/70 px-4 py-2.5 text-sm font-semibold text-headerColor">
-                Cost
-              </h3>
-              <dl className="divide-y divide-borderColor/60 text-sm">
-                {[
-                  ["Amount paid", money(summary?.amount_paid)],
-                  ["Cost per click", money(summary?.cost_per_click)],
-                  ["Cost per 1,000 impressions", money(summary?.cost_per_thousand_impressions)],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between px-4 py-2.5">
-                    <dt className="text-descriptionColor">{label}</dt>
-                    <dd className="font-semibold text-headerColor tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
           </div>
         )}
       </SheetContent>

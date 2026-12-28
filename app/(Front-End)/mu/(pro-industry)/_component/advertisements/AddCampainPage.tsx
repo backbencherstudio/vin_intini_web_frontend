@@ -449,6 +449,7 @@ function AddCampaignContent() {
             value={campaignState(item)}
             options={CAMPAIGN_STATUS_LABELS}
             readOnly
+            className="w-24 justify-center"
           />
         </div>
       ),
@@ -478,7 +479,7 @@ function AddCampaignContent() {
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-grayColor1 transition-colors outline-none hover:bg-gray-100 hover:text-headerColor focus-visible:ring-2 focus-visible:ring-primaryColor/30 disabled:opacity-60 data-[state=open]:bg-gray-100 data-[state=open]:text-headerColor"
                 >
                   {isBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin" />
                   ) : (
                     <MoreVertical className="h-4.5 w-4.5" />
                   )}
