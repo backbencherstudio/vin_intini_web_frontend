@@ -2,7 +2,6 @@
 
 import { jobsMenuItems } from "@/components/reusable/Allmenus";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
-import { LineChartIcon } from "@/public/svgIcons/Icons";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -43,18 +42,6 @@ function JobsLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
               {item.label}
             </Link>
           ))}
-          <Link
-            href={`/mu/jobs/my-applications`}
-            onClick={onItemClick}
-            className={`flex items-center gap-3 p-2 text-sm rounded-md transition ${
-              isActive(`/mu/jobs/my-applications`)
-                ? "text-headerColor bg-lightGreenColor font-medium"
-                : "text-grayColor1 hover:text-headerColor hover:bg-gray-50"
-            }`}
-          >
-            <LineChartIcon className="w-4.5 h-4.5" />
-            My Applications
-          </Link>
         </div>
 
         {/* Industry Pro members post jobs and, since 2026-12-28, apply to them too. */}

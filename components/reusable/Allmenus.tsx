@@ -11,6 +11,7 @@ import {
   GroupUserIcon,
   HomeIcon,
   JobsIcon,
+  LineChartIcon,
   MenueArrowDownIcon,
   MessageIcon,
   MultiUserIcon,
@@ -116,18 +117,30 @@ export const jobsMenuItems: MenuItem[] = [
     slug: "/mu/jobs/recommended-jobs",
     icon: RecommendedJobIcon,
   },
-  { label: "Saved job", slug: "/mu/jobs/saved-jobs", icon: SaveJobIcon },
+  { label: "Saved Jobs", slug: "/mu/jobs/saved-jobs", icon: SaveJobIcon },
+  {
+    label: "My Applications",
+    slug: "/mu/jobs/my-applications",
+    icon: LineChartIcon,
+  },
 ];
 
 export function getProIndustryMenuItems(
   industryId?: string | number | null,
 ): MenuItem[] {
   return [
-    {
-      label: "Industry Profile",
-      slug: `/mu/industry-profile/${industryId ?? ""}`,
-      icon: HiOutlineBuildingOffice2,
-    },
+    // An Industry Pro member without a company page yet gets the page to create one.
+    industryId
+      ? {
+          label: "Industry Profile",
+          slug: `/mu/industry-profile/${industryId}`,
+          icon: HiOutlineBuildingOffice2,
+        }
+      : {
+          label: "Create Company Page",
+          slug: "/mu/create-company-page",
+          icon: HiOutlineBuildingOffice2,
+        },
     {
       label: "Recruiter Dashboard",
       slug: "/mu/recruiter-dashboard",

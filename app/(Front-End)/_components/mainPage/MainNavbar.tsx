@@ -21,7 +21,7 @@ import { useGetIndustryUnreadMessagesCountQuery } from "@/feature/slice/message/
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { cn, scrollToTop } from "@/lib/utils";
 import mainLogo from "@/public/logo.png";
-import { PublicationsMenueIcon } from "@/public/svgIcons/Icons";
+import { PencileIcon, PublicationsMenueIcon } from "@/public/svgIcons/Icons";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -68,9 +68,26 @@ export default function MainNavbar() {
     return pathname.startsWith(href);
   };
 
-  const proIndustryMenuItems = getProIndustryMenuItems(
-    user?.industry?.company?.id,
-  );
+  const companyId = user?.industry?.company?.id;
+  const proIndustryMenuItems = getProIndustryMenuItems(companyId);
+  // The drawer shows everything the desktop dashboard sidebar does, its "Industry Settings" too.
+  const mobileProIndustryItems: MenuItem[] = companyId
+    ? [
+        ...proIndustryMenuItems,
+        {
+          label: "Edit Industry",
+          slug: `/mu/create-company-page/${companyId}`,
+          icon: PencileIcon,
+        },
+      ]
+    : proIndustryMenuItems;
+
+  /** A drawer link is current on its own page and the pages under it (a job, a product...). */
+  const isLinkActive = (slug: string): boolean => {
+    const path = slug.split("?")[0];
+    if (path === "/mu/jobs" || path === "/mu/home") return pathname === path;
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -83,7 +100,7 @@ export default function MainNavbar() {
       setOpenMobileDropdownSlug("mobile-jobs");
       return;
     }
-    if (proIndustryMenuItems.some((item) => pathname.startsWith(item.slug))) {
+    if (mobileProIndustryItems.some((item) => isLinkActive(item.slug))) {
       setOpenMobileDropdownSlug("mobile-pro-industry");
       return;
     }
@@ -99,7 +116,8 @@ export default function MainNavbar() {
       (item) => item.isDropdown && pathname.startsWith(item.slug),
     );
     setOpenMobileDropdownSlug(activeDropdown ? activeDropdown.slug : null);
-  }, [menuOpen, pathname, user?.industry?.company?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the menu lists follow companyId
+  }, [menuOpen, pathname, companyId]);
 
   const renderMobileSection = (
     title: string,
@@ -121,7 +139,7 @@ export default function MainNavbar() {
           }
           className={cn(
             "flex w-full items-center justify-between gap-2 rounded-sm p-2 text-base",
-            items.some((item) => isActive(item.slug))
+            items.some((item) => isLinkActive(item.slug))
               ? "bg-whiteColor text-primaryColor"
               : "text-white",
           )}
@@ -146,7 +164,7 @@ export default function MainNavbar() {
                 href={item.slug}
                 className={cn(
                   "flex items-center gap-2 rounded-sm p-1.5 text-sm transition hover:bg-white hover:text-primaryColor",
-                  pathname === item.slug
+                  isLinkActive(item.slug)
                     ? "bg-whiteColor text-primaryColor"
                     : "text-white/90",
                 )}
@@ -388,7 +406,7 @@ export default function MainNavbar() {
                 prefetch={false}
                 className={cn(
                   "flex items-center gap-2 p-2 rounded-sm text-base",
-                  pathname === item.slug
+                  isLinkActive(item.slug)
                     ? "text-primaryColor bg-whiteColor"
                     : "text-white",
                 )}
@@ -424,7 +442,7 @@ export default function MainNavbar() {
               "Industry Pro Dashboard",
               "mobile-pro-industry",
               sectionMenuIcons.proIndustry,
-              proIndustryMenuItems,
+              mobileProIndustryItems,
             )}
           {renderMobileSection(
             "My Items",
