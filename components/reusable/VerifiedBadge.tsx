@@ -17,8 +17,10 @@ export default function VerifiedBadge({ show, className }: VerifiedBadgeProps) {
   }
 
   return (
+    // "relative" keeps the hidden "Verified" text inside the badge: without it the text is
+    // placed against an outer box and, inside a scrolling table, widens the whole page on phones.
     <span
-      className="inline-flex shrink-0 items-center align-middle"
+      className="relative inline-flex shrink-0 items-center align-middle"
       title="Verified"
     >
       <VerifyBadgeIcon className={cn("h-4 w-4 text-primaryColor", className)} />
