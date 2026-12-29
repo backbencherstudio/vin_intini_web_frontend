@@ -880,6 +880,8 @@ export default function IndustryMessageModal({
                               isIndustry
                               currentUserId={currentUserId}
                               otherUserName={industryData?.name || "Company"}
+                              otherUserAvatar={industryData?.logo}
+                              myAvatar={profileData?.user?.profile_image_url}
                               onReact={handleReact}
                               onReply={(targetMsg) => setReplyTo(targetMsg)}
                               onRequestDelete={(targetMsg) => setPendingDeleteMsg(targetMsg)}

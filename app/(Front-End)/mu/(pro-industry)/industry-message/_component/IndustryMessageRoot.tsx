@@ -826,6 +826,16 @@ function IndustryMessageRoot({
                     isIndustry
                     currentUserId={currentUserId}
                     otherUserName={activeParticipant?.name || "User"}
+                    otherUserAvatar={
+                      isIndustryView
+                        ? targetParticipant?.profile_image_url
+                        : conversation?.industry?.logo
+                    }
+                    myAvatar={
+                      isIndustryView
+                        ? conversation?.industry?.logo
+                        : profileData?.user?.profile_image_url
+                    }
                     onReact={handleReact}
                     onReply={(targetMsg) => setReplyTo(targetMsg)}
                     onRequestDelete={(targetMsg) => setPendingDeleteMsg(targetMsg)}

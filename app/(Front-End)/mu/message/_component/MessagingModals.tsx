@@ -124,6 +124,10 @@ export interface PreviewImageTarget {
   mediaType?: "image" | "video";
   messageId?: number | string | null;
   isIndustry?: boolean;
+  /** Who sent it ("You" for the viewer's own messages); shown instead of the file name. */
+  senderName?: string | null;
+  senderAvatar?: string | null;
+  sentAt?: string | null;
 }
 
 interface ImageLightboxModalProps {
@@ -131,11 +135,17 @@ interface ImageLightboxModalProps {
   onClose: () => void;
 }
 
-function formatLightboxBytes(bytes?: number | null): string {
-  if (!bytes || bytes <= 0) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+function formatLightboxSentAt(value?: string | null): string {
+  if (!value) return "";
+  const sent = dayjs(value);
+  if (!sent.isValid()) return "";
+  if (sent.isSame(dayjs(), "day")) return `Today at ${sent.format("h:mm A")}`;
+  if (sent.isSame(dayjs().subtract(1, "day"), "day")) {
+    return `Yesterday at ${sent.format("h:mm A")}`;
+  }
+  return sent.format(
+    sent.isSame(dayjs(), "year") ? "MMM D [at] h:mm A" : "MMM D, YYYY [at] h:mm A",
+  );
 }
 
 export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) {
@@ -262,9 +272,10 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
 
   if (!resolved || typeof document === "undefined") return null;
 
-  const sizeLabel = formatLightboxBytes(resolved.fileSize);
-  const displayName =
-    resolved.fileName || (isVideo ? "Video attachment" : "Image preview");
+  const senderName = resolved.senderName?.trim() || "";
+  const sentAtLabel = formatLightboxSentAt(resolved.sentAt);
+  const mediaLabel = isVideo ? "Video" : "Photo";
+  const displayName = senderName ? `${mediaLabel} from ${senderName}` : mediaLabel;
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -348,28 +359,34 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
         className="h-16 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-white/10 bg-black/45 shrink-0"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/10 flex items-center justify-center text-white/90 shrink-0">
-            {isVideo ? (
-              <Film className="w-4 h-4" />
-            ) : (
-              <ImageIcon className="w-4 h-4" />
-            )}
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-white truncate max-w-[140px] sm:max-w-xs md:max-w-md">
-              {displayName}
-            </p>
-            <p className="text-[11px] text-white/55 flex items-center gap-1.5">
-              <span className="uppercase tracking-wide font-semibold">
-                {isVideo ? "Video" : "Image"}
-              </span>
-              {sizeLabel && (
-                <>
-                  <span>·</span>
-                  <span>{sizeLabel}</span>
-                </>
+          {senderName && resolved.senderAvatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={resolved.senderAvatar}
+              alt=""
+              draggable={false}
+              className="w-9 h-9 rounded-full object-cover bg-white/10 ring-1 ring-white/15 shrink-0"
+            />
+          ) : senderName ? (
+            <div className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/15 flex items-center justify-center text-sm font-semibold text-white shrink-0">
+              {senderName.charAt(0).toUpperCase()}
+            </div>
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center text-white/90 shrink-0">
+              {isVideo ? (
+                <Film className="w-4 h-4" />
+              ) : (
+                <ImageIcon className="w-4 h-4" />
               )}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white truncate max-w-[140px] sm:max-w-xs md:max-w-md">
+              {senderName || mediaLabel}
             </p>
+            {sentAtLabel && (
+              <p className="text-xs text-white/60 truncate">{sentAtLabel}</p>
+            )}
           </div>
         </div>
 

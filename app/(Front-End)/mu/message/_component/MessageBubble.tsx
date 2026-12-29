@@ -20,6 +20,9 @@ interface MessageBubbleProps {
   isIndustry?: boolean;
   currentUserId?: number | string;
   otherUserName?: string;
+  /** Avatars for the media viewer header (who sent the photo / video). */
+  otherUserAvatar?: string | null;
+  myAvatar?: string | null;
   onReact: (messageId: number, emoji: string) => void;
   onReply?: (msg: any) => void;
   onRequestDelete?: (msg: any) => void;
@@ -209,6 +212,8 @@ export default function MessageBubble({
   isIndustry = false,
   currentUserId,
   otherUserName,
+  otherUserAvatar,
+  myAvatar,
   onReact,
   onViewFile,
   onPreviewImage,
@@ -274,6 +279,9 @@ export default function MessageBubble({
         mediaType: isVideo ? "video" : "image",
         messageId: msg?.id,
         isIndustry,
+        senderName: msg?.is_mine ? "You" : otherUserName || null,
+        senderAvatar: msg?.is_mine ? myAvatar || null : otherUserAvatar || null,
+        sentAt: msg?.created_at || null,
       });
       return;
     }

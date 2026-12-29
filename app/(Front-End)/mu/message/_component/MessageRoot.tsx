@@ -910,6 +910,8 @@ function MessageRoot() {
                         canInteract={!isBlocked}
                         currentUserId={currentUserId}
                         otherUserName={conversation?.other_user?.name}
+                        otherUserAvatar={conversation?.other_user?.profile_image_url}
+                        myAvatar={profileData?.user?.profile_image_url}
                         onReact={handleReactMessage}
                         onReply={(targetMsg) => setReplyTo(targetMsg)}
                         onRequestDelete={(targetMsg) => setPendingDeleteMsg(targetMsg)}
