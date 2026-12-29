@@ -64,6 +64,10 @@ type SponsoredAd = {
 const MAX_IMAGE_RATIO = 1.91;
 const MIN_IMAGE_RATIO = 1;
 const VISIBLE_TAGS = 3;
+/** Keeps a square picture from filling the whole screen on a desktop feed. */
+const MAX_FRAME_HEIGHT = 480;
+/** A small picture may grow this much at most, so it stays sharp. */
+const MAX_UPSCALE = 1.5;
 
 function PostAddedCard({
   ad,
@@ -86,7 +90,12 @@ function PostAddedCard({
     ad.image_url || fallbackProductImage,
   );
   // The frame follows the image's own shape once it has loaded, so nothing is cropped.
-  const [imageRatio, setImageRatio] = useState(MAX_IMAGE_RATIO);
+  const [imageSize, setImageSize] = useState<{ w: number; h: number } | null>(
+    null,
+  );
+  const imageRatio = imageSize
+    ? Math.min(MAX_IMAGE_RATIO, Math.max(MIN_IMAGE_RATIO, imageSize.w / imageSize.h))
+    : MAX_IMAGE_RATIO;
   const [sendClick] = useAdvertisementsClickMutation();
   const [sendImpression] = useAdvertisementsImpressionMutation();
   const [likeIndustryProduct] = useLikebyIndustryProductMutation();
@@ -352,7 +361,12 @@ function PostAddedCard({
         {ad.image_url && !ad.image_url.toLowerCase().endsWith(".pdf") ? (
           <div
             className="relative w-full overflow-hidden border-y border-borderColor bg-slate-100"
-            style={{ aspectRatio: imageRatio }}
+            style={{
+              aspectRatio: imageRatio,
+              maxHeight: imageSize
+                ? Math.min(MAX_FRAME_HEIGHT, imageSize.h * MAX_UPSCALE)
+                : MAX_FRAME_HEIGHT,
+            }}
           >
             {/* A soft blur of the same picture fills the frame around a small or square image. */}
             <Image
@@ -372,19 +386,21 @@ function PostAddedCard({
               priority={priority}
               loading={priority ? "eager" : "lazy"}
               sizes="(max-width: 768px) 100vw, 600px"
-              // Natural size, never stretched past it, and never cropped.
-              style={{ width: "auto", height: "auto" }}
-              className="absolute inset-0 m-auto max-h-full max-w-full object-contain"
+              // Fits the frame without cropping; a small picture grows at most 1.5x.
+              style={
+                imageSize
+                  ? {
+                      maxWidth: `min(100%, ${imageSize.w * MAX_UPSCALE}px)`,
+                      maxHeight: `min(100%, ${imageSize.h * MAX_UPSCALE}px)`,
+                    }
+                  : undefined
+              }
+              className="absolute inset-0 h-full w-full m-auto object-contain"
               unoptimized
               onLoad={(event) => {
                 const { naturalWidth, naturalHeight } = event.currentTarget;
                 if (!naturalWidth || !naturalHeight) return;
-                setImageRatio(
-                  Math.min(
-                    MAX_IMAGE_RATIO,
-                    Math.max(MIN_IMAGE_RATIO, naturalWidth / naturalHeight),
-                  ),
-                );
+                setImageSize({ w: naturalWidth, h: naturalHeight });
               }}
               onError={() => setProductImage(fallbackProductImage)}
             />
