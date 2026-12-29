@@ -196,11 +196,16 @@ export async function startBackgroundPostUpload(
           resolve({ success: true });
         }
       } else {
-        let errorMsg = "Failed to publish post.";
-        try {
-          const res = JSON.parse(xhr.responseText);
-          errorMsg = res?.message || errorMsg;
-        } catch {}
+        let errorMsg = config.labels ? "Could not save. Please try again." : "Failed to publish post.";
+        if (xhr.status === 413) {
+          // The web server refuses the whole request before the app sees it (an HTML page, not JSON).
+          errorMsg = "This upload is too large. Keep all files together under 200 MB.";
+        } else {
+          try {
+            const res = JSON.parse(xhr.responseText);
+            errorMsg = res?.message || errorMsg;
+          } catch {}
+        }
         store.dispatch(setError(errorMsg));
         toast.error(errorMsg);
         reject(new Error(errorMsg));

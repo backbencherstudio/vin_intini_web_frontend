@@ -480,6 +480,9 @@ function SortableTeamItem({
   );
 }
 
+/** nginx and PHP accept 200 MB per request; keep half a megabyte for the text fields. */
+const MAX_SAVE_UPLOAD_BYTES = 200 * 1024 * 1024 - 512 * 1024;
+
 const UNSAVED_CHANGES_PROMPT =
   "You have unsaved changes. Leave without saving? Your changes will be lost.";
 
@@ -1534,6 +1537,18 @@ export default function ContentPages() {
       });
 
       const videoFiles = Object.values(rowVideoUploads);
+      // The server takes at most 200 MB per save, all files together (videos, thumbnails, photos).
+      const totalUploadBytes =
+        videoFiles.reduce((sum, file) => sum + file.size, 0) +
+        uploads.reduce((sum, upload) => sum + upload.file.size, 0) +
+        (slug === "about-us" && founderPhoto ? founderPhoto.size : 0);
+      if (totalUploadBytes > MAX_SAVE_UPLOAD_BYTES) {
+        toast.error(
+          `These files add up to ${formatUploadFileSize(totalUploadBytes)}. One save can upload up to 200 MB in total: save the video first, then the other images.`,
+          { duration: 7000 },
+        );
+        return;
+      }
       if (videoFiles.length > 0) {
         // Video files upload with live progress in the dock and are optimized like post videos.
         const totalVideoBytes = videoFiles.reduce((sum, file) => sum + file.size, 0);
