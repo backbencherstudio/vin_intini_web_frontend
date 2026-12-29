@@ -13,7 +13,7 @@ import {
 import emptyImage from "@/public/empty_user.jpg";
 import { LikeIcon, OpenEyeIcon } from "@/public/svgIcons/Icons";
 import fallbackProductImage from "@/public/xray.jpg";
-import { ExternalLink, FileText, Globe2, Tag } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -60,6 +60,11 @@ type SponsoredAd = {
   is_new_release?: boolean;
 };
 
+/** Wide images keep their shape; square and tall ones are shown whole in a square frame. */
+const MAX_IMAGE_RATIO = 1.91;
+const MIN_IMAGE_RATIO = 1;
+const VISIBLE_TAGS = 3;
+
 function PostAddedCard({
   ad,
   priority = false,
@@ -80,6 +85,8 @@ function PostAddedCard({
   const [productImage, setProductImage] = useState(
     ad.image_url || fallbackProductImage,
   );
+  // The frame follows the image's own shape once it has loaded, so nothing is cropped.
+  const [imageRatio, setImageRatio] = useState(MAX_IMAGE_RATIO);
   const [sendClick] = useAdvertisementsClickMutation();
   const [sendImpression] = useAdvertisementsImpressionMutation();
   const [likeIndustryProduct] = useLikebyIndustryProductMutation();
@@ -291,11 +298,17 @@ function PostAddedCard({
                 Sponsored
               </span>
             )}
-            <p className="truncate text-xs flex items-center gap-1 text-slate-500">
-              {ad.industry?.tagline || ad.creator?.title || "Sponsored"}
-              <Globe2 className="inline h-3 w-3 shrink-0" />
+            <p className="mt-0.5 truncate text-xs text-slate-500">
+              <span className="font-medium text-slate-600">Promoted</span>
+              {(ad.industry?.tagline || ad.creator?.title) && (
+                <>
+                  <span className="mx-1" aria-hidden="true">
+                    ·
+                  </span>
+                  {ad.industry?.tagline || ad.creator?.title}
+                </>
+              )}
             </p>
-            <p className="text-xs font-medium text-primaryColor">Promoted</p>
           </div>
         </div>
         {ad.industry?.id && (
@@ -303,7 +316,7 @@ function PostAddedCard({
             type="button"
             onClick={handleFollow}
             disabled={isFollowing || isFollowingIndustry}
-            className="h-8 rounded-full border border-primaryColor px-3 text-sm font-medium text-primaryColor transition hover:bg-primaryColor hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-8 shrink-0 cursor-pointer rounded-full border border-primaryColor px-3.5 text-sm font-medium text-primaryColor transition hover:bg-primaryColor hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isFollowingIndustry
               ? "Updating..."
@@ -314,9 +327,9 @@ function PostAddedCard({
         )}
       </div>
 
-      <div className="px-3 pb-3">
-        {description && (
-          <div className="mt-2 text-sm leading-6 text-headerColor">
+      {description && (
+        <div className="px-3 pb-3">
+          <div className="text-sm leading-6 text-headerColor">
             {isExpanded ? description : shortDescription}
             {description.length > 180 && (
               <button
@@ -328,8 +341,8 @@ function PostAddedCard({
               </button>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <button
         type="button"
@@ -337,18 +350,45 @@ function PostAddedCard({
         className="block w-full text-left cursor-pointer"
       >
         {ad.image_url && !ad.image_url.toLowerCase().endsWith(".pdf") ? (
-          <Image
-            src={productImage}
-            alt={ad.product_name || ad.title || "Sponsored item"}
-            width={1200}
-            height={628}
-            priority={priority}
-            loading={priority ? "eager" : "lazy"}
-            sizes="(max-width: 768px) 100vw, 600px"
-            className="h-auto aspect-[1.91/1] w-full object-cover"
-            unoptimized
-            onError={() => setProductImage(fallbackProductImage)}
-          />
+          <div
+            className="relative w-full overflow-hidden border-y border-borderColor bg-slate-100"
+            style={{ aspectRatio: imageRatio }}
+          >
+            {/* A soft blur of the same picture fills the frame around a small or square image. */}
+            <Image
+              src={productImage}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="(max-width: 768px) 100vw, 600px"
+              className="scale-110 object-cover opacity-60 blur-2xl"
+              unoptimized
+            />
+            <Image
+              src={productImage}
+              alt={ad.product_name || ad.title || "Sponsored item"}
+              width={1200}
+              height={1200}
+              priority={priority}
+              loading={priority ? "eager" : "lazy"}
+              sizes="(max-width: 768px) 100vw, 600px"
+              // Natural size, never stretched past it, and never cropped.
+              style={{ width: "auto", height: "auto" }}
+              className="absolute inset-0 m-auto max-h-full max-w-full object-contain"
+              unoptimized
+              onLoad={(event) => {
+                const { naturalWidth, naturalHeight } = event.currentTarget;
+                if (!naturalWidth || !naturalHeight) return;
+                setImageRatio(
+                  Math.min(
+                    MAX_IMAGE_RATIO,
+                    Math.max(MIN_IMAGE_RATIO, naturalWidth / naturalHeight),
+                  ),
+                );
+              }}
+              onError={() => setProductImage(fallbackProductImage)}
+            />
+          </div>
         ) : (
           <div className="w-full aspect-[2.4/1] bg-gradient-to-r from-teal-500/10 via-teal-500/5 to-cyan-500/10 border-y border-borderColor p-6 flex flex-col justify-center items-center text-center">
             <div className="w-12 h-12 rounded-xl bg-white shadow-xs border border-borderColor flex items-center justify-center text-primaryColor mb-2.5">
@@ -364,81 +404,89 @@ function PostAddedCard({
         )}
       </button>
 
-      <div className="border-t bg-slate-50 p-3">
-        <div className="flex items-start justify-between gap-3">
+      <div className="p-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs text-slate-500">
-              {ad.destination_domain ||
-                (ad.ad_type === "publication"
-                  ? "Research Publication"
-                  : "Product")}{" "}
-              {ad.ad_type !== "publication" && ad.product_code && (
-                <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5">
-                  ID: #{ad.product_code}
-                </span>
-              )}
-              {ad.is_new_release && (
-                <span className="ml-1 text-orange-600">🔥 New</span>
-              )}
-            </p>
             <button
               type="button"
               onClick={openDestination}
-              className="mt-1 text-left text-base font-bold text-slate-900 hover:text-primaryColor cursor-pointer"
+              className="line-clamp-2 cursor-pointer text-left text-[15px] font-semibold leading-snug text-slate-900 hover:text-primaryColor"
             >
               {ad.product_name || ad.title}
             </button>
-            {(ad.section_name || ad.category_name) && (
-              <p className="mt-1 text-xs text-cyan-700">
-                {ad.section_name}
-                {ad.section_name && ad.category_name && " • "}
-                {ad.category_name}
-              </p>
-            )}
+            <p className="mt-0.5 truncate text-xs text-slate-500">
+              {ad.destination_domain ||
+                (ad.ad_type === "publication"
+                  ? "Research Publication"
+                  : "Product")}
+              {(ad.section_name || ad.category_name) && (
+                <>
+                  <span className="mx-1" aria-hidden="true">
+                    ·
+                  </span>
+                  {[ad.section_name, ad.category_name]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </>
+              )}
+              {ad.is_new_release && (
+                <span className="ml-1.5 font-medium text-orange-600">New</span>
+              )}
+            </p>
           </div>
           <button
             type="button"
             onClick={openDestination}
-            className="flex shrink-0 items-center gap-1 rounded-md bg-primaryColor px-3 py-2 text-xs font-semibold text-white cursor-pointer hover:bg-primaryColor/90 transition shadow-xs"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-primaryColor px-4 py-2 text-xs font-semibold text-white transition hover:bg-primaryColor/90"
           >
             {ad.cta_text ||
               (ad.ad_type === "publication"
                 ? "View Publication"
-                : "View Product")}{" "}
+                : "View Product")}
             <ExternalLink className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {ad.tags && ad.tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {ad.tags.map((tag) => (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {ad.tags.slice(0, VISIBLE_TAGS).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-xs text-slate-600"
+                className="max-w-[12rem] truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600"
               >
-                <Tag className="h-3 w-3" />#{tag}
+                #{tag}
               </span>
             ))}
+            {ad.tags.length > VISIBLE_TAGS && (
+              <span
+                className="text-xs text-slate-500"
+                title={ad.tags.slice(VISIBLE_TAGS).map((t) => `#${t}`).join(" ")}
+              >
+                +{ad.tags.length - VISIBLE_TAGS}
+              </span>
+            )}
           </div>
         )}
+      </div>
 
-        <div className="mt-3 flex items-center justify-between border-t pt-3">
-          <button
-            type="button"
-            onClick={handleLike}
-            className={`flex items-center gap-2 text-sm transition-colors ${
-              isLiked ? "text-primaryColor" : "text-headerColor/90"
-            }`}
-          >
-            <LikeIcon className="h-5 w-5" />
-            <span>{likesCount}</span>
-            <span>Likes</span>
-          </button>
-          <div className="flex items-center gap-2 text-sm text-headerColor/90">
-            <OpenEyeIcon className="h-5 w-5" />
-            <span>{ad.views_count || 0}</span>
-            <span>Views</span>
-          </div>
+      <div className="flex items-center justify-between border-t border-borderColor px-3 py-2">
+        <button
+          type="button"
+          onClick={handleLike}
+          aria-pressed={isLiked}
+          className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium transition hover:bg-slate-50 ${
+            isLiked ? "text-primaryColor" : "text-slate-600"
+          }`}
+        >
+          <LikeIcon className="h-[18px] w-[18px]" />
+          {isLiked ? "Liked" : "Like"}
+          {likesCount > 0 && (
+            <span className="font-normal text-slate-500">· {likesCount}</span>
+          )}
+        </button>
+        <div className="flex items-center gap-1.5 px-2 text-xs text-slate-500">
+          <OpenEyeIcon className="h-4 w-4" />
+          {ad.views_count || 0} {Number(ad.views_count) === 1 ? "view" : "views"}
         </div>
       </div>
     </article>
