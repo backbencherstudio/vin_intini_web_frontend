@@ -1,5 +1,6 @@
 "use client";
 
+import AdvertismentViewModal from "@/app/(Front-End)/mu/(pro-industry)/_component/advertisements/AdvertismentViewModal";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import {
   useFollowIndustryMutation,
@@ -16,6 +17,7 @@ import fallbackProductImage from "@/public/xray.jpg";
 import { ExternalLink, FileText } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 type SponsoredAd = {
@@ -76,7 +78,19 @@ function PostAddedCard({
   ad: SponsoredAd;
   priority?: boolean;
 }) {
+  const router = useRouter();
   const cardRef = useRef<HTMLElement | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [viewsCount, setViewsCount] = useState(Number(ad.views_count || 0));
+  const isPublication =
+    ad.ad_type === "publication" || Boolean(ad.publication_id);
+  const publicationHref = ad.product_id
+    ? `/mu/${
+        String(ad.network_type || "").toLowerCase() === "neuroscience"
+          ? "neuroscience-network"
+          : "psychology-network"
+      }/industry/publications/${ad.product_id}`
+    : null;
   const impressionSentRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasUserScrolledRef = useRef(false);
@@ -115,7 +129,9 @@ function PostAddedCard({
     setCompanyLogo(ad.industry?.logo || ad.creator?.profile_image || emptyImage);
     setProductImage(ad.image_url || fallbackProductImage);
     setIsFollowing(Boolean(ad.industry?.is_following));
+    setViewsCount(Number(ad.views_count || 0));
   }, [
+    ad.views_count,
     ad.industry?.logo,
     ad.creator?.profile_image,
     ad.image_url,
@@ -206,6 +222,25 @@ function PostAddedCard({
     };
   }, [ad.ad_campaign_id, sendImpression]);
 
+  /** Opening the details counts as an ad click too (the server ignores repeats within 30 s). */
+  const openDetails = (event: React.MouseEvent) => {
+    event.preventDefault();
+    if (!ad.product_id || (isPublication && !publicationHref)) {
+      void openDestination(event);
+      return;
+    }
+    sendClick({ id: ad.ad_campaign_id, placement: "newsfeed" })
+      .unwrap()
+      .catch((error) =>
+        console.error("Failed to record advertisement click:", error),
+      );
+    if (isPublication && publicationHref) {
+      router.push(publicationHref);
+    } else {
+      setDetailsOpen(true);
+    }
+  };
+
   const openDestination = async (event: React.MouseEvent) => {
     event.preventDefault();
     try {
@@ -223,8 +258,8 @@ function PostAddedCard({
     }
   };
 
-  const handleLike = async (event: React.MouseEvent) => {
-    event.stopPropagation();
+  const handleLike = async (event?: React.MouseEvent) => {
+    event?.stopPropagation();
     if (!ad.product_id) return;
 
     const previousLiked = isLiked;
@@ -355,7 +390,8 @@ function PostAddedCard({
 
       <button
         type="button"
-        onClick={openDestination}
+        onClick={openDetails}
+        aria-label={`See details: ${ad.product_name || ad.title || "sponsored item"}`}
         className="block w-full text-left cursor-pointer"
       >
         {ad.image_url && !ad.image_url.toLowerCase().endsWith(".pdf") ? (
@@ -425,7 +461,7 @@ function PostAddedCard({
           <div className="min-w-0">
             <button
               type="button"
-              onClick={openDestination}
+              onClick={openDetails}
               className="line-clamp-2 cursor-pointer text-left text-[15px] font-semibold leading-snug text-slate-900 hover:text-primaryColor"
             >
               {ad.product_name || ad.title}
@@ -502,9 +538,22 @@ function PostAddedCard({
         </button>
         <div className="flex items-center gap-1.5 px-2 text-xs text-slate-500">
           <OpenEyeIcon className="h-4 w-4" />
-          {ad.views_count || 0} {Number(ad.views_count) === 1 ? "view" : "views"}
+          {viewsCount} {viewsCount === 1 ? "view" : "views"}
         </div>
       </div>
+
+      {!isPublication && ad.product_id && (
+        <AdvertismentViewModal
+          open={detailsOpen}
+          setOpen={setDetailsOpen}
+          adId={ad.product_id}
+          is_owner={false}
+          isLiked={isLiked}
+          likesCount={likesCount}
+          onToggleLike={() => void handleLike()}
+          onViewsUpdated={setViewsCount}
+        />
+      )}
     </article>
   );
 }
