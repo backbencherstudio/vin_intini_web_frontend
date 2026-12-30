@@ -347,6 +347,7 @@ export default function MessageBubble({
               <MessageReactions
                 reactions={msg?.reactions}
               myReaction={msg?.my_reaction}
+              currentUserId={currentUserId}
                 variant="receiver"
                 canInteract={canInteract && !isOptimistic}
                 onReact={(emoji) => onReact(msg.id, emoji)}
@@ -431,6 +432,7 @@ export default function MessageBubble({
             <MessageReactions
               reactions={msg?.reactions}
               myReaction={msg?.my_reaction}
+              currentUserId={currentUserId}
               variant="sender"
               canInteract={canInteract && !isOptimistic}
               onReact={(emoji) => onReact(msg.id, emoji)}
