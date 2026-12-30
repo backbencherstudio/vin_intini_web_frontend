@@ -789,7 +789,7 @@ function MessageRoot() {
           data: { reaction: emoji },
         }).unwrap();
         if (res?.reactions) {
-          updateMessageReactions(messageId, res.reactions);
+          updateMessageReactions(messageId, res.reactions, res?.my_reaction ?? null);
         }
       } catch (error) {
         console.error("Failed to react to message", error);

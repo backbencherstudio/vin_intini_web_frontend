@@ -160,10 +160,17 @@ export function useConversationMessages(
   }, []);
 
   const updateMessageReactions = useCallback(
-    (messageId: any, reactions: any[]) => {
+    // myReaction only from my own react call; a live event carries the reactor's, not mine.
+    (messageId: any, reactions: any[], myReaction?: string | null) => {
       setChatMessages((prev) =>
         prev.map((m) =>
-          Number(m.id) === Number(messageId) ? { ...m, reactions } : m,
+          Number(m.id) === Number(messageId)
+            ? {
+                ...m,
+                reactions,
+                ...(myReaction !== undefined ? { my_reaction: myReaction } : {}),
+              }
+            : m,
         ),
       );
     },
