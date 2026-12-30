@@ -27,7 +27,7 @@ export default function FAQ() {
                 </div>
 
                 {/* FAQ Accordion */}
-                <Accordion type="single" collapsible defaultValue="item-3" className="space-y-3">
+                <Accordion type="single" collapsible defaultValue={`item-${item[0].question}`} className="space-y-3">
                     {item.map((faq, index) => (
                         <AccordionItem
                             key={faq.question}
