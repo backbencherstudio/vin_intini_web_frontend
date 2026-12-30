@@ -3,7 +3,6 @@ import dayjs from "dayjs";
 import { useEffect, useRef, type MouseEvent, type TouchEvent } from "react";
 import {
   Check,
-  CheckCheck,
   Image as ImageIcon,
   MoreVertical,
   RotateCcw,
@@ -420,9 +419,9 @@ export default function MessageBubble({
               ) : (
                 <>
                   <span>{dayjs(msg?.created_at).format(TIME_FORMAT)}</span>
-                  {msg.is_seen ? (
-                    <CheckCheck className="w-3.5 h-3.5 text-primaryColor" aria-label="Seen" />
-                  ) : (
+                  {/* Sent, not seen yet. Once seen, the other member's photo shows under
+                      the newest message of mine they have seen (SeenAvatar). */}
+                  {!msg.is_seen && (
                     <Check className="w-3.5 h-3.5 text-[#689199]" aria-label="Sent" />
                   )}
                 </>

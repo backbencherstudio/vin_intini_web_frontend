@@ -42,7 +42,6 @@ import {
   ArrowRight,
   Building2,
   Check,
-  CheckCheck,
   Loader2,
   ShieldBan,
   Trash2,
@@ -594,9 +593,13 @@ function MessageUserSection() {
                           </span>
                         ) : row?.last_message?.is_mine ? (
                           row?.last_message?.is_seen ? (
-                            <CheckCheck
-                              className="w-3.5 h-3.5 text-primaryColor shrink-0"
-                              aria-label="Seen"
+                            <Image
+                              src={row._avatar || emptyImage}
+                              width={16}
+                              height={16}
+                              className="w-4 h-4 rounded-full object-cover shrink-0"
+                              alt="Seen"
+                              title={row._displayName ? `Seen by ${row._displayName}` : "Seen"}
                             />
                           ) : (
                             <Check

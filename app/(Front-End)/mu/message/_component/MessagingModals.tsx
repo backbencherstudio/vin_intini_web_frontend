@@ -762,6 +762,22 @@ export function NewMessagePill({ count, onClick }: NewMessagePillProps) {
   );
 }
 
+/** The other member's small photo under the newest message of mine they have seen. */
+export function SeenAvatar({ name, src }: { name?: string | null; src?: string | null }) {
+  return (
+    <div className="flex justify-end mt-1 pr-1">
+      <Image
+        src={src || emptyImage}
+        width={16}
+        height={16}
+        className="w-4 h-4 rounded-full object-cover ring-1 ring-white"
+        alt={name ? `Seen by ${name}` : "Seen"}
+        title={name ? `Seen by ${name}` : "Seen"}
+      />
+    </div>
+  );
+}
+
 export function UnreadMessagesDivider({ count }: { count?: number }) {
   return (
     <div

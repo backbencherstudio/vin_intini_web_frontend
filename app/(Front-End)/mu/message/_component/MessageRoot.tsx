@@ -36,6 +36,7 @@ import {
   isSameMessageDay,
   NewMessagePill,
   ScrollToBottomButton,
+  SeenAvatar,
   UnreadMessagesDivider,
   type PreviewImageTarget,
 } from "./MessagingModals";
@@ -194,6 +195,15 @@ function MessageRoot() {
   }, [conversationId, resetScrollState]);
 
   const serverUnreadCount = Number(conversation?.unread_count ?? 0);
+  // The newest message of mine the other member has seen: their photo sits under it.
+  const lastSeenMineId = useMemo(() => {
+    for (let i = chatMessages.length - 1; i >= 0; i--) {
+      const m: any = chatMessages[i];
+      if (!m?.is_mine || Number(m?.id) <= 0) continue;
+      if (m?.is_seen) return Number(m.id);
+    }
+    return null;
+  }, [chatMessages]);
   // Read by the effect below without re-running it on every new message.
   const chatMessagesRef = useRef<any[]>([]);
   useEffect(() => {
@@ -589,6 +599,8 @@ function MessageRoot() {
       if (!conversationId) return Promise.resolve(false);
       const targetReply = replyTo;
       setReplyTo(null);
+      setFirstUnreadMessageId(null);
+      setUnreadDividerCount(0);
 
       if (files.length === 0) {
         void sendSinglePayload(content, null, targetReply);
@@ -635,8 +647,6 @@ function MessageRoot() {
       });
 
       requestScrollToBottom(false);
-      setFirstUnreadMessageId(null);
-      setUnreadDividerCount(0);
       if (hasPendingServerUnreadRef.current) {
         void flushMarkAsRead(true);
       }
@@ -944,6 +954,12 @@ function MessageRoot() {
                         onRetryFailed={handleRetryFailed}
                         onDiscardFailed={(id) => removeMessage(id)}
                       />
+                      {lastSeenMineId !== null && Number(msg.id) === lastSeenMineId && (
+                        <SeenAvatar
+                          name={conversation?.other_user?.name}
+                          src={conversation?.other_user?.profile_image_url}
+                        />
+                      )}
                     </div>
                   );
                 })}
