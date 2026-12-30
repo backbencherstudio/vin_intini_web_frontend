@@ -2,6 +2,7 @@
 
 import { Quote, Star } from "lucide-react";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 import {
   useGetAboutUsQuery,
@@ -25,7 +26,7 @@ export default function Testimonies({ className = "" }: { className?: string }) 
   if (testimonials.length === 0) return null;
 
   return (
-    <section aria-labelledby="testimonies-heading" className={`w-full bg-[#F8FBFF] py-12 sm:py-16 lg:py-24 ${className}`}>
+    <section aria-labelledby="testimonies-heading" className={cn("w-full bg-[#F8FBFF] py-12 sm:py-16 lg:py-24", className)}>
       <div className="container">
         <SectionHeader
           headingId="testimonies-heading"

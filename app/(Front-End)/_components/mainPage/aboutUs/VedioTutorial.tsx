@@ -68,7 +68,7 @@ export default function VideoTutorial() {
     <section
       id="video-tutorial"
       aria-labelledby="video-tutorial-heading"
-      className="w-full scroll-mt-24 py-12 sm:py-16 lg:py-24">
+      className="w-full scroll-mt-24 bg-[#F3F9FC] py-12 sm:py-16 lg:py-24">
       <div className="container">
         <div className="mb-8 text-center sm:mb-10 md:text-left">
           <p className="text-sm font-semibold uppercase tracking-[0.12em] text-primaryColor sm:text-base">

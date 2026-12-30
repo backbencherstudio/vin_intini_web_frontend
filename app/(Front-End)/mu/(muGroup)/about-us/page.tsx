@@ -23,7 +23,8 @@ export default function Page() {
       <div>
         <VideoTutorial />
       </div>
-      <Testimonies />
+      {/* Sections alternate white and light blue; here Testimonials falls on white. */}
+      <Testimonies className="bg-white" />
       <div>
         <FAQ />
       </div>

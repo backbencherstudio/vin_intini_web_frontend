@@ -16,7 +16,7 @@ export default function FAQ() {
     if (item.length === 0) return null;
 
     return (
-        <div className="w-full py-12 sm:py-16 lg:py-24">
+        <div className="w-full bg-[#F3F9FC] py-12 sm:py-16 lg:py-24">
             <div className="container">
                 {/* Header */}
                 <div className="text-center mb-12">
@@ -32,7 +32,7 @@ export default function FAQ() {
                         <AccordionItem
                             key={faq.question}
                             value={`item-${faq.question}`}
-                            className="border border-gray-100 rounded-sm overflow-hidden data-[state=open]:bg-[#ECEFF3]"
+                            className="overflow-hidden rounded-lg border border-[#E9EDF2] bg-white data-[state=open]:bg-[#ECEFF3]"
                         >
                             <AccordionTrigger className="px-4 md:px-8 py-4 text-left hover:no-underline text-[20px] font-semibold leading-[130%] tracking-[0.1px] text-[#1D1F2C]">
                                 {index + 1}. {faq.question}

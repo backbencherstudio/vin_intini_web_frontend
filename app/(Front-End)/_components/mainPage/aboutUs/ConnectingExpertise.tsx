@@ -5,7 +5,7 @@ import connectingImage from "@/public/images/aboutUs/connecting.png";
 
 export default function ConnectingExpertise() {
     return (
-        <div className='bg-[#F8FBFF]'>
+        <div className='bg-[#F3F9FC]'>
             <div className='container'>
                 <div className='py-8 md:py-12 lg:py-25 grid grid-cols-1 md:grid-cols-2 gap-8'>
                     <div className='flex flex-col justify-center items-center md:items-start '>

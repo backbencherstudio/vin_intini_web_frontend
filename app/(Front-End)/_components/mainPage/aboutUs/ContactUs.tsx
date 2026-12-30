@@ -61,7 +61,7 @@ export default function ContactUs() {
           )}
         </div>
 
-        <div className="space-y-4 bg-[#FFFFFF] w-full">
+        <div className="w-full overflow-hidden rounded-2xl border border-[#E9EDF2] bg-white shadow-[0_8px_30px_rgba(4,161,183,0.08)]">
           {/* <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                         <ReusableInput id="name" label="Full Name*" className='rounded-xl' placeholder='Your full name' />
                         <ReusableInput id="Phone" label="Phone*" className='rounded-xl' placeholder='+1 0000 000 000' />
