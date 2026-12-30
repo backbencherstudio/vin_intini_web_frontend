@@ -378,9 +378,18 @@ function MessageRoot() {
         }
       } else {
         hasPendingServerUnreadRef.current = true;
+        // Once the earlier new messages were read, a new batch starts its own
+        // divider instead of growing the old one.
+        const freshBatch = newIncomingCountRef.current <= 0;
+        newIncomingCountRef.current += 1;
         setNewIncomingCount((prev) => prev + 1);
-        setFirstUnreadMessageId((prev) => prev ?? Number(newMsg.id));
-        setUnreadDividerCount((prev) => prev + 1);
+        if (freshBatch) {
+          setFirstUnreadMessageId(Number(newMsg.id));
+          setUnreadDividerCount(1);
+        } else {
+          setFirstUnreadMessageId((prev) => prev ?? Number(newMsg.id));
+          setUnreadDividerCount((prev) => prev + 1);
+        }
         dispatch(baseApiSlice.util.invalidateTags(["conversationList"]));
       }
     },
@@ -971,9 +980,30 @@ function MessageRoot() {
             <NewMessagePill
               count={newIncomingCount}
               onClick={() => {
-                scrollToBottom(true);
                 setShowScrollBottomBtn(false);
                 void flushMarkAsRead(true);
+                // Show where the new messages start (the divider near the top);
+                // when they all fit on one screen, just go to the newest.
+                const container = containerRef.current;
+                const first =
+                  firstUnreadMessageId !== null
+                    ? document.getElementById(`message-${firstUnreadMessageId}`)
+                    : null;
+                if (container && first) {
+                  const prev = first.previousElementSibling as HTMLElement | null;
+                  const target =
+                    prev?.getAttribute("role") === "separator" ? prev : first;
+                  const top =
+                    target.getBoundingClientRect().top -
+                    container.getBoundingClientRect().top +
+                    container.scrollTop -
+                    12;
+                  if (top < container.scrollHeight - container.clientHeight - 4) {
+                    container.scrollTo({ top, behavior: "smooth" });
+                    return;
+                  }
+                }
+                scrollToBottom(true);
               }}
             />
 
