@@ -2,6 +2,7 @@
 
 import dayjs from "@/lib/dayjs";
 import { ProfileViewersWeek } from "@/lib/type";
+import { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -44,6 +45,26 @@ function WeekTooltip({
   );
 }
 
+// Room one "MMM D" label needs on the x-axis, gap included.
+const LABEL_WIDTH = 56;
+const LABEL_STEPS = [1, 2, 3, 4, 6, 8, 13];
+
+/**
+ * Week starts to label, every `step` weeks counted back from the current week, so the
+ * labels are evenly spaced and the latest week always has one. Recharts' own thinning
+ * (preserveStartEnd) kept the first and last label and dropped others unevenly.
+ */
+function axisTicks(weeks: ProfileViewersWeek[], chartWidth: number): string[] {
+  const fit = Math.max(1, Math.floor(chartWidth / LABEL_WIDTH));
+  const step =
+    LABEL_STEPS.find((candidate) => Math.ceil(weeks.length / candidate) <= fit) ??
+    weeks.length;
+
+  return weeks
+    .filter((_, index) => (weeks.length - 1 - index) % step === 0)
+    .map((week) => week.week_start);
+}
+
 function weekChange(weeks: ProfileViewersWeek[]): string | null {
   const current = weeks.at(-1)?.viewers ?? 0;
   const previous = weeks.at(-2)?.viewers ?? 0;
@@ -67,8 +88,11 @@ export default function ProfileViewersTrendChart({
   weeks: ProfileViewersWeek[];
   periodDays: number;
 }) {
+  const [chartWidth, setChartWidth] = useState(0);
   const thisWeek = weeks.at(-1)?.viewers ?? 0;
   const change = weekChange(weeks);
+  // Until the container is measured, assume a desktop-width chart.
+  const ticks = axisTicks(weeks, chartWidth || 640);
 
   return (
     <section className="rounded-md border border-borderColor p-4">
@@ -90,7 +114,11 @@ export default function ProfileViewersTrendChart({
       </div>
 
       <div className="mt-4 h-48" aria-hidden="true">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          onResize={(width) => setChartWidth(width)}
+        >
           <BarChart data={weeks} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
             <CartesianGrid vertical={false} stroke={GRID_COLOR} />
             <XAxis
@@ -99,8 +127,8 @@ export default function ProfileViewersTrendChart({
               tick={{ fontSize: 11, fill: AXIS_TEXT }}
               tickLine={false}
               axisLine={{ stroke: GRID_COLOR }}
-              interval="preserveStartEnd"
-              minTickGap={24}
+              ticks={ticks}
+              interval={0}
             />
             <YAxis
               allowDecimals={false}
