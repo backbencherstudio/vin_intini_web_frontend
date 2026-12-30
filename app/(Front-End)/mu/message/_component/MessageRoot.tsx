@@ -84,7 +84,10 @@ function MessageRoot() {
   const [newIncomingCount, setNewIncomingCount] = useState(0);
   const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
   const newIncomingCountRef = useRef(0);
+  // The "N unread messages" divider. It stays after the chat is marked read, so the member
+  // still sees where the new messages start; it goes when they send or switch conversation.
   const [firstUnreadMessageId, setFirstUnreadMessageId] = useState<number | null>(null);
+  const [unreadDividerCount, setUnreadDividerCount] = useState(0);
   const hasPendingServerUnreadRef = useRef(false);
   const markReadInFlightRef = useRef(false);
   const activeConvIdRef = useRef(conversationId);
@@ -167,7 +170,6 @@ function MessageRoot() {
       markReadInFlightRef.current = true;
       hasPendingServerUnreadRef.current = false;
       setNewIncomingCount(0);
-      setFirstUnreadMessageId(null);
       try {
         await markConversationRead(conversationId);
       } catch {
@@ -185,16 +187,31 @@ function MessageRoot() {
     setNewIncomingCount(0);
     setShowScrollBottomBtn(false);
     setFirstUnreadMessageId(null);
+    setUnreadDividerCount(0);
     hasPendingServerUnreadRef.current = false;
     prefetchedCursorRef.current = null;
     resetScrollState();
   }, [conversationId, resetScrollState]);
 
   const serverUnreadCount = Number(conversation?.unread_count ?? 0);
+  // Read by the effect below without re-running it on every new message.
+  const chatMessagesRef = useRef<any[]>([]);
+  useEffect(() => {
+    chatMessagesRef.current = chatMessages;
+  }, [chatMessages]);
   useEffect(() => {
     if (isInitialLoading || !conversationId || serverUnreadCount <= 0) return;
-
     hasPendingServerUnreadRef.current = true;
+    const incoming = chatMessagesRef.current.filter(
+      (m: any) => !m?.is_mine && Number(m?.id) > 0,
+    );
+    if (incoming.length > 0) {
+      const n = Math.min(serverUnreadCount, incoming.length);
+      setFirstUnreadMessageId(
+        (prev) => prev ?? Number(incoming[incoming.length - n].id),
+      );
+      setUnreadDividerCount((prev) => (prev > 0 ? prev : serverUnreadCount));
+    }
     const isVisible =
       typeof document === "undefined" || document.visibilityState === "visible";
 
@@ -340,7 +357,6 @@ function MessageRoot() {
       if (atBottom && isVisible) {
         requestScrollToBottom(false);
         setNewIncomingCount(0);
-        setFirstUnreadMessageId(null);
         hasPendingServerUnreadRef.current = false;
         try {
           await markConversationRead(newMsg.conversation_id);
@@ -354,6 +370,7 @@ function MessageRoot() {
         hasPendingServerUnreadRef.current = true;
         setNewIncomingCount((prev) => prev + 1);
         setFirstUnreadMessageId((prev) => prev ?? Number(newMsg.id));
+        setUnreadDividerCount((prev) => prev + 1);
         dispatch(baseApiSlice.util.invalidateTags(["conversationList"]));
       }
     },
@@ -619,6 +636,7 @@ function MessageRoot() {
 
       requestScrollToBottom(false);
       setFirstUnreadMessageId(null);
+      setUnreadDividerCount(0);
       if (hasPendingServerUnreadRef.current) {
         void flushMarkAsRead(true);
       }
@@ -697,6 +715,7 @@ function MessageRoot() {
       };
       requestScrollToBottom(false);
       setFirstUnreadMessageId(null);
+      setUnreadDividerCount(0);
       if (hasPendingServerUnreadRef.current) {
         void flushMarkAsRead(true);
       }
@@ -901,7 +920,7 @@ function MessageRoot() {
                       )}
                       {showUnreadDivider && (
                         <UnreadMessagesDivider
-                          count={newIncomingCount > 0 ? newIncomingCount : undefined}
+                          count={unreadDividerCount > 0 ? unreadDividerCount : undefined}
                         />
                       )}
                       <MessageBubble
