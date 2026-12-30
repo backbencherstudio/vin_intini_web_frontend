@@ -1015,6 +1015,10 @@ function MessageRoot() {
             !contextMenu.msg?.is_mine && Number(contextMenu.msg?.id) > 0
           }
           onClose={handleCloseContextMenu}
+          myReaction={
+            messagesById.get(Number(contextMenu.msg.id))?.my_reaction ??
+            contextMenu.msg?.my_reaction
+          }
           onReact={(emoji) => {
             void handleReactMessage(contextMenu.msg.id, emoji);
             setContextMenu(null);

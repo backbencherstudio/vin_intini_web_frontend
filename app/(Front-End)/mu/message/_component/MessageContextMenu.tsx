@@ -20,6 +20,8 @@ interface MessageContextMenuProps {
   canReport?: boolean;
   onClose: () => void;
   onReact?: (emoji: string) => void;
+  /** The reaction I already gave: shown selected; choosing it again removes it. */
+  myReaction?: string | null;
   onReply: () => void;
   onCopy?: () => void;
   onDelete: () => void;
@@ -36,6 +38,7 @@ export default function MessageContextMenu({
   canReport = false,
   onClose,
   onReact,
+  myReaction,
   onReply,
   onCopy,
   onDelete,
@@ -84,17 +87,28 @@ export default function MessageContextMenu({
     >
       {showReactions && (
         <div className="flex items-center justify-between gap-0.5 px-2 pb-1.5 mb-1 border-b border-gray-100">
-          {QUICK_REACTIONS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              onClick={() => onReact?.(emoji)}
-              className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-gray-100 text-base transition cursor-pointer"
-              aria-label={`React with ${emoji}`}
-            >
-              {emoji}
-            </button>
-          ))}
+          {QUICK_REACTIONS.map((emoji) => {
+            const selected = Boolean(myReaction) && emoji === myReaction;
+            return (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => onReact?.(emoji)}
+                aria-pressed={selected}
+                className={`w-7 h-7 flex items-center justify-center rounded-full text-base transition cursor-pointer border ${
+                  selected
+                    ? "bg-primaryColor/10 border-primaryColor"
+                    : "border-transparent hover:bg-gray-100"
+                }`}
+                aria-label={
+                  selected ? `Remove your ${emoji} reaction` : `React with ${emoji}`
+                }
+                title={selected ? "Your reaction. Click to remove it" : undefined}
+              >
+                {emoji}
+              </button>
+            );
+          })}
         </div>
       )}
       {canReply && (
