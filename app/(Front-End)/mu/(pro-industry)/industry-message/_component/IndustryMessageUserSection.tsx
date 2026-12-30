@@ -27,7 +27,7 @@ import emptyImage from "@/public/empty_user.jpg";
 import { MessageIcon, VerifyBadgeIcon } from "@/public/svgIcons/Icons";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import { Archive, ArchiveRestore, Check, CheckCheck, Loader2, ShieldBan, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Loader2, ShieldBan, Trash2 } from "lucide-react";
 import Image from "next/image";
 import {
   useParams,
@@ -398,9 +398,13 @@ function IndustryMessageUserSection() {
                           </span>
                         ) : msg?.last_message?.is_mine ? (
                           msg?.last_message?.is_seen ? (
-                            <CheckCheck
-                              className="w-3.5 h-3.5 text-primaryColor shrink-0"
-                              aria-label="Seen"
+                            <Image
+                              src={msg?.user?.profile_image_url || emptyImage}
+                              width={16}
+                              height={16}
+                              className="w-4 h-4 rounded-full object-cover shrink-0"
+                              alt="Seen"
+                              title={msg?.user?.name ? `Seen by ${msg.user.name}` : "Seen"}
                             />
                           ) : (
                             <Check

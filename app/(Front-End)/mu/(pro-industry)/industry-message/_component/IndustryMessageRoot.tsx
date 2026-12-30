@@ -13,6 +13,7 @@ import {
   isSameMessageDay,
   NewMessagePill,
   ScrollToBottomButton,
+  SeenAvatar,
   UnreadMessagesDivider,
   type PreviewImageTarget,
 } from "@/app/(Front-End)/mu/message/_component/MessagingModals";
@@ -93,6 +94,7 @@ function IndustryMessageRoot({
   const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
   const newIncomingCountRef = useRef(0);
   const [firstUnreadMessageId, setFirstUnreadMessageId] = useState<number | null>(null);
+  const [unreadDividerCount, setUnreadDividerCount] = useState(0);
   const hasPendingServerUnreadRef = useRef(false);
   const markReadInFlightRef = useRef(false);
   const activeConvIdRef = useRef(conversationId);
@@ -181,7 +183,6 @@ function IndustryMessageRoot({
       markReadInFlightRef.current = true;
       hasPendingServerUnreadRef.current = false;
       setNewIncomingCount(0);
-      setFirstUnreadMessageId(null);
       try {
         await markConversationRead(conversationId);
       } catch {
@@ -199,16 +200,41 @@ function IndustryMessageRoot({
     setNewIncomingCount(0);
     setShowScrollBottomBtn(false);
     setFirstUnreadMessageId(null);
+    setUnreadDividerCount(0);
     hasPendingServerUnreadRef.current = false;
     prefetchedCursorRef.current = null;
     resetScrollState();
   }, [conversationId, resetScrollState]);
 
   const serverUnreadCount = Number(conversation?.unread_count ?? 0);
+  // The newest message of mine the other side has seen: their photo sits under it.
+  const lastSeenMineId = useMemo(() => {
+    for (let i = chatMessages.length - 1; i >= 0; i--) {
+      const m: any = chatMessages[i];
+      if (!m?.is_mine || Number(m?.id) <= 0) continue;
+      if (m?.is_seen) return Number(m.id);
+    }
+    return null;
+  }, [chatMessages]);
+  // Read by the effect below without re-running it on every new message.
+  const chatMessagesRef = useRef<any[]>([]);
+  useEffect(() => {
+    chatMessagesRef.current = chatMessages;
+  }, [chatMessages]);
   useEffect(() => {
     if (isInitialLoading || !conversationId || serverUnreadCount <= 0) return;
 
     hasPendingServerUnreadRef.current = true;
+    const incoming = chatMessagesRef.current.filter(
+      (m: any) => !m?.is_mine && Number(m?.id) > 0,
+    );
+    if (incoming.length > 0) {
+      const n = Math.min(serverUnreadCount, incoming.length);
+      setFirstUnreadMessageId(
+        (prev) => prev ?? Number(incoming[incoming.length - n].id),
+      );
+      setUnreadDividerCount((prev) => (prev > 0 ? prev : serverUnreadCount));
+    }
     const isVisible =
       typeof document === "undefined" || document.visibilityState === "visible";
 
@@ -350,7 +376,6 @@ function IndustryMessageRoot({
       if (atBottom && isVisible) {
         requestScrollToBottom(false);
         setNewIncomingCount(0);
-        setFirstUnreadMessageId(null);
         hasPendingServerUnreadRef.current = false;
         try {
           await markConversationRead(newMsg.conversation_id);
@@ -359,8 +384,17 @@ function IndustryMessageRoot({
         }
       } else {
         hasPendingServerUnreadRef.current = true;
+        // A batch that starts after the last one was read gets its own divider.
+        const freshBatch = newIncomingCountRef.current <= 0;
+        newIncomingCountRef.current += 1;
         setNewIncomingCount((prev) => prev + 1);
-        setFirstUnreadMessageId((prev) => prev ?? Number(newMsg.id));
+        if (freshBatch) {
+          setFirstUnreadMessageId(Number(newMsg.id));
+          setUnreadDividerCount(1);
+        } else {
+          setFirstUnreadMessageId((prev) => prev ?? Number(newMsg.id));
+          setUnreadDividerCount((prev) => prev + 1);
+        }
         dispatch(baseApiSlice.util.invalidateTags(["industryConversationList"]));
       }
     },
@@ -555,6 +589,8 @@ function IndustryMessageRoot({
       if (!conversationId) return false;
       const repliedId = replyTo?.id ?? null;
       setReplyTo(null);
+      setFirstUnreadMessageId(null);
+      setUnreadDividerCount(0);
 
       if (files.length === 0) {
         void sendSinglePayload(content, null, repliedId);
@@ -587,6 +623,7 @@ function IndustryMessageRoot({
 
       requestScrollToBottom(false);
       setFirstUnreadMessageId(null);
+      setUnreadDividerCount(0);
       if (hasPendingServerUnreadRef.current) {
         void flushMarkAsRead(true);
       }
@@ -640,6 +677,7 @@ function IndustryMessageRoot({
 
       requestScrollToBottom(false);
       setFirstUnreadMessageId(null);
+      setUnreadDividerCount(0);
       if (hasPendingServerUnreadRef.current) {
         void flushMarkAsRead(true);
       }
@@ -701,7 +739,7 @@ function IndustryMessageRoot({
           data: { reaction: emoji },
         }).unwrap();
         if (res?.reactions) {
-          updateMessageReactions(messageId, res.reactions);
+          updateMessageReactions(messageId, res.reactions, res?.my_reaction ?? null);
         }
       } catch (error: any) {
         console.error("Error reacting to message", error);
@@ -816,7 +854,7 @@ function IndustryMessageRoot({
                   )}
                   {showUnreadDivider && (
                     <UnreadMessagesDivider
-                      count={newIncomingCount > 0 ? newIncomingCount : undefined}
+                      count={unreadDividerCount > 0 ? unreadDividerCount : undefined}
                     />
                   )}
                   <MessageBubble
@@ -849,6 +887,16 @@ function IndustryMessageRoot({
                     onRetryFailed={handleRetryFailed}
                     onDiscardFailed={(id) => removeMessage(id)}
                   />
+                  {lastSeenMineId !== null && Number(msg.id) === lastSeenMineId && (
+                    <SeenAvatar
+                      name={activeParticipant?.name}
+                      src={
+                        isIndustryView
+                          ? targetParticipant?.profile_image_url
+                          : conversation?.industry?.logo
+                      }
+                    />
+                  )}
                 </div>
               );
             })}
@@ -860,9 +908,28 @@ function IndustryMessageRoot({
         <NewMessagePill
           count={newIncomingCount}
           onClick={() => {
-            scrollToBottom(true);
             setShowScrollBottomBtn(false);
             void flushMarkAsRead(true);
+            // Bring the first unread message into view, with its divider on top.
+            const container = containerRef.current;
+            const first =
+              firstUnreadMessageId !== null
+                ? document.getElementById(`message-${firstUnreadMessageId}`)
+                : null;
+            if (container && first) {
+              const prev = first.previousElementSibling as HTMLElement | null;
+              const target = prev?.getAttribute("role") === "separator" ? prev : first;
+              const top =
+                target.getBoundingClientRect().top -
+                container.getBoundingClientRect().top +
+                container.scrollTop -
+                12;
+              if (top < container.scrollHeight - container.clientHeight - 4) {
+                container.scrollTo({ top, behavior: "smooth" });
+                return;
+              }
+            }
+            scrollToBottom(true);
           }}
         />
 
@@ -881,6 +948,10 @@ function IndustryMessageRoot({
           x={contextMenu.x}
           y={contextMenu.y}
           canReact={!isBlocked}
+          myReaction={
+            messagesById.get(Number(contextMenu.msg?.id))?.my_reaction ??
+            contextMenu.msg?.my_reaction
+          }
           canReply={!isBlocked}
           canCopy={Boolean(contextMenu.msg?.message)}
           canDelete={Boolean(contextMenu.msg.is_mine)}

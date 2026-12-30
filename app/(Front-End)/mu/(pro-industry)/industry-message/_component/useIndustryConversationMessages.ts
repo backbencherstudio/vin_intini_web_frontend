@@ -188,13 +188,23 @@ export function useIndustryConversationMessages(
     setChatMessages((prev) => prev.filter((m) => Number(m.id) !== Number(messageId)));
   }, []);
 
-  const updateMessageReactions = useCallback((messageId: number, reactions: any[]) => {
-    setChatMessages((prev) =>
-      prev.map((m) =>
-        Number(m.id) === Number(messageId) ? { ...m, reactions } : m,
-      ),
-    );
-  }, []);
+  // myReaction is only given for my own reacting; leave it out for other people's.
+  const updateMessageReactions = useCallback(
+    (messageId: number, reactions: any[], myReaction?: string | null) => {
+      setChatMessages((prev) =>
+        prev.map((m) =>
+          Number(m.id) === Number(messageId)
+            ? {
+                ...m,
+                reactions,
+                ...(myReaction !== undefined ? { my_reaction: myReaction } : {}),
+              }
+            : m,
+        ),
+      );
+    },
+    [],
+  );
 
   const markConversationRead = useCallback(
     async (id: number | string) => {
