@@ -113,13 +113,22 @@ export default function ProfileViewersTrendChart({
         </p>
       </div>
 
-      <div className="mt-4 h-48" aria-hidden="true">
+      <div
+        className="mt-4 h-48 [&_*:focus]:outline-none"
+        aria-hidden="true"
+      >
         <ResponsiveContainer
           width="100%"
           height="100%"
           onResize={(width) => setChartWidth(width)}
         >
-          <BarChart data={weeks} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
+          {/* No keyboard focus: a click focused the chart and the browser drew an outline
+              around the bars. Screen readers get the table below, the chart is aria-hidden. */}
+          <BarChart
+            data={weeks}
+            margin={{ top: 4, right: 4, bottom: 0, left: -24 }}
+            accessibilityLayer={false}
+          >
             <CartesianGrid vertical={false} stroke={GRID_COLOR} />
             <XAxis
               dataKey="week_start"
