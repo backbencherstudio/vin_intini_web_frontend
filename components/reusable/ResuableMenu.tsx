@@ -18,16 +18,17 @@ function ResuableMenu({
     return pathName.startsWith(href);
   };
   return (
-    <div className="overflow-x-auto scrollbar-hide">
-      <div className="flex w-max min-w-full items-center border-b border-borderColor">
+    // Selected tab uses the same light green as the selected item in the left sidebar.
+    <div className="w-full overflow-x-auto scrollbar-hide border-y border-[#E0E0E1] bg-white">
+      <div className="flex w-max min-w-full items-center">
         {menuData.map((menu) => (
           <Link
             key={menu.id}
             href={menu.href}
-            className={`text-base font-medium hover:text-primaryColor pb-2.5 px-3 -mb-px transition-all duration-200 ${
+            className={`shrink-0 whitespace-nowrap px-5 py-2 text-sm font-medium transition ${
               isActive(menu.href)
-                ? "text-primaryColor border-b-2 border-primaryColor font-semibold"
-                : "text-lightblackColor border-b-2 border-transparent"
+                ? "bg-lightGreenColor text-headerColor"
+                : "bg-white text-[#78797E] hover:bg-gray-50 hover:text-headerColor"
             }`}
           >
             {menu.title}

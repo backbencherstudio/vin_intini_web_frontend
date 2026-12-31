@@ -44,7 +44,7 @@ function FollowerList({ isNetwork }: { isNetwork?: boolean }) {
 
   return (
     <div>
-      <p className="text-sm text-grayColor1 mt-1">
+      <p className="text-sm text-grayColor1 mt-3">
         You are following {total || data?.total || 0} people out of your network
       </p>
       <div className="mt-6">
