@@ -20,6 +20,7 @@ import CustomSelect, {
 } from "@/components/reusable/dashboard/CustomSelect";
 import type { ApplicantItem, ApplicantStage } from "@/feature/slice/admin/jobs";
 import { formatContentForDisplay } from "@/lib/utils";
+import emptyImage from "@/public/empty_user.jpg";
 
 interface AdminApplicantViewModalProps {
   applicant: ApplicantItem | null;
@@ -96,20 +97,15 @@ export default function AdminApplicantViewModal({
         {/* Candidate Header */}
         <div className="flex flex-col gap-4 border-b border-gray-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
-            {applicant.applicant?.profile_image ? (
-              <div className="relative h-14 w-14 overflow-hidden rounded-2xl border border-gray-200">
-                <Image
-                  src={applicant.applicant.profile_image}
-                  alt={applicant.full_name}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gray-200 bg-gray-100 text-gray-500">
-                <User className="h-7 w-7" />
-              </div>
-            )}
+            <div className="relative h-14 w-14 overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+              <Image
+                src={applicant.applicant?.profile_image || emptyImage}
+                alt={applicant.full_name}
+                fill
+                sizes="56px"
+                className="object-cover"
+              />
+            </div>
             <div>
               <h3 className="text-base font-bold text-gray-900">
                 {applicant.full_name}

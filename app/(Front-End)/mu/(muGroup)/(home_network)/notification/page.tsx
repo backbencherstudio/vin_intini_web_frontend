@@ -11,6 +11,7 @@ import {
   resolveNotificationHref,
 } from "@/lib/notificationUtils";
 import Image from "next/image";
+import emptyImage from "@/public/empty_user.jpg";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -180,13 +181,6 @@ function NotificationRow({ item }: { item: NotificationItem }) {
     return null;
   })();
 
-  const isNegative = isProductRejected || isJobRejected;
-  const isPositive =
-    isProductRestored ||
-    isJobRestored ||
-    isAdminCreatedJob ||
-    isJobApplicationUpdated;
-
   return (
     <article
       onClick={() => {
@@ -210,33 +204,19 @@ function NotificationRow({ item }: { item: NotificationItem }) {
             >
               <ShieldCheck className="w-5 h-5 text-primaryColor" />
             </div>
-          ) : item?.data?.sender_profile_image_url ||
-            item?.data?.acceptor_profile_image_url ||
-            item?.data?.applicant_profile_url ? (
+          ) : (
             <Image
               src={
                 item?.data?.sender_profile_image_url ||
                 item?.data?.acceptor_profile_image_url ||
                 item?.data?.applicant_profile_url ||
-                ""
+                emptyImage
               }
               alt={displaySender}
               width={40}
               height={40}
               className="rounded-full w-full h-full object-cover"
             />
-          ) : (
-            <div
-              className={`w-full h-full flex items-center justify-center text-white font-bold text-sm ${
-                isNegative
-                  ? "bg-rose-600"
-                  : isPositive
-                    ? "bg-emerald-600"
-                    : "bg-primaryColor"
-              }`}
-            >
-              {displaySender.slice(0, 2).toUpperCase()}
-            </div>
           )}
         </div>
 

@@ -9,7 +9,7 @@ import {
   getPublicationStatusLabel,
   parsePublicationFocusList,
 } from "@/lib/publicationStatus";
-import userIcon from "@/public/images/admin/parterner.png";
+import emptyImage from "@/public/empty_user.jpg";
 import { ExternalLink, Eye, FileDown } from "lucide-react";
 import Image from "next/image";
 
@@ -165,7 +165,7 @@ export default function PublicationDetailView({
           <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Submitted By (Creator)</h4>
           <div className="flex items-center gap-3">
             <Image
-              src={publication.creator.profile_image_url || userIcon}
+              src={publication.creator.profile_image_url || emptyImage}
               alt={creatorName}
               width={40}
               height={40}

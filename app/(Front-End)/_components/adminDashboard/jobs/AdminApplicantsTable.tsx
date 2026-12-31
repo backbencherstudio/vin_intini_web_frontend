@@ -25,6 +25,7 @@ import type {
   ApplicantStage,
   JobApplicantsStats,
 } from "@/feature/slice/admin/jobs";
+import emptyImage from "@/public/empty_user.jpg";
 
 interface AdminApplicantsTableProps {
   jobInfo?: {
@@ -302,20 +303,15 @@ export default function AdminApplicantsTable({
                       {/* Candidate Name & Contact */}
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          {app.applicant?.profile_image ? (
-                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gray-200">
-                              <Image
-                                src={app.applicant.profile_image}
-                                alt={app.full_name}
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-100 text-gray-500">
-                              <User className="h-5 w-5" />
-                            </div>
-                          )}
+                          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-gray-200 bg-gray-100">
+                            <Image
+                              src={app.applicant?.profile_image || emptyImage}
+                              alt={app.full_name}
+                              fill
+                              sizes="36px"
+                              className="object-cover"
+                            />
+                          </div>
                           <div className="min-w-0">
                             <button
                               type="button"

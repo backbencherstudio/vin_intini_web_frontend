@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaCrown } from "react-icons/fa";
 import { HiOutlineUsers } from "react-icons/hi2";
+import emptyImage from "@/public/empty_user.jpg";
 
 function SubscriptionCard() {
   const { data, isLoading } = useGetUserProfileQuery("");
@@ -128,19 +129,13 @@ function SubscriptionCard() {
         <div className="p-3">
           <div className="flex items-center gap-3">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-purple-50 ring-[3px] ring-purple-500 ring-offset-2 ring-offset-white">
-              {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt={`${fullName} avatar`}
-                  fill
-                  sizes="48px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center font-semibold text-purple-600">
-                  {fullName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <Image
+                src={avatarUrl || emptyImage}
+                alt={`${fullName} avatar`}
+                fill
+                sizes="48px"
+                className="object-cover"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <div className="mb-0.5 flex min-w-0 items-center gap-1">

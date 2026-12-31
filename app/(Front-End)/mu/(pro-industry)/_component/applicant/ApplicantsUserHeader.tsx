@@ -11,6 +11,7 @@ import toast from "react-hot-toast";
 import ApplicantStatusUpdate from "./ApplicantStatusUpdate";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
 import { formatApplicationId } from "@/lib/jobStatusHelper";
+import emptyImage from "@/public/empty_user.jpg";
 
 function ApplicantsUserHeader({
   applicant,
@@ -65,17 +66,13 @@ function ApplicantsUserHeader({
           <div className="flex items-center gap-3.5">
             {/* Avatar */}
             <div className="w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden bg-primaryColor text-white flex items-center justify-center font-bold text-base md:text-lg shrink-0 border border-gray-100 shadow-2xs">
-              {applicant.applicant?.profile_image ? (
-                <Image
-                  src={applicant.applicant.profile_image}
-                  alt={candidateName}
-                  width={70}
-                  height={70}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>{userInitials}</span>
-              )}
+              <Image
+                src={applicant.applicant?.profile_image || emptyImage}
+                alt={candidateName}
+                width={70}
+                height={70}
+                className="w-full h-full object-cover"
+              />
             </div>
 
             {/* Name and Subtitle */}

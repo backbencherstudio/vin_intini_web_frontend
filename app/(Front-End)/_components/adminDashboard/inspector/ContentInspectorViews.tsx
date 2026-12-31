@@ -21,6 +21,8 @@ import { SafeImage } from "@/app/(Front-End)/_components/adminDashboard/usermana
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useAdminInspector } from "./AdminInspectorContext";
+import Image from "next/image";
+import emptyImage from "@/public/empty_user.jpg";
 
 const errorMessage = (error: unknown, fallback: string) =>
   (error as { data?: { message?: string } })?.data?.message || fallback;
@@ -377,7 +379,7 @@ export function CompanyInspectorView({ companyId }: { companyId: number }) {
                   src={company.owner.profile_image_url}
                   alt=""
                   className="object-cover"
-                  fallback={<Users className="h-4 w-4" />}
+                  fallback={<Image src={emptyImage} alt="" fill sizes="36px" className="object-cover" />}
                 />
               </span>
               <span className="min-w-0">

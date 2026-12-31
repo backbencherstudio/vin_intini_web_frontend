@@ -21,6 +21,7 @@ import ApplicantStatusUpdate from "./ApplicantStatusUpdate";
 import ApplicantsFilter from "./ApplicantsFilter";
 import { formatApplicationId } from "@/lib/jobStatusHelper";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
+import emptyImage from "@/public/empty_user.jpg";
 
 /** The applicant's member profile, by username (falls back to id). */
 function applicantProfileHref(row: ApplicantItemType): string | null {
@@ -133,24 +134,11 @@ export default function AplicantDetailsPage({
       formatter: (_: any, row: ApplicantItemType) => (
         <div className="flex items-center gap-2 px-4 py-3.5">
           <div className="w-10 h-10 rounded-full bg-[#dcf4f2] text-[#009dae] flex items-center justify-center shrink-0 overflow-hidden border border-gray-100 font-semibold text-xs">
-            {row.avatar ? (
-              <img
-                src={row.avatar}
-                alt={row.applicant_name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span>
-                {row.applicant_name
-                  ? row.applicant_name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()
-                  : "U"}
-              </span>
-            )}
+            <img
+              src={row.avatar || emptyImage.src}
+              alt={row.applicant_name}
+              className="w-full h-full object-cover"
+            />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1">

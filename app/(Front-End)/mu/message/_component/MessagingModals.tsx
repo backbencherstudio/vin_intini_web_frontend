@@ -359,18 +359,14 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
         className="h-16 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-white/10 bg-black/45 shrink-0"
       >
         <div className="flex items-center gap-3 min-w-0">
-          {senderName && resolved.senderAvatar ? (
+          {senderName ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={resolved.senderAvatar}
+              src={resolved.senderAvatar || emptyImage.src}
               alt=""
               draggable={false}
               className="w-9 h-9 rounded-full object-cover bg-white/10 ring-1 ring-white/15 shrink-0"
             />
-          ) : senderName ? (
-            <div className="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/15 flex items-center justify-center text-sm font-semibold text-white shrink-0">
-              {senderName.charAt(0).toUpperCase()}
-            </div>
           ) : (
             <div className="w-9 h-9 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center text-white/90 shrink-0">
               {isVideo ? (

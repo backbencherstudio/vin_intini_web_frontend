@@ -8,7 +8,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { useGetUserProfileQuery } from "@/feature/slice/user/userSlice";
 import { useLogoutMutation } from "@/feature/slice/auth/authSlice";
 import { clearToken } from "@/lib/token";
-import adminProfile from "@/public/images/admin/profile.png";
+import emptyImage from "@/public/empty_user.jpg";
 import Cookies from "js-cookie";
 import Link from "next/link";
 import {
@@ -88,7 +88,7 @@ export default function TopHeader() {
               className="rounded-full outline-none ring-offset-2 transition hover:ring-2 hover:ring-primaryColor focus-visible:ring-2 focus-visible:ring-primaryColor"
             >
               <Image
-                src={profile?.profile_image_url || adminProfile}
+                src={profile?.profile_image_url || emptyImage}
                 alt={`${profileName} profile`}
                 width={36}
                 height={36}

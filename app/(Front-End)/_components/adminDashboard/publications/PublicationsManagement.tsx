@@ -62,7 +62,7 @@ import {
 } from "@/lib/publicationStatus";
 import CreatePublicationModal from "./CreatePublicationModal";
 import PublicationDetailView from "./PublicationDetailView";
-import userIcon from "@/public/images/admin/parterner.png";
+import emptyImage from "@/public/empty_user.jpg";
 
 const PAGE_SIZE = 15;
 
@@ -302,7 +302,7 @@ export default function PublicationsManagement({
         return (
           <div className="flex items-center gap-2 max-w-[200px]">
             <Image
-              src={creator.profile_image_url || userIcon}
+              src={creator.profile_image_url || emptyImage}
               alt={creator.name || creator.full_name || "Creator"}
               width={28}
               height={28}

@@ -6,6 +6,7 @@ import { OpenEyeIcon } from "@/public/svgIcons/Icons";
 import Image from "next/image";
 import Link from "next/link";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
+import emptyImage from "@/public/empty_user.jpg";
 
 interface ApplicantOverviewProps {
   recentApplicants?: any[];
@@ -46,19 +47,13 @@ export default function ApplicantOverview({
       formatter: (_: any, row: any) => (
         <div className="flex items-center gap-3 py-2 px-3">
           <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0 overflow-hidden">
-            {row.applicant_avatar ? (
-              <Image
-                src={row.applicant_avatar}
-                alt={row.applicant_name}
-                width={40}
-                height={40}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-sm font-bold text-emerald-600">
-                {row.applicant_name?.charAt(0) || "A"}
-              </span>
-            )}
+            <Image
+              src={row.applicant_avatar || emptyImage}
+              alt={row.applicant_name}
+              width={40}
+              height={40}
+              className="w-full h-full object-cover"
+            />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1">

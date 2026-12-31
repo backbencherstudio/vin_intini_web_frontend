@@ -28,6 +28,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useAdminInspector } from "./AdminInspectorContext";
+import Image from "next/image";
+import emptyImage from "@/public/empty_user.jpg";
 
 const errorMessage = (error: unknown, fallback: string) =>
   (error as { data?: { message?: string } })?.data?.message || fallback;
@@ -260,7 +262,7 @@ function PersonButton({ person, onClick }: { person: { name: string; email?: str
   return (
     <button type="button" onClick={onClick} className="group flex items-center gap-2.5 text-left cursor-pointer" title="View user details">
       <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-gray-400">
-        <SafeImage src={person.profile_image_url} alt="" className="object-cover" fallback={<Users className="h-4 w-4" />} />
+        <SafeImage src={person.profile_image_url} alt="" className="object-cover" fallback={<Image src={emptyImage} alt="" fill sizes="36px" className="object-cover" />} />
       </span>
       <span className="min-w-0">
         <span className="block truncate font-medium text-gray-900 group-hover:text-[#04A1B7] group-hover:underline">{person.name}</span>
