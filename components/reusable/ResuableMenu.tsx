@@ -19,7 +19,7 @@ function ResuableMenu({
   };
   return (
     <div className="overflow-x-auto scrollbar-hide">
-      <div className="inline-flex w-fit items-center border-b border-borderColor">
+      <div className="flex w-max min-w-full items-center border-b border-borderColor">
         {menuData.map((menu) => (
           <Link
             key={menu.id}
