@@ -6,9 +6,9 @@ function Page() {
   return (
     <div className="md:grid grid-cols-12 gap-6">
       <div className="md:col-span-8 col-span-12 space-y-4">
-        <div>
+        <div className="border-b border-borderColor pb-4">
           <h1 className="text-xl font-semibold text-headerColor">Saved Posts</h1>
-          <p className="text-sm text-descriptionColor">
+          <p className="mt-1 text-sm text-descriptionColor">
             Posts you saved from members, groups and industries. Only you can
             see this list.
           </p>
