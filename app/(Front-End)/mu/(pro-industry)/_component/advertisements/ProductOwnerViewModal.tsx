@@ -59,7 +59,8 @@ export default function ProductOwnerViewModal({
   const visitors = Math.min(Number(product?.unique_views_count ?? 0), views);
   const description = String(product?.description || "");
   const plainLength = description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
-  const meta = [label(product?.network_type), label(product?.industry_type), product?.category_name]
+  const networkLabel = product?.network_label || label(product?.network_type);
+  const meta = [networkLabel, label(product?.industry_type), product?.category_name]
     .filter(Boolean)
     .join(" · ");
   const tags: string[] = Array.isArray(product?.tags) ? product.tags.filter(Boolean) : [];
@@ -260,7 +261,7 @@ export default function ProductOwnerViewModal({
                   <h4 className="text-sm font-semibold text-headerColor">Listing details</h4>
                   <dl className="mt-2 divide-y divide-borderColor/60 rounded-xl border border-borderColor/70 text-sm">
                     {[
-                      ["Network", label(product.network_type)],
+                      ["Network", networkLabel],
                       ["Industry", label(product.industry_type)],
                       ["Section", product.section_name],
                       ["Category", product.category_name],

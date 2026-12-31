@@ -148,6 +148,8 @@ export default function AdvertisementsPage() {
       formatter: (_: any, row: any) => {
         const isBoosted = isProductBoosted(row);
         const network = String(row.network_type || "").toLowerCase();
+        // Shared psychotropics show "Psychology & Neuroscience" (network_label from the API).
+        const networkLabel = row.network_label || (network ? productLabel(network) : null);
         const industry = String(row.industry_type || "").toLowerCase();
         const subCategory = row.category_name || row.section_name || null;
 
@@ -186,8 +188,8 @@ export default function AdvertisementsPage() {
                 {row.product_name}
               </button>
               {/* Quiet grey meta lines: the table's colour is kept for status and promotion */}
-              <p className="mt-0.5 truncate text-xs text-descriptionColor" title={[productLabel(network), productLabel(industry), subCategory].filter(Boolean).join(" · ")}>
-                {[network && productLabel(network), industry && productLabel(industry), subCategory]
+              <p className="mt-0.5 truncate text-xs text-descriptionColor" title={[networkLabel, productLabel(industry), subCategory].filter(Boolean).join(" · ")}>
+                {[networkLabel, industry && productLabel(industry), subCategory]
                   .filter(Boolean)
                   .join(" · ")}
               </p>

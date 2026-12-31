@@ -203,6 +203,8 @@ export interface BoostCampaignItem {
     slug: string;
     image_url: string;
     network_type: string;
+    /** "Psychology & Neuroscience" for products shown on both networks. */
+    network_label?: string | null;
     industry_type: string;
     status: string;
   };

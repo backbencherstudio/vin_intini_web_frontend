@@ -244,7 +244,7 @@ function AddCampaignContent() {
           : item.boostable?.product_id;
         const imageUrl = item.boostable?.image_url;
         const hasImage = Boolean(imageUrl) && !imageUrl.toLowerCase().endsWith(".pdf");
-        const network = String(item.boostable?.network_type || item.network_type || "").toLowerCase();
+        const network = item.boostable?.network_label || String(item.boostable?.network_type || item.network_type || "").toLowerCase();
 
         return (
           <div className="flex max-w-[260px] items-center gap-3 px-2 py-3">

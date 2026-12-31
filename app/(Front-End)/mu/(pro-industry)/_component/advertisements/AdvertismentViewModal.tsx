@@ -370,7 +370,7 @@ export default function AdvertismentViewModal({
                             </span>
                             {ad.network_type && (
                               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 capitalize">
-                                {formatLabel(ad.network_type)}
+                                {ad.network_label || formatLabel(ad.network_type)}
                               </span>
                             )}
                             {ad.industry_type && (
@@ -440,7 +440,7 @@ export default function AdvertismentViewModal({
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-1">
                           {[
                             ["Product ID", productCode || "N/A"],
-                            ["Network Type", formatLabel(ad.network_type)],
+                            ["Network Type", ad.network_label || formatLabel(ad.network_type)],
                             ["Industry Type", formatLabel(ad.industry_type)],
                             ["Section", sectionName || "N/A"],
                             ["Category", categoryName || "N/A"],
