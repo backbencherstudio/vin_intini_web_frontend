@@ -127,6 +127,7 @@ export default function Pagination({
             value={String(pageSize)}
             onChange={(value) => onPageSizeChange(Number(value))}
             placeholder="Select Result"
+            lockScroll={false}
             className="h-9 w-20 sm:h-10 sm:w-full"
           />
         </div>

@@ -2,13 +2,12 @@
 
 import Pagination from "@/components/reusable/Pagination";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Check, ChevronDown } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -124,26 +123,29 @@ export function ProductPager({
           onPageChange={onPageChange}
         />
         <div className="mt-5">
-          <Select
-            value={perPage.toString()}
-            onValueChange={(value) => onPerPageChange(Number(value))}
-          >
-            <SelectTrigger
+          {/* A non-modal menu instead of <Select>: Radix Select locks page
+              scrolling while it is open, this one lets the page scroll. */}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
               aria-label={`${noun[0].toUpperCase()}${noun.slice(1)}s per page`}
-              className="bg-white min-w-20 focus-visible:border-[#A5A5AB] focus-visible:ring-0"
+              className="flex h-10 min-w-20 cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-white px-3 text-sm shadow-xs outline-none focus-visible:border-[#A5A5AB]"
             >
-              <SelectValue placeholder="Per page" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {sizes.map((size) => (
-                  <SelectItem key={size} value={size.toString()}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+              {perPage}
+              <ChevronDown className="size-4 text-muted-foreground" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-32">
+              {sizes.map((size) => (
+                <DropdownMenuItem
+                  key={size}
+                  onSelect={() => onPerPageChange(size)}
+                  className="cursor-pointer justify-between"
+                >
+                  {size}
+                  {size === perPage && <Check className="size-4" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </div>

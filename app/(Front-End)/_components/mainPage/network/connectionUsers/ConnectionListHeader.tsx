@@ -61,6 +61,7 @@ function ConnectionListHeader({ data }: any) {
             <SelecteInputField
               value={selectedSort}
               onValueChange={setSelectedSort}
+              lockScroll={false}
               options={sortOptions}
               placeholder="Default"
               className="h-10! border-none! px-1! shadow-none! font-semibold shadow-transparent! text-[14px]"

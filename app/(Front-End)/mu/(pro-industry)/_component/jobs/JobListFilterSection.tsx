@@ -99,6 +99,7 @@ function JobListFilterSection() {
               <SelecteInputField
                 value={currentStatusParam}
                 onChange={(val) => updateUrlParam("status", val)}
+                lockScroll={false}
                 options={[
                   { value: "all", label: "All Status" },
                   { value: "active", label: "Active" },

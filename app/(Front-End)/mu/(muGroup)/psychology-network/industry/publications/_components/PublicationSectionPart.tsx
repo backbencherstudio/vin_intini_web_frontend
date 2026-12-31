@@ -82,6 +82,7 @@ export default function PublicationSectionPart() {
               placeholder="All Categories"
               clearLabel="All Categories"
               options={categoryOptions}
+              lockScroll={false}
               className="h-10! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
             />
           </div>

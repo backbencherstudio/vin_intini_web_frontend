@@ -1,6 +1,12 @@
 "use client";
 
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -8,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
 export type Option = { value: string; label: string; icon?: React.ReactNode };
@@ -32,6 +38,12 @@ interface SelecteInputFieldProps {
   id?: string;
   disabled?: boolean;
   error?: string | boolean;
+  /**
+   * Radix Select locks page scrolling while it is open. Pass false for filters
+   * on a page (not inside a dialog) so the page can still scroll; inside a
+   * dialog keep the default, or the open list cannot scroll with the wheel.
+   */
+  lockScroll?: boolean;
 }
 
 export default function SelecteInputField({
@@ -46,6 +58,7 @@ export default function SelecteInputField({
   id,
   disabled = false,
   error,
+  lockScroll = true,
 }: SelecteInputFieldProps) {
   const handleChange = onChange ?? onValueChange;
 
@@ -243,6 +256,55 @@ export default function SelecteInputField({
     : value
       ? String(value)
       : undefined;
+
+  if (!lockScroll) {
+    const selected = flatOptions.find((opt) => String(opt.value) === String(value));
+    const label = selected?.label ?? (clearLabel && !value ? clearLabel : "");
+    const pick = (next: string) => handleChange?.(next);
+    const menuItems = [
+      ...(clearLabel ? [{ value: "", label: clearLabel, icon: undefined }] : []),
+      ...flatOptions,
+    ];
+    return (
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          id={id}
+          disabled={disabled}
+          className={cn(
+            "flex h-10 w-full min-w-0 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-md border border-borderColor bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            className,
+            Boolean(error) && "border-red-500!",
+          )}
+        >
+          <span className={cn("truncate", !label && "text-muted-foreground")}>
+            {label || placeholder}
+          </span>
+          <ChevronDown className="size-4 shrink-0 opacity-50" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          className="max-h-80 min-w-(--radix-dropdown-menu-trigger-width)"
+        >
+          {menuItems.map((opt) => {
+            const isSelected = String(opt.value) === String(value ?? "");
+            return (
+              <DropdownMenuItem
+                key={opt.value || "__all__"}
+                onSelect={() => pick(String(opt.value))}
+                className="cursor-pointer justify-between gap-3"
+              >
+                <span className="flex items-center gap-1.5">
+                  {opt.icon && <span>{opt.icon}</span>}
+                  {opt.label}
+                </span>
+                {isSelected && <Check className="size-4" />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <Select
