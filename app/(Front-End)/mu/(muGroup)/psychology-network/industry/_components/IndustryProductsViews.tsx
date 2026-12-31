@@ -50,7 +50,7 @@ export function IndustryCategoriesView({
   return (
     <div className="flex w-full flex-col min-w-0">
       <div className="flex w-full flex-1 flex-col min-w-0">
-        <div className="flex w-full flex-col gap-10 py-6 min-w-0">
+        <div className="flex w-full flex-col gap-10 pt-1 pb-6 min-w-0">
           {isLoading ? (
             <IndustrySkleton />
           ) : sections.length > 0 ? (
@@ -132,7 +132,7 @@ export function IndustryAllProductsView({
   return (
     <div className="flex w-full flex-col min-w-0">
       <div className="flex w-full flex-1 flex-col min-w-0">
-        <div className="flex w-full flex-col gap-6 py-6 min-w-0">
+        <div className="flex w-full flex-col gap-6 pt-1 pb-6 min-w-0">
           {!currentData && isFetching ? (
             <IndustrySkleton />
           ) : products.length > 0 ? (
