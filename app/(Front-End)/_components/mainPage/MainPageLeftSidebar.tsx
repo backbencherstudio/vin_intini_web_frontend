@@ -28,14 +28,16 @@ function MainPageLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
     return pathname.startsWith(href);
   };
 
+  // Laptop screens (short viewports) get tighter spacing, so the whole
+  // column, Subscription card included, fits without scrolling.
   const renderLinks = (items: MenuItem[]) => (
-    <div className="space-y-1">
+    <div className="space-y-1 [@media(max-height:820px)]:space-y-0.5">
       {items.map((item) => (
         <Link
           key={item.slug}
           href={item.slug}
           onClick={onItemClick}
-          className={`flex items-center gap-3 p-2 text-sm rounded-md transition ${
+          className={`flex items-center gap-3 p-2 [@media(max-height:820px)]:py-1.5 text-sm rounded-md transition ${
             isActive(item.slug)
               ? "text-headerColor bg-lightGreenColor font-medium"
               : "text-grayColor1 hover:text-headerColor hover:bg-gray-50"
@@ -59,9 +61,11 @@ function MainPageLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
           <div className="mt-4">{renderLinks(settingsMenuItems)}</div>
         ) : (
           <>
-            <div className="mt-4">{renderLinks(networkMenuItems)}</div>
+            <div className="mt-4 [@media(max-height:820px)]:mt-3">
+              {renderLinks(networkMenuItems)}
+            </div>
 
-            <h4 className="mt-6 mb-2 border-t border-borderColor pt-5 px-2 text-xs font-semibold uppercase tracking-wide text-grayColor1">
+            <h4 className="mt-6 mb-2 border-t border-borderColor pt-5 [@media(max-height:820px)]:mt-4 [@media(max-height:820px)]:pt-3 px-2 text-xs font-semibold uppercase tracking-wide text-grayColor1">
               My Items
             </h4>
             {renderLinks(myItemsMenuItems)}
@@ -69,7 +73,7 @@ function MainPageLeftSidebar({ onItemClick }: { onItemClick?: () => void }) {
         )}
       </div>
 
-      <div className="pt-6">
+      <div className="pt-6 [@media(max-height:820px)]:pt-4">
         <SubscriptionCard />
       </div>
     </div>
