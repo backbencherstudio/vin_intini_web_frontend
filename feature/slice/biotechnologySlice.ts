@@ -14,6 +14,8 @@ const psychologySlice = baseApiSlice.injectEndpoints({
           search?: string | null;
           per_page?: number;
           cursor?: string | null;
+          /** Numbered pages instead of the cursor list. */
+          page?: number;
         } = {},
       ) => ({
         url: `/industry/product-feed`,
@@ -32,6 +34,7 @@ const psychologySlice = baseApiSlice.injectEndpoints({
             ? { per_page: params.per_page }
             : { per_page: 12 }),
           ...(params.cursor ? { cursor: params.cursor } : {}),
+          ...(params.page ? { page: params.page } : {}),
         },
       }),
       providesTags: ["psychology"],

@@ -5,12 +5,11 @@ import {
   useGetBiotechnologyQuery,
   useGetProductFeedQuery,
 } from "@/feature/slice/biotechnologySlice";
-import { useCursorQuery } from "@/hooks/useCursorPagination";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { EquipmentCard } from "../biotechnology/_components/EquipmentCard";
 import { EquipmentGrid } from "../biotechnology/_components/EquipmentGrid";
+import { ProductPager, useProductPaging } from "./ProductPager";
 
 interface ViewBaseProps {
   networkType: "psychology" | "neuroscience";
@@ -22,6 +21,7 @@ interface CategoriesViewProps extends ViewBaseProps {
 }
 
 interface AllProductsViewProps extends ViewBaseProps {
+  /** No longer shown (pages replaced the endless list); kept so callers need not change. */
   loadingMoreLabel?: string;
 }
 
@@ -73,18 +73,12 @@ export function IndustryCategoriesView({
                   <EquipmentGrid
                     industryData={categories}
                     initialProducts={products}
+                    hasMore={!!section?.has_more}
                     sectionId={sectionId}
+                    networkType={networkType}
+                    industryType={industryType}
+                    viewAllHref={`${basePath}/${sectionId}`}
                   />
-                  {section?.has_more && (
-                    <div className="flex w-full items-center justify-center pt-2">
-                      <Link
-                        href={`${basePath}/${sectionId}`}
-                        className="text-whiteColor px-4 py-2 rounded-sm bg-primaryColor hover:shadow-md"
-                      >
-                        View All
-                      </Link>
-                    </div>
-                  )}
                 </div>
               );
             })
@@ -106,36 +100,40 @@ export function IndustryCategoriesView({
 export function IndustryAllProductsView({
   networkType,
   industryType,
-  loadingMoreLabel = "Loading more products...",
 }: AllProductsViewProps) {
   const searchParams = useSearchParams();
   const search = searchParams.get("search") || "";
+  const paging = useProductPaging(search.trim());
+  const { page, perPage, clampTo } = paging;
 
   const queryParams = useMemo(
     () => ({
       network_type: networkType,
       industry_type: industryType,
       view: "all",
-      per_page: 12,
+      per_page: perPage,
+      page,
       ...(search.trim() ? { search: search.trim() } : {}),
     }),
-    [networkType, industryType, search],
+    [networkType, industryType, search, perPage, page],
   );
 
-  const {
-    items: products,
-    isInitialLoading,
-    isFetchingMore,
-    observerRef,
-  } = useCursorQuery<any>(useGetProductFeedQuery, queryParams, {
-    getItemId: (item) => item.id,
-  });
+  // currentData is empty while another page loads, so the skeleton shows
+  // instead of the previous page's products.
+  const { currentData, isFetching } = useGetProductFeedQuery(queryParams);
+  const products: any[] = currentData?.data || [];
+  const pagination = currentData?.pagination;
+  const lastPage = pagination?.last_page ?? 1;
+
+  useEffect(() => {
+    if (currentData) clampTo(lastPage);
+  }, [currentData, lastPage, clampTo]);
 
   return (
     <div className="flex w-full flex-col min-w-0">
       <div className="flex w-full flex-1 flex-col min-w-0">
         <div className="flex w-full flex-col gap-6 py-6 min-w-0">
-          {isInitialLoading ? (
+          {!currentData && isFetching ? (
             <IndustrySkleton />
           ) : products.length > 0 ? (
             <>
@@ -149,13 +147,16 @@ export function IndustryAllProductsView({
                 ))}
               </div>
 
-              {isFetchingMore && (
-                <div className="py-4 text-center text-sm text-[#78797E]">
-                  {loadingMoreLabel}
-                </div>
-              )}
-
-              <div ref={observerRef} className="h-1" />
+              <ProductPager
+                page={page}
+                perPage={perPage}
+                total={pagination?.total ?? products.length}
+                lastPage={lastPage}
+                from={pagination?.from}
+                to={pagination?.to}
+                onPageChange={paging.setPage}
+                onPerPageChange={paging.setPerPage}
+              />
             </>
           ) : (
             <div className="flex w-full justify-center py-16">

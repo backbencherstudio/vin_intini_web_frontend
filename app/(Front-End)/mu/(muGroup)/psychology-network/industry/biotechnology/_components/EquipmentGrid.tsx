@@ -1,79 +1,102 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
+import IndustrySkleton from "@/components/reusable/All Skleton/IndustrySkleton";
+import { useGetProductFeedQuery } from "@/feature/slice/biotechnologySlice";
 import { IndustryCategoryType } from "@/lib/type";
 import Link from "next/link";
 import { EquipmentCard } from "./EquipmentCard";
 import { FilterTabs } from "./FilterTabs";
 
+/** Products shown per section on the Categories View, as the overview API sends them. */
+const SECTION_PREVIEW_SIZE = 6;
+
 interface EquipmentGridProps {
   industryData?: IndustryCategoryType[] | any[];
   initialProducts?: any[];
+  /** Whether the section has more products than the overview sent. */
+  hasMore?: boolean;
   emptyMessage?: string;
   sectionId?: number | string;
+  networkType?: string;
+  industryType?: string;
+  /** Section "View All" page; the open category tab is passed on as ?category=. */
+  viewAllHref?: string;
 }
 
 export const EquipmentGrid = ({
   industryData = [],
   initialProducts = [],
+  hasMore = false,
   sectionId,
+  networkType,
+  industryType,
+  viewAllHref,
   emptyMessage = "No items found in this category",
 }: EquipmentGridProps) => {
   const [activeCategoryId, setActiveCategoryId] = useState<number | "all">(
     "all",
   );
-  const [currentPage, setCurrentPage] = useState(0);
+  const isAll = activeCategoryId === "all";
 
-  const ITEMS_PER_PAGE = 6;
+  // "All" uses the products the overview already sent. A category tab asks the
+  // server for that category's own first products: filtering the six "All"
+  // products in the browser would leave most of the category out.
+  const { currentData, isFetching } = useGetProductFeedQuery(
+    {
+      network_type: networkType,
+      industry_type: industryType,
+      section_id: Number(sectionId) || undefined,
+      category_id: isAll ? undefined : activeCategoryId,
+      per_page: SECTION_PREVIEW_SIZE,
+      page: 1,
+    },
+    { skip: isAll || !sectionId },
+  );
 
-  const allItems = useMemo(() => {
-    // 1. If products array was passed directly (from new API response)
-    if (initialProducts && initialProducts.length > 0) {
-      if (activeCategoryId === "all") return initialProducts;
-      return initialProducts.filter((p) => p.category_id === activeCategoryId);
-    }
-
-    // 2. Fallback for legacy nested structure
-    const categories =
-      activeCategoryId === "all"
-        ? industryData
-        : industryData.filter((cat) => cat.id === activeCategoryId);
-    return categories.flatMap((cat) => cat?.industry_item || []);
-  }, [industryData, initialProducts, activeCategoryId]);
-
-  const visibleItems = allItems.slice(0, (currentPage + 1) * ITEMS_PER_PAGE);
-
-  const handleFilterChange = (id: number | "all") => {
-    setActiveCategoryId(id);
-    setCurrentPage(0);
-  };
+  const items: any[] = isAll
+    ? initialProducts.slice(0, SECTION_PREVIEW_SIZE)
+    : currentData?.data || [];
+  const loading = !isAll && !currentData && isFetching;
+  const showViewAll = isAll
+    ? hasMore
+    : (currentData?.pagination?.total ?? 0) > SECTION_PREVIEW_SIZE;
 
   return (
-    <div className="flex w-full flex-col  gap-4">
+    <div className="flex w-full flex-col gap-4">
       <div className="w-full">
         <FilterTabs
           activeCategoryId={activeCategoryId}
-          onFilterChange={handleFilterChange}
+          onFilterChange={setActiveCategoryId}
           industryData={industryData}
         />
       </div>
 
-      <div className="grid w-full grid-cols-1 gap-4 xl:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-        {visibleItems.map((item, index) => (
-          <EquipmentCard key={item.id} card={item} priority={index < 2} />
-        ))}
-      </div>
-
-      {allItems.length === 0 && (
+      {loading ? (
+        <IndustrySkleton />
+      ) : items.length > 0 ? (
+        <div className="grid w-full grid-cols-1 gap-4 xl:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          {items.map((item, index) => (
+            <EquipmentCard key={item.id} card={item} priority={index < 2} />
+          ))}
+        </div>
+      ) : (
         <div className="flex w-full justify-center py-12">
-          <p className="text-liteDescriptionColor text-base">
-            {emptyMessage}
-          </p>
+          <p className="text-liteDescriptionColor text-base">{emptyMessage}</p>
         </div>
       )}
 
-     
+      {showViewAll && viewAllHref && (
+        <div className="flex w-full items-center justify-center pt-2">
+          <Link
+            href={isAll ? viewAllHref : `${viewAllHref}?category=${activeCategoryId}`}
+            className="text-whiteColor px-4 py-2 rounded-sm bg-primaryColor hover:shadow-md"
+          >
+            View All
+          </Link>
+        </div>
+      )}
     </div>
   );
 };
