@@ -2,8 +2,7 @@ import GroupInvitetionAllList from "@/app/(Front-End)/_components/mainPage/group
 
 function Page() {
   return (
-    <div className="p-4">
-      <h1 className="text-xl font-bold mb-4">Group Invitations</h1>
+    <div>
       <GroupInvitetionAllList />
     </div>
   );

@@ -3,8 +3,10 @@ import ConnectionRequestSkleton from "@/components/reusable/All Skleton/Connecti
 import Error from "@/components/reusable/Error";
 import { useGetAllInviteGroupQuery } from "@/feature/slice/group/groupSlice";
 import { useCursorQuery } from "@/hooks/useCursorPagination";
+import { MailOpen, SearchX } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import GroupEmptyState from "./GroupEmptyState";
 import GroupInvitationCard from "./GroupInvitationCard";
 
 function GroupInvitetionAllList() {
@@ -50,10 +52,18 @@ function GroupInvitetionAllList() {
               item={item}
             />
           ))
+        ) : searchQuery ? (
+          <GroupEmptyState
+            icon={SearchX}
+            title="No invitations match your search"
+            description="Try a different group name, or clear the search to see all your invitations."
+          />
         ) : (
-          <div className="text-center py-10 text-muted-foreground">
-            No Group Invitation Found
-          </div>
+          <GroupEmptyState
+            icon={MailOpen}
+            title="No group invitations"
+            description="When someone invites you to join a group, the invitation will show up here."
+          />
         )}
       </div>
 

@@ -3,9 +3,11 @@ import GroupSkleton from "@/components/reusable/All Skleton/GroupSkleton";
 import { useGetMyJoinedGroupsQuery } from "@/feature/slice/group/groupSlice";
 import { useCursorQuery } from "@/hooks/useCursorPagination";
 import { GroupDetailType } from "@/lib/type";
+import { SearchX, Users } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import GroupCard from "./GroupCard";
+import GroupEmptyState from "./GroupEmptyState";
 
 function GroupList() {
   const params = useSearchParams();
@@ -48,10 +50,18 @@ function GroupList() {
         combinedData.map((group: GroupDetailType) => (
           <GroupCard key={group.id} group={group} />
         ))
+      ) : searchQuery ? (
+        <GroupEmptyState
+          icon={SearchX}
+          title="No groups match your search"
+          description="Try a different group name, or clear the search to see all the groups you joined."
+        />
       ) : (
-        <div className="py-6 text-center text-grayColor1 text-lg font-semibold">
-          You are not a member of any groups.
-        </div>
+        <GroupEmptyState
+          icon={Users}
+          title="You haven't joined any groups yet"
+          description="Groups you join will show up here. Accept an invitation or join a suggested group to get started."
+        />
       )}
       {isFetchingMore && (
         <div className="mt-4">
