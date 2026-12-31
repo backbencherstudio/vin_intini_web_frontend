@@ -15,21 +15,25 @@ import { useCallback, useEffect, useRef } from "react";
 /** Products per page. Multiples of 12, so the 2- and 3-column grids end on a full row. */
 export const PRODUCT_PAGE_SIZES = [12, 24, 48, 96];
 
+/** Rows per page for single-column lists (publications), as on the Academia pages. */
+export const LIST_PAGE_SIZES = [10, 25, 50, 100];
+
 /**
  * Page and page size of a product list, kept in the URL (`?page=&per_page=`),
  * so Back from a product returns to the same page and a link can be shared.
  * A new search or filter starts again at page 1.
  */
-export function useProductPaging(resetKey = "") {
+export function useProductPaging(
+  resetKey = "",
+  sizes: number[] = PRODUCT_PAGE_SIZES,
+) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const page = Math.max(1, Math.floor(Number(searchParams.get("page"))) || 1);
   const sizeParam = Number(searchParams.get("per_page"));
-  const perPage = PRODUCT_PAGE_SIZES.includes(sizeParam)
-    ? sizeParam
-    : PRODUCT_PAGE_SIZES[0];
+  const perPage = sizes.includes(sizeParam) ? sizeParam : sizes[0];
 
   const go = useCallback(
     (next: { page?: number; perPage?: number }, replace = false) => {
@@ -38,7 +42,7 @@ export function useProductPaging(resetKey = "") {
       const nextSize = next.perPage ?? perPage;
       if (nextPage > 1) params.set("page", String(nextPage));
       else params.delete("page");
-      if (nextSize !== PRODUCT_PAGE_SIZES[0])
+      if (nextSize !== sizes[0])
         params.set("per_page", String(nextSize));
       else params.delete("per_page");
       const query = params.toString();
@@ -46,7 +50,7 @@ export function useProductPaging(resetKey = "") {
       if (replace) router.replace(url, { scroll: false });
       else router.push(url);
     },
-    [page, perPage, pathname, router, searchParams],
+    [page, perPage, pathname, router, searchParams, sizes],
   );
 
   // A new search (or category) starts again at page 1.
@@ -78,6 +82,10 @@ interface ProductPagerProps {
   to?: number | null;
   onPageChange: (page: number) => void;
   onPerPageChange: (size: number) => void;
+  /** Page sizes offered; the same list given to useProductPaging. */
+  sizes?: number[];
+  /** What is counted: "product" gives "1 product" / "12 products". */
+  noun?: string;
 }
 
 /** "Showing 1–12 of 57 products", the page numbers and the page-size select, as on the Academia pages. */
@@ -90,6 +98,8 @@ export function ProductPager({
   to,
   onPageChange,
   onPerPageChange,
+  sizes = PRODUCT_PAGE_SIZES,
+  noun = "product",
 }: ProductPagerProps) {
   if (total <= 0) return null;
   const first = from ?? (page - 1) * perPage + 1;
@@ -103,7 +113,7 @@ export function ProductPager({
           {first}–{last}
         </span>{" "}
         of <span className="font-semibold text-headerColor">{total}</span>{" "}
-        {total === 1 ? "product" : "products"}
+        {total === 1 ? noun : `${noun}s`}
       </p>
       <div className="flex items-center gap-4">
         <Pagination
@@ -119,14 +129,14 @@ export function ProductPager({
             onValueChange={(value) => onPerPageChange(Number(value))}
           >
             <SelectTrigger
-              aria-label="Products per page"
+              aria-label={`${noun[0].toUpperCase()}${noun.slice(1)}s per page`}
               className="bg-white min-w-20 focus-visible:border-[#A5A5AB] focus-visible:ring-0"
             >
               <SelectValue placeholder="Per page" />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {PRODUCT_PAGE_SIZES.map((size) => (
+                {sizes.map((size) => (
                   <SelectItem key={size} value={size.toString()}>
                     {size}
                   </SelectItem>

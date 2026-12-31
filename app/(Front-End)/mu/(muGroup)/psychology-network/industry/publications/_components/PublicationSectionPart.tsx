@@ -1,11 +1,9 @@
 "use client";
 
-import IndustrySkleton from "@/components/reusable/All Skleton/IndustrySkleton";
 import MultiSelectInputField from "@/components/reusable/InputFiled/MultiSelectInputField";
 import SelecteInputField from "@/components/reusable/InputFiled/SelecteInputField";
 import { useGetPublicationsOneQuery } from "@/feature/slice/biotechnologySlice";
 import { useGetNeurosciencePublicationsOneQuery } from "@/feature/slice/neuroscienceSlice";
-import { useCursorQuery } from "@/hooks/useCursorPagination";
 import {
   PUBLICATION_FILTER_CATEGORY_OPTIONS,
   PUBLICATION_FOCUS_OPTIONS,
@@ -13,7 +11,13 @@ import {
 import { PublicationDataType } from "@/lib/type";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  LIST_PAGE_SIZES,
+  ProductPager,
+  useProductPaging,
+} from "../../_components/ProductPager";
+import { PublicationListSkeleton } from "./PublicationListSkeleton";
 import { PublicationsList } from "./PublicationsList";
 
 export default function PublicationSectionPart() {
@@ -31,24 +35,34 @@ export default function PublicationSectionPart() {
     [selectedFocuses],
   );
 
+  // A new category or focus filter starts again at page 1.
+  const paging = useProductPaging(
+    `${selectedCategory}|${focusFilterValue}`,
+    LIST_PAGE_SIZES,
+  );
+  const { page, perPage, clampTo } = paging;
+
   const queryParams = useMemo(
     () => ({
       query: "publications",
-      per_page: 20,
+      per_page: perPage,
+      page,
       ...(selectedCategory ? { publication_type: selectedCategory } : {}),
       ...(focusFilterValue ? { publication_focus: focusFilterValue } : {}),
     }),
-    [selectedCategory, focusFilterValue],
+    [selectedCategory, focusFilterValue, perPage, page],
   );
 
-  const {
-    items: publications,
-    isInitialLoading,
-    isFetchingMore,
-    observerRef,
-  } = useCursorQuery<PublicationDataType>(queryHook, queryParams, {
-    getItemId: (publication) => publication.id,
-  });
+  // currentData is empty while another page loads, so the skeleton shows
+  // instead of the previous page's publications.
+  const { currentData, isFetching } = queryHook(queryParams);
+  const publications: PublicationDataType[] = currentData?.data || [];
+  const pagination = currentData?.pagination;
+  const lastPage = pagination?.last_page ?? 1;
+
+  useEffect(() => {
+    if (currentData) clampTo(lastPage);
+  }, [currentData, lastPage, clampTo]);
 
   const categoryOptions = useMemo(
     () =>
@@ -122,8 +136,8 @@ export default function PublicationSectionPart() {
       </div>
 
       <div className="flex w-full flex-col items-stretch gap-6 sm:gap-8 pt-1 sm:pt-2 min-w-0">
-        {isInitialLoading ? (
-          <IndustrySkleton />
+        {!currentData && isFetching ? (
+          <PublicationListSkeleton />
         ) : (
           <>
             <PublicationsList
@@ -134,12 +148,18 @@ export default function PublicationSectionPart() {
                   : undefined
               }
             />
-            {isFetchingMore && (
-              <div className="py-4 text-center text-sm text-descriptionColor">
-                Loading more publications...
-              </div>
-            )}
-            <div ref={observerRef} className="h-1" />
+            <ProductPager
+              page={page}
+              perPage={perPage}
+              total={pagination?.total ?? publications.length}
+              lastPage={lastPage}
+              from={pagination?.from}
+              to={pagination?.to}
+              onPageChange={paging.setPage}
+              onPerPageChange={paging.setPerPage}
+              sizes={LIST_PAGE_SIZES}
+              noun="publication"
+            />
           </>
         )}
       </div>

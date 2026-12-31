@@ -47,6 +47,7 @@ const neuroscienceSlice = baseApiSlice.injectEndpoints({
           publication_focus?: string;
           cursor?: string | null;
           per_page?: number;
+          page?: number;
         } = {},
       ) => ({
         url: "/publications/feed",
@@ -61,6 +62,7 @@ const neuroscienceSlice = baseApiSlice.injectEndpoints({
             : {}),
           ...(params.cursor ? { cursor: params.cursor } : {}),
           ...(params.per_page ? { per_page: params.per_page } : {}),
+          ...(params.page ? { page: params.page } : {}),
         },
       }),
 
