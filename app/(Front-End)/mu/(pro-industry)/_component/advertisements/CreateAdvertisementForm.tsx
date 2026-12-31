@@ -102,10 +102,17 @@ export default function CreateAdvertisementForm({
   const [updateAdvertisement, { isLoading: isUpdating }] =
     useUpdateAdvertisementMutation();
 
-  const { data: sectionData, isLoading: isSectionsLoading } =
-    useGetAdvertisemetSectionQuery(sectionParams, {
-      skip: !selectedNetworkType || !selectedIndustryType,
-    });
+  const {
+    data: sectionData,
+    currentData: currentSectionData,
+    isLoading: isSectionsLoading,
+  } = useGetAdvertisemetSectionQuery(sectionParams, {
+    skip: !selectedNetworkType || !selectedIndustryType,
+  });
+  // The server lists some industries (psychotropics) on both networks at once.
+  const isSharedAcrossNetworks = Boolean(
+    currentSectionData?.shared_across_networks,
+  );
   const {
     data: editResponse,
     isLoading: isEditLoading,
@@ -497,24 +504,40 @@ export default function CreateAdvertisementForm({
               control={control}
               name="network_type"
               rules={{ required: "Network type is required" }}
-              render={({ field }) => (
-                <SelecteInputField
-                  key={`network-${field.value || "empty"}`}
-                  id="network_type"
-                  value={field.value || undefined}
-                  onChange={(val) => {
-                    field.onChange(val);
-                    setValue("industry_type", "");
-                    setValue("section_id", "");
-                    setValue("category_id", "");
-                    clearErrors(["industry_type", "section_id", "category_id"]);
-                  }}
-                  placeholder="Select Network"
-                  options={networkOptions}
-                  className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
-                />
-              )}
+              render={({ field }) =>
+                isSharedAcrossNetworks ? (
+                  <div
+                    id="network_type"
+                    aria-readonly="true"
+                    className="flex h-12 md:h-13 w-full items-center rounded-lg border border-borderColor bg-gray-50 px-3 text-sm font-normal text-headerColor"
+                  >
+                    Psychology &amp; Neuroscience
+                  </div>
+                ) : (
+                  <SelecteInputField
+                    key={`network-${field.value || "empty"}`}
+                    id="network_type"
+                    value={field.value || undefined}
+                    onChange={(val) => {
+                      field.onChange(val);
+                      setValue("industry_type", "");
+                      setValue("section_id", "");
+                      setValue("category_id", "");
+                      clearErrors(["industry_type", "section_id", "category_id"]);
+                    }}
+                    placeholder="Select Network"
+                    options={networkOptions}
+                    className="h-12! md:h-13! rounded-lg border-borderColor bg-white w-full text-sm font-normal text-headerColor"
+                  />
+                )
+              }
             />
+            {isSharedAcrossNetworks && (
+              <p className="text-xs text-descriptionColor">
+                Psychotropics products appear on both the Psychology and
+                Neuroscience networks.
+              </p>
+            )}
             {errors.network_type && (
               <p className="text-redColor text-xs">
                 {errors.network_type.message}
