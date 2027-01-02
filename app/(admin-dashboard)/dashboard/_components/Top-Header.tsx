@@ -12,7 +12,6 @@ import emptyImage from "@/public/empty_user.jpg";
 import Cookies from "js-cookie";
 import Link from "next/link";
 import {
-  Bell,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -135,14 +134,6 @@ export default function TopHeader() {
                 Security Settings
               </Link>
             </DropdownMenuItem>
-            {SHOW_UNFINISHED_SETTINGS && (
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/notification-settings">
-                  <Bell />
-                  Notification Settings
-                </Link>
-              </DropdownMenuItem>
-            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={handleLogout}

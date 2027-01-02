@@ -82,8 +82,16 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
     setCurrentIndex(idx !== -1 ? idx : parts.length);
     if (state) {
       setCurrentState(buildSourceBreadcrumbs(state)[0].label || "");
+    } else {
+      // Opened from a link without the map's breadcrumb (an alert email, a shared
+      // link): name the state from the code in the address.
+      setCurrentState(
+        usaMapData.find(
+          (s) => s.id === String(stateId ?? "").toLowerCase(),
+        )?.name || "",
+      );
     }
-  }, [redirectUrl]);
+  }, [redirectUrl, stateId]);
 
   return (
     <div

@@ -1,5 +1,5 @@
 import { AcademicIcon, AdvertizementIcon, BasicUserIcon, CategoryIcon, FacilitesIcon, NeuroscienceIcon, PartnerIcon, PostBaccAdminIcon, ResendenceIcon, SubPlanIcon, SubscriptIcon, SubTranscIcon, UniversitiseIcon, UserManagementIcon } from "@/public/svgIcons/AdminIcon";
-import { List, Brain, Shapes, Settings, Shield, Sparkles, Mail, ClipboardCheck, ClipboardList, Database, Flag, FlaskConical, Pill, Briefcase, Building2, MapPin, FileText, Newspaper, UsersRound, ArrowRightLeft } from "lucide-react";
+import { List, Brain, Shapes, Settings, Shield, Sparkles, Mail, ClipboardCheck, ClipboardList, Database, Flag, FlaskConical, Pill, Briefcase, Building2, MapPin, FileText, Newspaper, UsersRound, ArrowRightLeft, Send } from "lucide-react";
 import { LuChartNoAxesColumn } from "react-icons/lu";
 import { MdOutlineDashboardCustomize } from "react-icons/md";
 
@@ -279,6 +279,12 @@ export const SidebarData: SidebarItem[] = [
     name: "Contact Messages",
     href: "/dashboard/contact-messages",
     icon: Mail,
+  },
+  {
+    id: "member-emails",
+    name: "Member Emails",
+    href: "/dashboard/member-emails",
+    icon: Send,
   },
   {
     id: "master-data",

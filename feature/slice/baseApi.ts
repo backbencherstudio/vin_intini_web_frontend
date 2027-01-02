@@ -190,6 +190,7 @@ export const baseApiSlice = createApi({
     "Post",
     "Notifications",
     "adminNotifications",
+    "MemberEmails",
     "conversationList",
     "getConversationList",
     "message",

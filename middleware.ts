@@ -20,6 +20,8 @@ const PUBLIC_PATHS = [
   "/email-verify-code",
   "/account-recovery",
   "/confirm-email-change",
+  // Alert emails' unsubscribe confirmation: opened from an email, signed in or not.
+  "/unsubscribed",
 ];
 
 interface JwtPayload {

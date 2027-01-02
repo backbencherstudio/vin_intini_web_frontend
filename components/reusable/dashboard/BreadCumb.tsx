@@ -29,6 +29,7 @@ const routeNames: Record<string, string> = {
   publications: "Publications",
   analytics: "Analytics",
   subscription: "Subscription",
+  "member-emails": "Member Emails",
 };
 
 const nonClickableRoutes = [

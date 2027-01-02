@@ -49,6 +49,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FaCrown } from "react-icons/fa";
+import { LuBell } from "react-icons/lu";
 import { useDispatch, useStore } from "react-redux";
 
 function UserHeaderInfo() {
@@ -800,6 +801,16 @@ function UserHeaderInfo() {
                     >
                       <SecurityIcon className="h-5 w-5 p-px text-grayColor1" />
                       Security Settings
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/mu/settings/notifications`}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
+                    >
+                      <LuBell className="h-5 w-5 p-0.5 text-grayColor1" />
+                      Notification Settings
                     </Link>
                   </DropdownMenuItem>
 
