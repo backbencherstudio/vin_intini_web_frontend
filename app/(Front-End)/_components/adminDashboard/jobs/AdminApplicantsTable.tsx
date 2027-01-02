@@ -359,6 +359,11 @@ export default function AdminApplicantsTable({
                           >
                             <FileText className="h-3.5 w-3.5" />
                             CV
+                            {(app.attachments?.length ?? 0) > 1 && (
+                              <span title="More files: open the applicant to see all">
+                                +{(app.attachments?.length ?? 1) - 1}
+                              </span>
+                            )}
                           </a>
                         ) : (
                           <span className="text-xs text-gray-400">None</span>

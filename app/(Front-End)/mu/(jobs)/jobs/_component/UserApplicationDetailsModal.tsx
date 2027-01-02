@@ -8,7 +8,6 @@ import {
   Building2,
   Calendar,
   DollarSign,
-  Download,
   ExternalLink,
   FileText,
   Globe,
@@ -22,6 +21,9 @@ import {
 import RootDialog from "@/components/reusable/RootDialog";
 import { formatContentForDisplay, getApplicationStatusConfig } from "@/lib/utils";
 import { FaLinkedin } from "react-icons/fa";
+import ApplicationAttachmentList, {
+  applicationFiles,
+} from "./ApplicationAttachmentList";
 
 interface UserApplicationDetailsModalProps {
   application: any | null;
@@ -318,31 +320,14 @@ export default function UserApplicationDetailsModal({
             </div>
           )}
 
-          {/* Resume Banner */}
-          {application?.resume_url && (
-            <div className="rounded-2xl border border-primaryColor/30 bg-primaryColor/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primaryColor/10 text-primaryColor flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm font-bold text-headerColor">
-                    Submitted Resume / CV Document
-                  </p>
-                  <p className="text-[11px] text-descriptionColor">
-                    The resume file you provided with this application.
-                  </p>
-                </div>
-              </div>
-              <a
-                href={application.resume_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primaryColor text-white text-xs font-semibold hover:bg-primaryColor/90 transition shadow-xs cursor-pointer shrink-0"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>View / Download Resume</span>
-              </a>
+          {/* The files you sent (resume, CV and more) */}
+          {applicationFiles(application).length > 0 && (
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-primaryColor" />
+                <span>Submitted files</span>
+              </h4>
+              <ApplicationAttachmentList files={applicationFiles(application)} />
             </div>
           )}
 

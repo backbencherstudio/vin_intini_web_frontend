@@ -8,13 +8,12 @@ import {
   useGetMyProfileQuery,
   useGetUserProfileQuery,
 } from "@/feature/slice/user/userSlice";
-import { cn } from "@/lib/utils";
 import emptyImage from "@/public/empty_user.jpg";
-import { CloudUpload, FileText, X } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
+import ApplicationFilesField from "./ApplicationFilesField";
 import { ApplyActionType } from "./JobApplyAaction";
 
 export interface QuickApplyModalProps {
@@ -27,7 +26,7 @@ export interface QuickApplyModalProps {
 interface QuickApplyFormData {
   email: string;
   phone: string;
-  resume: File | null;
+  resumes: File[];
   salaryExpectation: string;
 }
 
@@ -37,9 +36,6 @@ function QuickApplyModal({
     jobData,
   onSuccess,
 }: QuickApplyModalProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-
   // Fetch logged in user profile if available
   const { data: userProfileData } = useGetUserProfileQuery("user");
   const { data: myProfileData } = useGetMyProfileQuery("profile");
@@ -67,19 +63,19 @@ function QuickApplyModal({
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<QuickApplyFormData>({
     defaultValues: {
       email: "",
       phone: "",
-      resume: null,
+      resumes: [],
       salaryExpectation: "",
     },
   });
 
-  const resumeFile = watch("resume");
+  const resumeFiles = useWatch({ control, name: "resumes" });
 
   // Pre-fill user data when available
   useEffect(() => {
@@ -91,33 +87,15 @@ function QuickApplyModal({
     }
   }, [userEmail, userPhone, setValue]);
 
-  // Register resume validation rule
+  // At least one file: a resume, CV or both (ApplicationFilesField).
   useEffect(() => {
-    register("resume", {
-      required: "Resume is required",
+    register("resumes", {
+      validate: (files) => files.length > 0 || "Resume is required",
     });
   }, [register]);
 
-  const handleSelectFile = (file: File | undefined | null) => {
-    if (!file) return;
-
-    const validExtensions = [".pdf", ".doc", ".docx"];
-    const fileExt = "." + file.name.split(".").pop()?.toLowerCase();
-    if (!validExtensions.includes(fileExt)) {
-      toast.error("Please upload a PDF or Word document (.pdf, .doc, .docx)");
-      return;
-    }
-
-    setValue("resume", file, { shouldValidate: true });
-  };
-
-  const handleRemoveFile = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setValue("resume", null, { shouldValidate: true });
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
+  const setResumes = (files: File[]) =>
+    setValue("resumes", files, { shouldValidate: true });
 
   const onSubmit = async (values: QuickApplyFormData) => {
     try {
@@ -127,18 +105,13 @@ function QuickApplyModal({
         formData.append("email", values.email);
         formData.append("phone_number", values.phone);
         formData.append("expected_salary", values.salaryExpectation);
-        if (values.resume) {
-          formData.append("resume", values.resume);
-        }
+        values.resumes.forEach((file) => formData.append("resumes[]", file));
 
         await applyUserJob({ id: jobData?.jobId, data: formData }).unwrap();
       }
 
       toast.success("Application submitted successfully!");
       reset();
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
       setOpen(false);
       onSuccess?.();
     } catch (err: any) {
@@ -153,7 +126,7 @@ function QuickApplyModal({
       className="max-w-135! rounded-2xl! overflow-hidden"
       ariaLabel={`Apply to ${jobData?.industry_name || "Company"}?`}
     >
-      <div className="flex h-[85vh] max-h-[85vh] flex-col bg-white">
+      <div className="flex h-[85vh] max-h-[85vh] min-w-0 flex-col bg-white">
         {/* Fixed Header (Does not scroll) */}
         <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-borderColor/60 pr-12 shrink-0">
           <h3 className="text-lg sm:text-xl font-bold text-headerColor">
@@ -236,86 +209,11 @@ function QuickApplyModal({
                 <span className="text-redColor">*</span>
               </label>
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.doc,.docx"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleSelectFile(file);
-                  e.target.value = "";
-                }}
+              <ApplicationFilesField
+                files={resumeFiles}
+                onChange={setResumes}
+                error={errors.resumes?.message}
               />
-
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleSelectFile(file);
-                }}
-                onClick={() => fileInputRef.current?.click()}
-                className={cn(
-                  "flex flex-col items-center justify-center rounded-lg border border-dashed py-7 px-4 text-center cursor-pointer transition-colors",
-                  isDragging
-                    ? "border-primaryColor bg-primaryColor/5"
-                    : errors.resume
-                      ? "border-red-500 bg-red-50/20"
-                      : "border-borderColor hover:border-primaryColor bg-white",
-                )}
-              >
-                {resumeFile ? (
-                  <div
-                    className="flex items-center justify-between w-full max-w-md p-2.5 bg-gray-50 border border-borderColor rounded-lg"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-5 h-5 text-primaryColor shrink-0" />
-                      <div className="min-w-0 text-left">
-                        <p className="text-xs font-medium text-headerColor truncate max-w-55 sm:max-w-75">
-                          {resumeFile.name}
-                        </p>
-                        <p className="text-[11px] text-grayColor1">
-                          {(resumeFile.size / 1024).toFixed(1)} KB
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleRemoveFile}
-                      className="text-grayColor1 hover:text-red-500 p-1 rounded transition cursor-pointer"
-                      title="Remove file"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <CloudUpload
-                      className="h-7 w-7 text-headerColor mb-2"
-                      strokeWidth={1.5}
-                    />
-                    <p className="text-sm text-descriptionColor">
-                      Drag and drop your file, or{" "}
-                      <span className="font-medium text-[#009da0] hover:underline">
-                        choose here
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-[#98A2B3]">
-                      Support file: PDF, Word
-                    </p>
-                  </>
-                )}
-              </div>
-              {errors.resume && (
-                <p className="text-xs text-red-500">{errors.resume.message}</p>
-              )}
             </div>
 
             {/* Additional Questions */}

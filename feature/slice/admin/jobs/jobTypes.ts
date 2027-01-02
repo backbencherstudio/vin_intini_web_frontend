@@ -206,6 +206,13 @@ export interface ApplicantItem {
   status: ApplicantStage;
   resume_path?: string | null;
   resume_url?: string | null;
+  /** Every file sent with the application (the first is the CV). */
+  attachments?: {
+    id: number | null;
+    name: string;
+    size: number | null;
+    url: string | null;
+  }[];
   created_at: string;
   updated_at?: string;
   applicant?: {

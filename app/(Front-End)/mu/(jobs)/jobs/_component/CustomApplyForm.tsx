@@ -8,13 +8,13 @@ import {
   useGetMyProfileQuery,
   useGetUserProfileQuery,
 } from "@/feature/slice/user/userSlice";
-import { cn } from "@/lib/utils";
-import { CloudUpload, FileText, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import React, { useEffect, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
 import DetailsSkeleton from "../../../(pro-industry)/_component/jobs/JobsSIngleSkleton";
+import ApplicationFilesField from "./ApplicationFilesField";
 import CustomJobApplyDetails from "./CustomJobApplyDetails";
 import ButtonReuseable from "@/components/reusable/CustomButton";
 
@@ -35,13 +35,11 @@ interface CustomApplyFormValues {
   coverLetter: string;
   aboutYourself: string;
   skills: string;
-  resume: File | null;
+  resumes: File[];
 }
 
 function CustomApplyForm({ jobId }: CustomApplyFormProps) {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [skillsList, setSkillsList] = useState<string[]>([]);
   const [skillInput, setSkillInput] = useState("");
 
@@ -65,7 +63,6 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
     handleSubmit,
     control,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<CustomApplyFormValues>({
     defaultValues: {
@@ -81,11 +78,11 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
       coverLetter: "",
       aboutYourself: "",
       skills: "",
-      resume: null,
+      resumes: [],
     },
   });
 
-  const resumeFile = watch("resume");
+  const resumeFiles = useWatch({ control, name: "resumes" });
 
   // Pre-fill user data when available
   useEffect(() => {
@@ -135,33 +132,15 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
     }
   }, [user, setValue]);
 
-  // Register resume validation rule
+  // At least one file: a resume, CV or both (ApplicationFilesField).
   useEffect(() => {
-    register("resume", {
-      required: "Resume is required",
+    register("resumes", {
+      validate: (files) => files.length > 0 || "Resume is required",
     });
   }, [register]);
 
-  const handleSelectFile = (file: File | undefined | null) => {
-    if (!file) return;
-
-    const validExtensions = [".pdf", ".doc", ".docx"];
-    const fileExt = "." + file.name.split(".").pop()?.toLowerCase();
-    if (!validExtensions.includes(fileExt)) {
-      toast.error("Please upload a PDF or Word document (.pdf, .doc, .docx)");
-      return;
-    }
-
-    setValue("resume", file, { shouldValidate: true });
-  };
-
-  const handleRemoveFile = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setValue("resume", null, { shouldValidate: true });
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  };
+  const setResumes = (files: File[]) =>
+    setValue("resumes", files, { shouldValidate: true });
 
   const addSkillTag = (raw: string) => {
     const cleaned = raw.replace(/,/g, "").trim();
@@ -216,9 +195,7 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
       formData.append("cover_letter", values.coverLetter || "");
       formData.append("about_yourself", values.aboutYourself || "");
       formData.append("skills", finalSkills.join(", ") || values.skills || "");
-      if (values.resume) {
-        formData.append("resume", values.resume);
-      }
+      values.resumes.forEach((file) => formData.append("resumes[]", file));
 
       if (jobId) {
         await applyUserJob({ id: jobId, data: formData }).unwrap();
@@ -469,86 +446,11 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
                 <span className="text-redColor">*</span>
               </label>
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.doc,.docx"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleSelectFile(file);
-                  e.target.value = "";
-                }}
+              <ApplicationFilesField
+                files={resumeFiles}
+                onChange={setResumes}
+                error={errors.resumes?.message}
               />
-
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleSelectFile(file);
-                }}
-                onClick={() => fileInputRef.current?.click()}
-                className={cn(
-                  "flex flex-col items-center justify-center rounded-lg border border-dashed py-8 px-4 text-center cursor-pointer transition-colors",
-                  isDragging
-                    ? "border-primaryColor bg-primaryColor/5"
-                    : errors.resume
-                      ? "border-red-500 bg-red-50/20"
-                      : "border-borderColor hover:border-primaryColor bg-white",
-                )}
-              >
-                {resumeFile ? (
-                  <div
-                    className="flex items-center justify-between w-full max-w-md p-2.5 bg-gray-50 border border-borderColor rounded-lg"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-5 h-5 text-primaryColor shrink-0" />
-                      <div className="min-w-0 text-left">
-                        <p className="text-xs font-medium text-headerColor truncate max-w-55 sm:max-w-75">
-                          {resumeFile.name}
-                        </p>
-                        <p className="text-[11px] text-grayColor1">
-                          {(resumeFile.size / 1024).toFixed(1)} KB
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleRemoveFile}
-                      className="text-grayColor1 hover:text-red-500 p-1 rounded transition cursor-pointer"
-                      title="Remove file"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <CloudUpload
-                      className="h-7 w-7 text-headerColor mb-2"
-                      strokeWidth={1.5}
-                    />
-                    <p className="text-sm text-descriptionColor">
-                      Drag and drop your file, or{" "}
-                      <span className="font-medium text-[#009da0] hover:underline">
-                        choose here
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-[#98A2B3]">
-                      Support file: PDF, Word
-                    </p>
-                  </>
-                )}
-              </div>
-              {errors.resume && (
-                <p className="text-xs text-red-500">{errors.resume.message}</p>
-              )}
             </div>
 
             {/* Row 10: Submit Application Button */}

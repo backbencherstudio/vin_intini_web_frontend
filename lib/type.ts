@@ -414,6 +414,13 @@ export interface JobApplicationDetailsType {
   about_yourself?: string;
   skills?: string[];
   resume_url?: string;
+  /** Every file sent with the application (the first is the CV). */
+  attachments?: {
+    id: number | null;
+    name: string;
+    size: number | null;
+    url: string | null;
+  }[];
   status: string;
   applied_at?: string;
   updated_at?: string;

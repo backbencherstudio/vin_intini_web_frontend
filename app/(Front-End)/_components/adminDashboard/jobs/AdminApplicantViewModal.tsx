@@ -6,13 +6,14 @@ import {
   Calendar,
   CheckCircle2,
   DollarSign,
-  Download,
-  FileText,
   Mail,
   Phone,
   User,
   UserCheck,
 } from "lucide-react";
+import ApplicationAttachmentList, {
+  applicationFiles,
+} from "@/app/(Front-End)/mu/(jobs)/jobs/_component/ApplicationAttachmentList";
 import CustomButton from "@/components/reusable/dashboard/CustomButton";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
 import CustomSelect, {
@@ -179,25 +180,13 @@ export default function AdminApplicantViewModal({
           </div>
         </div>
 
-        {/* Resume Attachment Banner */}
-        {applicant.resume_url && (
-          <div className="flex items-center justify-between rounded-2xl border border-cyan-200 bg-cyan-50/75 p-4">
-            <div className="flex items-center gap-3">
-              <FileText className="h-6 w-6 text-[#04A1B7]" />
-              <div>
-                <p className="text-xs font-bold text-cyan-900">Resume / CV Document</p>
-                <p className="text-[11px] text-cyan-700">Uploaded by candidate during application</p>
-              </div>
-            </div>
-            <a
-              href={applicant.resume_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#04A1B7] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#038A9D]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              View / Download Resume
-            </a>
+        {/* Every file the candidate sent (resume, CV and more) */}
+        {applicationFiles(applicant).length > 0 && (
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Attachments
+            </h4>
+            <ApplicationAttachmentList files={applicationFiles(applicant)} />
           </div>
         )}
 

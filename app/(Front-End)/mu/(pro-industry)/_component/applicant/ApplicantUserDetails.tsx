@@ -3,12 +3,13 @@
 import { useGetJobApplicantsQuery } from "@/feature/slice/jobs/jobSlice";
 import { JobApplicationDetailsType } from "@/lib/type";
 import { sanitizeHtml } from "@/lib/utils";
-import pdfImg from "@/public/icon/image 1.png";
 import { LeftAngleIcon } from "@/public/svgIcons/Icons";
-import { Download, Globe } from "lucide-react";
-import Image from "next/image";
+import { Globe } from "lucide-react";
 import Link from "next/link";
 import { TbLinkFilled } from "react-icons/tb";
+import ApplicationAttachmentList, {
+  applicationFiles,
+} from "../../../(jobs)/jobs/_component/ApplicationAttachmentList";
 import ApplicantDetailsSkeleton from "./ApplicantDetailsSkeleton";
 import ApplicantError from "./ApplicantError";
 import ApplicantsUserHeader from "./ApplicantsUserHeader";
@@ -38,12 +39,6 @@ function ApplicantUserDetails({
   if (isError) {
     return <ApplicantError refetch={refetch} />;
   }
-
-  // Derive display data
-  const candidateName =
-    applicant?.full_name || applicant?.applicant?.name || "Candidate";
-
-  const resumeFileName = `${candidateName.replace(/\s+/g, "_")}_Resume.pdf`;
 
   return (
     <div>
@@ -178,46 +173,7 @@ function ApplicantUserDetails({
                 <h2 className="text-base md:text-lg   lg:text-xl font-semibold text-headerColor mb-3.5">
                   Attachments
                 </h2>
-                {applicant?.resume_url ? (
-                  <div className="bg-sectionColor  rounded-xl p-3.5 flex flex-col gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 ">
-                        <Image
-                          src={pdfImg}
-                          alt="PDF Icon"
-                          width={40}
-                          height={40}
-                          className="h-10 w-10 object-contain"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h4
-                          className="text-xs md:text-sm font-semibold text-headerColor truncate"
-                          title={resumeFileName}
-                        >
-                          {resumeFileName}
-                        </h4>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
-                          450KB
-                        </p>
-                      </div>
-                    </div>
-                    <Link
-                      href={applicant?.resume_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      download
-                      className="w-full py-2.5 rounded-lg bg-primaryColor hover:bg-[#008999] text-white text-xs md:text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download Now</span>
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="text-xs text-descriptionColor">
-                    No attachments uploaded
-                  </p>
-                )}
+                <ApplicationAttachmentList files={applicationFiles(applicant)} />
               </section>
 
               {/* Links Card */}
