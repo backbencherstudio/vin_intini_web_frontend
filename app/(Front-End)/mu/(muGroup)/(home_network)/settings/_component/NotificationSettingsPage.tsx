@@ -9,7 +9,7 @@ import {
   useGetNotificationPreferencesQuery,
   useUpdateNotificationPreferencesMutation,
 } from "@/feature/slice/notifications/notificationSlice";
-import { Info, Lock, ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -163,15 +163,6 @@ export default function NotificationSettingsPage() {
           sendingMsg={"Saving..."}
           className="disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:active:scale-100"
         />
-      </div>
-
-      <div className="flex items-start gap-2.5 rounded-xl border border-primaryColor/15 bg-primaryColor/5 px-4 py-3 text-sm text-descriptionColor">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primaryColor" />
-        <p>
-          Changes apply to new notifications. Notifications you already received
-          stay in your list. Push notifications come from the Mind Unite app on
-          your phone.
-        </p>
       </div>
 
       {isError ? (
