@@ -35,9 +35,23 @@ interface AuditItem {
   created_at: string;
 }
 
+/** "admin.user.password_reset_sent" → "Admin: user password reset sent". */
+function readableEventName(event: string): string {
+  const isAdmin = event.startsWith("admin.");
+  const words = (isAdmin ? event.slice("admin.".length) : event)
+    .replace(/[._]+/g, " ")
+    .trim();
+  const sentence = words.charAt(0).toUpperCase() + words.slice(1);
+  return isAdmin ? `Admin: ${words}` : sentence;
+}
+
 function formatEventDetails(item: AuditItem): {
   title: string;
   summary: string | null;
+  /** A next step for the member, e.g. after a sign-in they may not know. */
+  hint?: string | null;
+  /** Shown instead of the stored severity when that would alarm for nothing. */
+  displaySeverity?: AuditItem["severity"];
 } {
   const meta = item.metadata || {};
 
@@ -59,6 +73,17 @@ function formatEventDetails(item: AuditItem): {
         ? "Signed in from trusted device"
         : "Sign-in from unverified device",
       summary: parts.length > 0 ? parts.join(" • ") : null,
+      hint: trusted ? null : "If this wasn't you, change your password.",
+    };
+  }
+
+  // Stored as critical (the server closes the session family), but in practice it
+  // follows two tabs or the app and the site refreshing at once: nothing to fear.
+  if (item.event === "refresh_token_reuse_detected") {
+    return {
+      title: "An old sign-in was closed automatically",
+      summary: "No action needed.",
+      displaySeverity: "info",
     };
   }
 
@@ -85,14 +110,13 @@ function formatEventDetails(item: AuditItem): {
     recovery_email_verified: "Recovery email verified",
     account_delete_requested: "Account deletion requested",
     account_restored: "Account reactivated",
-    refresh_token_reuse_detected: "Expired session signed out for safety",
+    "account.email_changed": "Email address changed",
+    "account.purged": "Account permanently deleted",
   };
 
   let summary: string | null = null;
   if (typeof meta.device === "string" && meta.device) {
     summary = meta.device;
-  } else if (item.event === "refresh_token_reuse_detected") {
-    summary = "An older session token was automatically closed to protect your account";
   } else if (typeof meta.deleted_count === "number") {
     summary = `${meta.deleted_count} record(s) removed`;
   } else if (typeof meta.count === "number") {
@@ -104,7 +128,7 @@ function formatEventDetails(item: AuditItem): {
   }
 
   return {
-    title: labels[item.event] || item.event.replaceAll("_", " "),
+    title: labels[item.event] || readableEventName(item.event),
     summary,
   };
 }
@@ -203,10 +227,10 @@ export default function SecurityAuditLogs() {
           </div>
           <div>
             <h2 className="text-[18px] font-semibold leading-[130%] tracking-[0.1px] text-headerColor sm:text-[20px]">
-              Security Audit Log
+              Recent Security Activity
             </h2>
             <p className="mt-1 text-sm text-[#4A4C56]">
-              Immutable timeline of authentication and account-security events.
+              Sign-ins, password changes and other security events on your account.
             </p>
           </div>
         </div>
@@ -235,16 +259,18 @@ export default function SecurityAuditLogs() {
             <div className="rounded-lg border border-dashed border-[#E8E8E8] bg-[#FAFAFA] py-8 text-center">
               <History className="mx-auto h-6 w-6 text-[#9CA3AF]" />
               <p className="mt-2 text-sm text-[#7B7B7B]">
-                No security audit events recorded yet.
+                No security activity yet.
               </p>
             </div>
           ) : (
             <div className="relative space-y-2.5">
               {logs.map((item, idx) => {
+                const { title, summary, hint, displaySeverity } =
+                  formatEventDetails(item);
+                const severity = displaySeverity ?? item.severity;
                 const style =
-                  SEVERITY_STYLES[item.severity] || SEVERITY_STYLES.info;
+                  SEVERITY_STYLES[severity] || SEVERITY_STYLES.info;
                 const EventIcon = getEventIcon(item.event);
-                const { title, summary } = formatEventDetails(item);
                 const isLast = idx === logs.length - 1;
 
                 return (
@@ -276,10 +302,10 @@ export default function SecurityAuditLogs() {
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-none ${style.badgeClass}`}
                           >
-                            {item.severity === "warning" && (
+                            {severity === "warning" && (
                               <AlertTriangle className="h-3 w-3" />
                             )}
-                            {item.severity === "critical" && (
+                            {severity === "critical" && (
                               <ShieldAlert className="h-3 w-3" />
                             )}
                             {style.badgeLabel}
@@ -298,6 +324,11 @@ export default function SecurityAuditLogs() {
                             {item.ip_address || "Unknown IP"}
                           </span>
                         </div>
+                        {hint && (
+                          <p className="mt-1.5 text-xs font-medium text-amber-800">
+                            {hint}
+                          </p>
+                        )}
                       </div>
                     </div>
 

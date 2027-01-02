@@ -39,6 +39,7 @@ import {
   PublicationsMenueIcon,
   MenueArrowDownIcon,
   BillingIcon,
+  SecurityIcon,
   SettingIcon,
   SingleUserIcon,
   UserCircleIcon,
@@ -788,7 +789,17 @@ function UserHeaderInfo() {
                       className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
                     >
                       <SettingIcon className="h-5 w-5 text-grayColor1" />
-                      Settings
+                      Personal Settings
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/mu/settings/security`}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
+                    >
+                      <SecurityIcon className="h-5 w-5 p-px text-grayColor1" />
+                      Security Settings
                     </Link>
                   </DropdownMenuItem>
 
@@ -801,32 +812,8 @@ function UserHeaderInfo() {
                       Billing History
                     </Link>
                   </DropdownMenuItem>
-                  {(isPremium ||
-                    (!hasCompany &&
-                      Number(userProfileData?.my_publications_count ?? 0) >
-                        0)) && (
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href={`/mu/premium/publications`}
-                        className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
-                      >
-                        <PublicationsMenueIcon className="h-5 w-5 text-grayColor1" />
-                        Publications
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-
-                  {hasCompany && (
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href={`/mu/industry-profile/${userProfileData?.industry?.company?.id}`}
-                        className="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-gray-800 hover:bg-gray-100 hover:text-gray-950"
-                      >
-                        <DashboardIcon className="h-5 w-5 text-grayColor1" />
-                        Industry Dashboard
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
+                  {/* Publications and Industry Dashboard are on the top navbar, so the
+                      menu keeps to account items (client feedback, January 2027). */}
                   {!hasCompany && !isPremium && (
                     <DropdownMenuItem asChild>
                       <Link

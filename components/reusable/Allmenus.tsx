@@ -171,7 +171,7 @@ export function getProIndustryMenuItems(
 
 export const settingsMenuItems: MenuItem[] = [
   {
-    label: "General Settings",
+    label: "Personal Settings",
     slug: "/mu/settings/general",
     icon: GeneralSettingIcon,
   },

@@ -189,7 +189,7 @@ export default function GeneralSettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-borderColor min-h-[66px] pb-3 mb-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-headerColor leading-tight">
-            Settings
+            Personal Settings
           </h1>
           <p className="text-sm text-descriptionColor mt-1">
             Manage your account, privacy, and preferences.
@@ -208,11 +208,11 @@ export default function GeneralSettingsPage() {
         <GeneralSettingHeader data={data} />
       </div>
 
-      {/* ----------------- General Settings Form Card ----------------- */}
+      {/* ----------------- Personal Settings Form Card ----------------- */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div className="bg-white border border-borderColor rounded-lg p-4 md:p-6 ">
           <h2 className="text-xl md:text-2xl font-bold text-headerColor mb-5">
-            General Settings
+            Personal Settings
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
