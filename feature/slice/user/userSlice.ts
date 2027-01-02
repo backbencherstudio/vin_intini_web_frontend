@@ -68,14 +68,15 @@ const userSlice = baseApiSlice.injectEndpoints({
     // so "Show more" appends and the small profile card keeps its own cache.
     getProfileViewers: builder.query<
       ProfileViewersResponse,
-      { page?: number; per_page?: number }
+      { page?: number; per_page?: number; days?: number }
     >({
-      query: ({ page = 1, per_page = 20 }) => ({
-        url: `/profile-viewers?page=${page}&per_page=${per_page}`,
+      // Without `days` the server picks the member's longest period.
+      query: ({ page = 1, per_page = 20, days }) => ({
+        url: `/profile-viewers?page=${page}&per_page=${per_page}${days ? `&days=${days}` : ""}`,
         method: "GET",
       }),
       serializeQueryArgs: ({ queryArgs }) =>
-        `profileViewers-${queryArgs?.per_page ?? 20}`,
+        `profileViewers-${queryArgs?.per_page ?? 20}-${queryArgs?.days ?? "default"}`,
       merge: (cache, incoming, { arg }) => {
         if ((arg?.page ?? 1) === 1) {
           return incoming;

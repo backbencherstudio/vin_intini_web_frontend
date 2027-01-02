@@ -9,9 +9,11 @@ import emptyImage from "@/public/empty_user.jpg";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { LuEye, LuEyeOff } from "react-icons/lu";
+import { LuEye, LuEyeOff, LuLock } from "react-icons/lu";
 import ProfileViewersTrendChart from "./ProfileViewersTrendChart";
-import ProfileViewersUpsell from "./ProfileViewersUpsell";
+import ProfileViewersUpsell, {
+  PROFILE_VIEWERS_PLAN_HREF,
+} from "./ProfileViewersUpsell";
 
 const PER_PAGE = 20;
 
@@ -82,6 +84,68 @@ function ViewerRow({ viewer }: { viewer: ProfileViewerType }) {
   );
 }
 
+const ALL_PERIODS = [7, 30, 90];
+const SETTINGS_HREF = "/mu/settings/general";
+
+/**
+ * Past 7 / 30 / 90 days. A member without profile insights has 7 days only; the
+ * other two are shown locked and lead to the plans.
+ */
+function PeriodPicker({
+  value,
+  options,
+  onChange,
+}: {
+  value: number;
+  options: number[];
+  onChange: (days: number) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Period"
+      className="inline-flex rounded-full border border-borderColor p-0.5"
+    >
+      {ALL_PERIODS.map((days) => {
+        const label = `${days} days`;
+        const active = days === value;
+        const className =
+          "flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium transition-colors";
+
+        if (!options.includes(days)) {
+          return (
+            <Link
+              key={days}
+              href={PROFILE_VIEWERS_PLAN_HREF}
+              title="Upgrade your plan to see 30 and 90 days"
+              className={`${className} text-grayColor1 hover:bg-bgColor`}
+            >
+              <LuLock className="h-3.5 w-3.5" />
+              {label}
+            </Link>
+          );
+        }
+
+        return (
+          <button
+            key={days}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(days)}
+            className={`${className} cursor-pointer ${
+              active
+                ? "bg-primaryColor text-white"
+                : "text-descriptionColor hover:bg-bgColor hover:text-headerColor"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function ListSkeleton() {
   return (
     <div className="space-y-4">
@@ -101,12 +165,16 @@ function ListSkeleton() {
 
 export default function ProfileViewersList() {
   const [page, setPage] = useState(1);
-  const { data, isLoading, isFetching, isError } = useGetProfileViewersQuery({
-    page,
-    per_page: PER_PAGE,
-  },
-  // Always fresh when opened (e.g. from a "viewed your profile" notification).
-  { refetchOnMountOrArgChange: true },
+  // Unset until the member picks one: the server then uses their longest period.
+  const [days, setDays] = useState<number>();
+  const { data, isLoading, isFetching, isError } = useGetProfileViewersQuery(
+    {
+      page,
+      per_page: PER_PAGE,
+      days,
+    },
+    // Always fresh when opened (e.g. from a "viewed your profile" notification).
+    { refetchOnMountOrArgChange: true },
   );
 
   if (isLoading) {
@@ -128,8 +196,25 @@ export default function ProfileViewersList() {
     viewers,
     has_more: hasMore,
     viewing_mode: viewingMode,
-    weekly_viewers: weeklyViewers,
+    trend,
+    period_options: periodOptions = [periodDays],
   } = data.data;
+
+  const choosePeriod = (next: number) => {
+    setPage(1);
+    setDays(next);
+  };
+  const showChart = total > 0 && !!trend && trend.points.length > 0;
+  const periodPicker = (
+    <PeriodPicker
+      // The choice shows at once; the numbers follow when they arrive.
+      value={days ?? periodDays}
+      options={periodOptions}
+      onChange={choosePeriod}
+    />
+  );
+  // Another period is loading: keep the old numbers, dimmed.
+  const switching = isFetching && page === 1;
 
   return (
     <div className="space-y-4">
@@ -141,7 +226,7 @@ export default function ProfileViewersList() {
               ? "You're browsing in private mode, so people you view see you as an anonymous member."
               : "People you view see only your headline, not your name."}{" "}
             <Link
-              href="/mu/settings/general"
+              href={SETTINGS_HREF}
               className="font-semibold text-primaryColor hover:underline"
             >
               Change in Settings
@@ -149,57 +234,74 @@ export default function ProfileViewersList() {
           </span>
         </p>
       )}
-      <div className="flex items-center gap-4 rounded-md border border-borderColor p-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lightGreenColor/40 text-primaryColor">
-          <LuEye className="h-6 w-6" />
-        </span>
-        <div>
-          <p className="text-2xl font-semibold leading-tight text-headerColor">
-            {total.toLocaleString("en-US")}
-          </p>
-          <p className="text-sm text-descriptionColor">
-            {total === 1 ? "Profile viewer" : "Profile viewers"} in the past{" "}
-            {periodDays} days
-          </p>
-        </div>
-      </div>
+      <div
+        className={`space-y-4 transition-opacity ${switching ? "opacity-60" : ""}`}
+        aria-busy={switching}
+      >
+        {/* One summary card: the total and the period picker on top, the chart under them. */}
+        <section className="rounded-md border border-borderColor">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lightGreenColor/40 text-primaryColor">
+                <LuEye className="h-6 w-6" />
+              </span>
+              <div>
+                <p className="text-2xl font-semibold leading-tight text-headerColor">
+                  {total.toLocaleString("en-US")}
+                </p>
+                <p className="text-sm text-descriptionColor">
+                  {total === 1 ? "Profile viewer" : "Profile viewers"} in the
+                  past {periodDays} days
+                </p>
+              </div>
+            </div>
+            {periodPicker}
+          </div>
 
-      {total > 0 && weeklyViewers && weeklyViewers.length > 0 && (
-        <ProfileViewersTrendChart weeks={weeklyViewers} periodDays={periodDays} />
-      )}
-
-      {total === 0 && (
-        <p className="rounded-md border border-dashed border-borderColor px-4 py-10 text-center text-sm text-descriptionColor">
-          No one has viewed your profile in the past {periodDays} days yet.
-          Members who open your profile will show up here.
-        </p>
-      )}
-
-      {total > 0 && !canSee && (
-        <ProfileViewersUpsell total={total} periodDays={periodDays} />
-      )}
-
-      {total > 0 && canSee && (
-        <>
-          <ul className="overflow-hidden rounded-md border border-borderColor">
-            {viewers.map((viewer) => (
-              <ViewerRow key={viewer.key} viewer={viewer} />
-            ))}
-          </ul>
-          {hasMore && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                disabled={isFetching}
-                onClick={() => setPage((current) => current + 1)}
-                className="cursor-pointer rounded-full border border-borderColor px-5 py-1.5 text-sm font-semibold text-headerColor transition-colors hover:bg-bgColor disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isFetching ? "Loading..." : "Show more"}
-              </button>
+          {showChart && trend && (
+            <div className="border-t border-borderColor p-4">
+              <ProfileViewersTrendChart
+                unit={trend.unit}
+                points={trend.points}
+                periodDays={periodDays}
+              />
             </div>
           )}
-        </>
-      )}
+        </section>
+
+        {total === 0 && (
+          <p className="rounded-md border border-dashed border-borderColor px-4 py-10 text-center text-sm text-descriptionColor">
+            No one has viewed your profile in the past {periodDays} days yet.
+            Members who open your profile will show up here.
+          </p>
+        )}
+
+        {total > 0 && !canSee && (
+          <ProfileViewersUpsell total={total} periodDays={periodDays} />
+        )}
+
+        {total > 0 && canSee && (
+          <>
+            <ul className="overflow-hidden rounded-md border border-borderColor">
+              {viewers.map((viewer) => (
+                <ViewerRow key={viewer.key} viewer={viewer} />
+              ))}
+            </ul>
+            {hasMore && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  disabled={isFetching}
+                  onClick={() => setPage((current) => current + 1)}
+                  className="cursor-pointer rounded-full border border-borderColor px-5 py-1.5 text-sm font-semibold text-headerColor transition-colors hover:bg-bgColor disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isFetching ? "Loading..." : "Show more"}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

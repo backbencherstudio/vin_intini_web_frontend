@@ -10,12 +10,13 @@ import { LuChevronRight, LuEye, LuLock, LuUsers } from "react-icons/lu";
  * LinkedIn-style "Analytics · Private to you" block on the member's own profile.
  */
 export default function ProfileViewersCard() {
-  const { data, isLoading, isError } = useGetProfileViewersQuery({
-    page: 1,
-    per_page: 3,
-  },
-  // Always fresh when opened (e.g. from a "viewed your profile" notification).
-  { refetchOnMountOrArgChange: true },
+  const { data, isLoading, isError } = useGetProfileViewersQuery(
+    {
+      page: 1,
+      per_page: 3,
+    },
+    // Always fresh when opened (e.g. from a "viewed your profile" notification).
+    { refetchOnMountOrArgChange: true },
   );
 
   if (isLoading || isError || !data?.data) {

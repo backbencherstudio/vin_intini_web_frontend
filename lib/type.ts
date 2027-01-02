@@ -575,13 +575,25 @@ export interface ProfileViewersWeek {
   viewers: number;
 }
 
+/** One bar of the viewers chart: a day (start = end) or a Monday–Sunday week. */
+export interface ProfileViewersTrendPoint {
+  start: string;
+  end: string;
+  viewers: number;
+}
+
 export interface ProfileViewersResponse {
   success: boolean;
   data: {
     period_days: number;
+    /** The periods (days) this member can choose: [7] without a plan, else 7/30/90. */
+    period_options?: number[];
     total_viewers: number;
+    /** The member's plan includes profile insights, so names are sent (in any viewing mode). */
     can_view_viewers: boolean;
     viewing_mode: "full" | "semi_private" | "private";
+    /** Viewers per day (7 / 30 days) or per week (90 days); page 1 only. */
+    trend?: { unit: "day" | "week"; points: ProfileViewersTrendPoint[] } | null;
     /** Viewers per week over the period, oldest first; sent with page 1 only. */
     weekly_viewers?: ProfileViewersWeek[] | null;
     viewers: ProfileViewerType[];
