@@ -1,8 +1,8 @@
 "use client";
 
 import { Ban, ChevronRight } from "lucide-react";
-import { useEffect } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useMemo } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
 
 import CreatableSelectField from "@/components/reusable/InputFiled/CreatableSelectField";
@@ -46,6 +46,17 @@ const visibilityOptions1 = [
   { value: "only_connected", label: "Only Connections" },
   { value: "nobody", label: "Only Me" },
 ];
+/** The fields Save Changes sends (the privacy choices save on their own). */
+const PERSONAL_FIELDS = [
+  "first_name",
+  "last_name",
+  "mobile",
+  "address",
+  "state",
+  "country",
+  "postal_code",
+] as const;
+
 // How you appear when you view someone's profile, like LinkedIn's profile viewing options.
 const profileViewingOptions = [
   { value: "full", label: "Your name and headline" },
@@ -96,9 +107,9 @@ export default function GeneralSettingsPage() {
       profile_viewing_mode: "full",
     },
   });
-
-  useEffect(() => {
-    if (!user) return;
+  // The values as last loaded from the server (it reloads them after a save).
+  const loadedValues = useMemo<GeneralSettingsFormValues | null>(() => {
+    if (!user) return null;
 
     const rawState = profile?.state;
     const stateName =
@@ -106,7 +117,7 @@ export default function GeneralSettingsPage() {
         ? rawState.name || ""
         : rawState || "";
 
-    reset({
+    return {
       first_name: user?.first_name || "",
       last_name: user?.last_name || "",
       email: user?.email || "",
@@ -121,8 +132,24 @@ export default function GeneralSettingsPage() {
       privacy_profile_activity: profile?.privacy_profile_activity || "",
       privacy_profile_visibility: profile?.privacy_profile_visibility || "",
       profile_viewing_mode: profile?.profile_viewing_mode || "full",
-    });
-  }, [user, profile, reset]);
+    };
+  }, [user, profile]);
+
+  useEffect(() => {
+    if (loadedValues) reset(loadedValues);
+  }, [loadedValues, reset]);
+
+  // Save Changes is for the personal fields only: the privacy choices save on their own
+  // as soon as they change, so they never enable it. Compared here with the loaded
+  // values (react-hook-form's dirtyFields stayed set after typing the old value back).
+  const currentPersonal = useWatch({ control, name: [...PERSONAL_FIELDS] });
+  const hasUnsavedChanges =
+    loadedValues !== null &&
+    currentPersonal.some(
+      (value, index) =>
+        String(value ?? "") !==
+        String(loadedValues[PERSONAL_FIELDS[index]] ?? ""),
+    );
 
   const [generalSettingUpdate] = useGeneralSettingUpdateMutation();
   const [generalPrivacySettingUpdate] =
@@ -185,8 +212,10 @@ export default function GeneralSettingsPage() {
 
   return (
     <div className="w-full space-y-6 pb-12">
-      {/* ----------------- Top Header Section ----------------- */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-borderColor min-h-[66px] pb-3 mb-6">
+      {/* ----------------- Top Header Section -----------------
+          Sticks under the site navbar (64px on phones, 70px from md), so Save Changes
+          stays in reach while the long form scrolls. */}
+      <div className="sticky top-16 md:top-[70px] z-30 -mt-3 flex flex-row items-center justify-between gap-4 border-b border-borderColor bg-whiteColor min-h-[66px] pt-3 pb-3 mb-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-headerColor leading-tight">
             Personal Settings
@@ -199,9 +228,11 @@ export default function GeneralSettingsPage() {
         <ButtonReuseable
           type="button"
           onClick={handleSubmit(onSubmit)}
-          disabled={isSubmitting}
+          disabled={!hasUnsavedChanges}
+          loading={isSubmitting}
           title="Save Changes"
           sendingMsg={"Saving..."}
+          className="disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:active:scale-100"
         />
       </div>
       <div className="bg-white border border-borderColor rounded-lg p-4 md:p-6 ">
@@ -363,7 +394,7 @@ export default function GeneralSettingsPage() {
                 <h3 className="text-sm md:text-base font-semibold text-gray-900">
                   Privacy Settings
                 </h3>
-                <p className="text-xs text-gray-500 truncate">
+                <p className="text-xs leading-snug text-gray-500">
                   Who can see your profile and activity
                 </p>
               </div>
@@ -400,7 +431,7 @@ export default function GeneralSettingsPage() {
                 <h3 className="text-sm md:text-base font-semibold text-gray-900">
                   Profile Visibility
                 </h3>
-                <p className="text-xs text-gray-500 truncate">
+                <p className="text-xs leading-snug text-gray-500">
                   Manage your profile in search results
                 </p>
               </div>
@@ -427,8 +458,9 @@ export default function GeneralSettingsPage() {
             </div>
           </div>
 
-          {/* 3. Profile viewing options (Dropdown Card) */}
-          <div className="border border-borderColor rounded-md p-2 md:p-4 flex items-center justify-between gap-3 hover:border-gray-300 transition-colors">
+          {/* 3. Profile viewing options (Dropdown Card). The longer labels need the
+              dropdown under the text on a phone. */}
+          <div className="border border-borderColor rounded-md p-2 md:p-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between hover:border-gray-300 transition-colors">
             <div className="flex items-center gap-3 min-w-0">
               <div className="">
                 <LuEyeOff className="w-5 h-5" />
@@ -437,13 +469,13 @@ export default function GeneralSettingsPage() {
                 <h3 className="text-sm md:text-base font-semibold text-gray-900">
                   Profile Viewing Options
                 </h3>
-                <p className="text-xs text-gray-500 truncate">
+                <p className="text-xs leading-snug text-gray-500">
                   How you appear when you view other profiles
                 </p>
               </div>
             </div>
 
-            <div className="w-56 shrink-0">
+            <div className="w-full shrink-0 sm:w-52">
               <Controller
                 name="profile_viewing_mode"
                 control={control}
@@ -479,7 +511,7 @@ export default function GeneralSettingsPage() {
                 <h3 className="text-sm md:text-base font-semibold text-gray-900">
                   Block Lists
                 </h3>
-                <p className="text-xs text-gray-500 truncate">
+                <p className="text-xs leading-snug text-gray-500">
                   See your blacklists in mind unite platform
                 </p>
               </div>
@@ -503,7 +535,7 @@ export default function GeneralSettingsPage() {
                 <h3 className="text-sm md:text-base font-semibold text-headerColor">
                   Change Password
                 </h3>
-                <p className="text-xs text-gray-500 truncate">
+                <p className="text-xs leading-snug text-gray-500">
                   Update your password regularly to keep your account secure.
                 </p>
               </div>
