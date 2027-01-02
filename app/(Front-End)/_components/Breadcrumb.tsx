@@ -225,12 +225,19 @@ export function buildBreadcrumbs(
   return items;
 }
 
-export default function Breadcrumb({ className = "" }: { className?: string }) {
+export default function Breadcrumb({
+  className = "",
+  items: givenItems,
+}: {
+  className?: string;
+  /** Fixed trail for pages whose URL does not read well (e.g. /mu/industry/9). */
+  items?: BreadcrumbItem[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const customTitle = useBreadcrumbCustomTitle(pathname);
 
-  const items = buildBreadcrumbs(pathname, customTitle);
+  const items = givenItems ?? buildBreadcrumbs(pathname, customTitle);
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {

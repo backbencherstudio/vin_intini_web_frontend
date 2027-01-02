@@ -169,7 +169,9 @@ export const PublicationCard = ({ publication }: PublicationCardProps) => {
     }
   };
 
-  const detailHref = pathName?.includes("/publications")
+  // Inside a network's publications list the detail page nests under it; anywhere else
+  // (a company page, a publication's own detail page) use the publication's network.
+  const detailHref = pathName?.endsWith("/industry/publications")
     ? `${pathName}/${publication.id}`
     : `/mu/${
         String(publication.network_type || "").toLowerCase() === "neuroscience"

@@ -3,6 +3,18 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+// Set by keepScrollOnNextNavigation() for the one navigation that follows.
+let keepScrollOnce = false;
+
+/**
+ * Call from a link's onClick when the next page should keep the scroll position:
+ * tabs under a page header (the company page's Posts / Jobs / Products /
+ * Publications), where jumping to the top would hide the tab just chosen.
+ */
+export function keepScrollOnNextNavigation() {
+  keepScrollOnce = true;
+}
+
 /**
  * Opens every new page from the top.
  *
@@ -31,6 +43,11 @@ export default function ScrollToTopOnNavigate() {
       return;
     }
     previousPathname.current = pathname;
+
+    if (keepScrollOnce) {
+      keepScrollOnce = false;
+      return;
+    }
 
     if (isHistoryNavigation.current) {
       isHistoryNavigation.current = false;

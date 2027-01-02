@@ -2,6 +2,7 @@ import React from "react";
 import AnalyticsMenue from "../../(pro-industry)/_component/analytics/AnalyticsMenue";
 import RelatedIndustry from "../../(pro-industry)/_component/RelatedIndustry";
 import IndustryHeroSection from "../../(pro-industry)/industry-profile/_component/IndustryHeroSection";
+import ProfileBackBar from "../../../_components/ProfileBackBar";
 
 async function Layout({
   children,
@@ -27,18 +28,31 @@ async function Layout({
       title: "Products",
       href: `/mu/industry/${id}/products-advertisement`,
     },
+    {
+      id: 4,
+      title: "Publications",
+      href: `/mu/industry/${id}/publications`,
+    },
   ];
   return (
-    <div className="pt-6 md:pt-8 pb-10 md:pb-14 xl:pb-20 max-w-250 mx-auto">
-      <IndustryHeroSection userId={id} />
-      <div className="pb-2 border-b border-borderColor">
-        <AnalyticsMenue
-          menuData={menuData}
-          initialPath={`/mu/industry/${id}`}
-        />
+    // Two columns like a member profile: the company on the left, related companies on the right.
+    <div className="lg:grid lg:grid-cols-9 xl:grid-cols-11 gap-6 pb-10 md:pb-14 xl:pb-20">
+      <div className="xl:col-span-8 lg:col-span-6 min-w-0">
+        <ProfileBackBar kind="company" id={id} />
+        <IndustryHeroSection userId={id} />
+        <div className="mt-6">
+          <AnalyticsMenue
+            menuData={menuData}
+            initialPath={`/mu/industry/${id}`}
+            replace
+            variant="tab"
+          />
+        </div>
+        {children}
       </div>
-      {children}
-      
+      <aside className="hidden lg:block col-span-3 lg:sticky lg:top-19 lg:h-[calc(100vh-5rem)] lg:overflow-y-auto scrollbar-hide self-start border-l border-borderColor pl-6 pt-4 md:pt-6">
+        <RelatedIndustry industryId={id} />
+      </aside>
     </div>
   );
 }

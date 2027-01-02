@@ -127,10 +127,11 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
                 <RelatedIndustryFollowButton
                   industryId={UId!}
                   initialFollowing={Boolean(industryData?.is_following)}
+                  // Same shape and size as Connect on a member profile.
                   className={
                     industryData?.is_following
-                      ? "mt-0! w-auto! h-10! rounded-full! border border-borderColor bg-white! px-5! py-0! text-sm! font-medium text-headerColor! shadow-2xs hover:bg-gray-50! hover:shadow-none"
-                      : "mt-0! w-auto! h-10! rounded-full! bg-primaryColor px-5! py-0! text-sm! font-medium text-white shadow-xs hover:bg-primaryColor/90"
+                      ? "mt-0! w-auto! border border-borderColor bg-white! text-headerColor! shadow-2xs hover:bg-gray-50!"
+                      : "mt-0! w-auto! shadow-xs hover:bg-primaryColor/90"
                   }
                 />
                 {Boolean(industryData?.has_conversation) && (
@@ -138,7 +139,7 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
                     type="button"
                     disabled={isOpeningChat}
                     onClick={() => void handleOpenCompanyChat()}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primaryColor px-5 text-sm font-medium text-white shadow-xs transition hover:bg-primaryColor/90 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md md:rounded-lg bg-primaryColor px-3 md:px-4 py-2 text-sm md:text-base text-white shadow-xs transition hover:bg-primaryColor/90 disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer whitespace-nowrap"
                   >
                     {isOpeningChat ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -156,7 +157,7 @@ function IndustryHeroSection({ userId }: { userId?: string }) {
                         type="button"
                         aria-label="Company safety options"
                         title="More options"
-                        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                       >
                         <MoreVertical className="h-4 w-4" />
                       </button>

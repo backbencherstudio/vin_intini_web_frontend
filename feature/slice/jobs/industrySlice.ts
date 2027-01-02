@@ -8,10 +8,13 @@ export const postApi = baseApiSlice.injectEndpoints({
     }),
     getIndustryJobPost: builder.query({
       query: (arg) => {
+        // Anything else given (page, search, network_type, employment_type,
+        // work_mode) is passed on as a filter; empty values are left out.
         const {
           industryId,
           cursor,
           per_page = 10,
+          ...filters
         } = typeof arg === "object" && arg !== null ? arg : { industryId: arg };
 
         return {
@@ -20,6 +23,12 @@ export const postApi = baseApiSlice.injectEndpoints({
           params: {
             per_page,
             ...(cursor ? { cursor } : {}),
+            ...Object.fromEntries(
+              Object.entries(filters).filter(
+                ([, value]) =>
+                  value !== undefined && value !== null && value !== "",
+              ),
+            ),
           },
         };
       },
@@ -27,10 +36,13 @@ export const postApi = baseApiSlice.injectEndpoints({
     }),
     getIndustryProductPost: builder.query({
       query: (arg) => {
+        // Anything else given (page, search, network_type, section_id, category_id,
+        // industry_type) is passed on as a filter; empty values are left out.
         const {
           industryId,
           cursor,
           per_page = 10,
+          ...filters
         } = typeof arg === "object" && arg !== null ? arg : { industryId: arg };
 
         return {
@@ -39,16 +51,43 @@ export const postApi = baseApiSlice.injectEndpoints({
           params: {
             per_page,
             ...(cursor ? { cursor } : {}),
+            ...Object.fromEntries(
+              Object.entries(filters).filter(
+                ([, value]) =>
+                  value !== undefined && value !== null && value !== "",
+              ),
+            ),
           },
         };
       },
       providesTags: ["Post"],
     }),
     getIndustryPublicationPost: builder.query({
-      query: (industryId) => ({
-        url: `/industry/${industryId}/publications`,
-        method: "GET",
-      }),
+      query: (arg) => {
+        // Anything else given (page, search, network_type, publication_type,
+        // status) is passed on as a filter; empty values are left out.
+        const {
+          industryId,
+          cursor,
+          per_page = 10,
+          ...filters
+        } = typeof arg === "object" && arg !== null ? arg : { industryId: arg };
+
+        return {
+          url: `/industry/${industryId}/publications`,
+          method: "GET",
+          params: {
+            per_page,
+            ...(cursor ? { cursor } : {}),
+            ...Object.fromEntries(
+              Object.entries(filters).filter(
+                ([, value]) =>
+                  value !== undefined && value !== null && value !== "",
+              ),
+            ),
+          },
+        };
+      },
       providesTags: ["Post"],
     }),
     getRelatedIndustry: builder.query({
