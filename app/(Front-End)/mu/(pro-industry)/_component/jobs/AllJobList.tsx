@@ -8,7 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import EmptyJobs from "./EmptyJobs";
-import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER, JobListTableBar } from "./jobListColumns";
+import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER, JobListTableBar, JOB_LIST_MOBILE_CARD } from "./jobListColumns";
 import { JobItem } from "./JobListCard";
 import JoblistSkleton from "./JoblistSkleton";
 
@@ -122,6 +122,7 @@ export default function AllJobList() {
           <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
             <JobListTableBar title="All jobs" page={page} pageSize={pageSize} shown={rawJobs.length} total={total} />
             <DynamicTable
+              mobileCard={JOB_LIST_MOBILE_CARD}
               columns={columns}
               data={rawJobs}
               header={JOB_LIST_TABLE_HEADER}

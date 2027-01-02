@@ -5,7 +5,7 @@ import StateCardSkleton from "@/components/reusable/All Skleton/StateCardSkleton
 import CommonStateCard, {
   CommonStateCardProps,
 } from "@/components/reusable/CommonStateCard";
-import DynamicTable from "@/components/reusable/DynamicTable";
+import DynamicTable, { MobileCardFact } from "@/components/reusable/DynamicTable";
 import SelecteInputField, {
   Option,
 } from "@/components/reusable/InputFiled/SelecteInputField";
@@ -581,6 +581,7 @@ function AddCampaignContent() {
                 onChange={(val) => setTypeFilter(val)}
                 options={typeOptions}
                 className="h-9.5! rounded-lg border border-borderColor bg-white text-sm font-medium shadow-none"
+                lockScroll={false}
               />
             </div>
             <div className="w-full lg:w-38">
@@ -589,6 +590,7 @@ function AddCampaignContent() {
                 onChange={(val) => setNetworkFilter(val)}
                 options={networkOptions}
                 className="h-9.5! rounded-lg border border-borderColor bg-white text-sm font-medium shadow-none"
+                lockScroll={false}
               />
             </div>
             <div className="w-full sm:col-span-2 lg:col-span-1 lg:w-34">
@@ -597,6 +599,7 @@ function AddCampaignContent() {
                 onChange={(val) => setStatusFilter(val)}
                 options={statusOptions}
                 className="h-9.5! rounded-lg border border-borderColor bg-white text-sm font-medium shadow-none"
+                lockScroll={false}
               />
             </div>
           </div>
@@ -609,6 +612,38 @@ function AddCampaignContent() {
           </div>
         ) : (
           <DynamicTable
+            mobileCard={{
+              primary: "product_name",
+              actions: "actions",
+              details: ["starts_at"],
+              status: "status",
+              meta: (item: BoostCampaignItem) => (
+                <>
+                  <MobileCardFact
+                    icon={<OpenEyeIcon />}
+                    value={Number(item.total_impressions || 0).toLocaleString()}
+                    label="impressions"
+                  />
+                  <MobileCardFact
+                    icon={<MousePointerClick />}
+                    value={Number(item.total_clicks || 0).toLocaleString()}
+                    label="clicks"
+                  />
+                  <MobileCardFact
+                    icon={<BarChart3 />}
+                    value={item.ctr_formatted || `${item.ctr || 0}%`}
+                    label="CTR"
+                  />
+                </>
+              ),
+              aside: (item: BoostCampaignItem) => (
+                <MobileCardFact
+                  icon={<Wallet />}
+                  value={item.amount_paid_formatted || `$${Number(item.amount_paid || 0).toFixed(2)}`}
+                  label={`· ${item.duration_days} ${item.duration_days === 1 ? "day" : "days"}`}
+                />
+              ),
+            }}
             columns={columns}
             data={campaignsList}
             tableMinWidth="1000px"

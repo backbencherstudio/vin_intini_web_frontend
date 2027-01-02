@@ -1,8 +1,9 @@
 "use client";
 
-import DynamicTable from "@/components/reusable/DynamicTable";
+import DynamicTable, { MobileCardFact } from "@/components/reusable/DynamicTable";
 import { getBadgeConfig } from "@/public/demoData/RealData";
 import { OpenEyeIcon } from "@/public/svgIcons/Icons";
+import { Briefcase, CalendarDays, Network, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import VerifiedBadge from "@/components/reusable/VerifiedBadge";
@@ -82,7 +83,10 @@ export default function ApplicantOverview({
       label: "Position",
       accessor: "applicant_position",
       formatter: (val: any) => (
-        <span className="text-sm text-headerColor wrap-break-word max-w-50 font-medium px-3">
+        <span
+          title={val || undefined}
+          className="line-clamp-2 max-w-52 px-3 text-sm font-medium text-headerColor"
+        >
           {val || "—"}
         </span>
       ),
@@ -91,7 +95,7 @@ export default function ApplicantOverview({
       label: "Applied On",
       accessor: "applied_on",
       formatter: (val: any) => (
-        <span className="text-sm text-descriptionColor px-3">{val}</span>
+        <span className="whitespace-nowrap px-3 text-sm text-descriptionColor">{val}</span>
       ),
     },
     {
@@ -108,11 +112,11 @@ export default function ApplicantOverview({
       accessor: "status",
       position: "justify-center",
       formatter: (value: any, row: any) => (
-        <p
-          className={`px-3 py-1 text-sm rounded-sm text-center border whitespace-nowrap leading-[140%] ${getBadgeConfig(row.status)?.colorClass}`}
+        <span
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${getBadgeConfig(row.status)?.colorClass}`}
         >
           {getBadgeConfig(row.status)?.label || value}
-        </p>
+        </span>
       ),
     },
     {
@@ -152,22 +156,64 @@ export default function ApplicantOverview({
         </Link> */}
       </div>
 
-      <div className="overflow-hidden ">
+      {/* A panel around the table on tablets and up, like Job Listings; phones show boxed cards instead. */}
+      <div className="md:overflow-hidden md:rounded-2xl md:border md:border-gray-200/80 md:bg-white md:shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <DynamicTable
+          mobileCard={{
+            boxed: true,
+            primary: "applicant_name",
+            actions: "action",
+            // A whole pill here: the table's square badge loses its padding inside a card.
+            status: (row: any) => (
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${getBadgeConfig(row.status)?.colorClass}`}
+              >
+                {getBadgeConfig(row.status)?.label || row.status}
+              </span>
+            ),
+            meta: (row: any) => (
+              <>
+                {row.job_title && (
+                  <MobileCardFact
+                    icon={<Briefcase />}
+                    label={
+                      row.job_post_id ? (
+                        <Link
+                          href={`/mu/job-listing/${row.job_post_id}/job-details`}
+                          className="font-medium text-headerColor hover:text-primaryColor"
+                        >
+                          {row.job_title}
+                        </Link>
+                      ) : (
+                        row.job_title
+                      )
+                    }
+                  />
+                )}
+                {row.applicant_position && (
+                  <MobileCardFact icon={<UserRound />} label={row.applicant_position} />
+                )}
+                {row.applied_on && <MobileCardFact icon={<CalendarDays />} label={row.applied_on} />}
+                {row.network && (
+                  <MobileCardFact icon={<Network />} label={<span className="capitalize">{row.network}</span>} />
+                )}
+              </>
+            ),
+          }}
           columns={applicantColumns}
           tableMinWidth="960px"
           data={recentApplicants}
           header={{
-            bg: "#F9FAFB",
-            padding: "12px 14px",
-            text: "#4B5563",
+            bg: "#F8FAFC",
+            padding: "11px 14px",
+            text: "#64748B",
             fontWeight: "600",
-            fontSize: "13px",
+            fontSize: "12px",
           }}
           rowStyle={{
             hover: true,
             hoverbg: "hover:bg-gray-50/70",
-            border: "border-b border-x-0 border-borderColor/60",
+            border: "border-b last:border-b-0 border-x-0 border-borderColor/60",
           }}
           noDataMessage="No recent applicants found."
         />

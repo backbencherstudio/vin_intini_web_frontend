@@ -1,6 +1,10 @@
+import {
+  MobileCardFact,
+  type MobileCardConfig,
+} from "@/components/reusable/DynamicTable";
 import { formatBadge } from "@/lib/jobStatusHelper";
 import { differenceInCalendarDays, format } from "date-fns";
-import { Eye, MapPin, Users } from "lucide-react";
+import { CalendarClock, Eye, MapPin, Users } from "lucide-react";
 import Link from "next/link";
 import JobListAction from "./JobListAction";
 import { JobItem } from "./JobListCard";
@@ -57,6 +61,71 @@ function Deadline({ endDate }: { endDate?: string | null }) {
     </div>
   );
 }
+
+/** The closing date on one line for a phone card: "Jan 14, 2027 · 12 days left". */
+function DeadlineInline({ endDate }: { endDate?: string | null }) {
+  const date = endDate ? new Date(endDate) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return <MobileCardFact icon={<CalendarClock />} label="No deadline" />;
+  }
+  const daysLeft = differenceInCalendarDays(date, new Date());
+  const note =
+    daysLeft < 0
+      ? { text: "Ended", className: "text-red-600" }
+      : daysLeft === 0
+        ? { text: "Ends today", className: "text-amber-700" }
+        : {
+            text: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`,
+            className: daysLeft <= 7 ? "text-amber-700" : "text-emerald-700",
+          };
+  return (
+    <MobileCardFact
+      icon={<CalendarClock />}
+      label={
+        <>
+          {format(date, "MMM d, yyyy")} ·{" "}
+          <span className={`font-medium ${note.className}`}>{note.text}</span>
+        </>
+      }
+    />
+  );
+}
+
+/** How a job row looks as a card on a phone (DynamicTable mobileCard). */
+export const JOB_LIST_MOBILE_CARD: MobileCardConfig = {
+  primary: "job_title",
+  actions: "action",
+  status: "status",
+  meta: (row: JobItem) => (
+    <>
+      <MobileCardFact icon={<MapPin />} label={row.location || "Not set"} />
+      <DeadlineInline endDate={row.announcement_end_date} />
+    </>
+  ),
+  aside: (row: JobItem) => {
+    const applicants = row.applications_count ?? 0;
+    return (
+      <>
+        <MobileCardFact
+          icon={<Eye />}
+          value={(row.views_count ?? 0).toLocaleString()}
+          label="views"
+        />
+        <Link
+          href={`/mu/job-listing/${row.id}/applicants`}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs tabular-nums ${
+            applicants > 0
+              ? "bg-primaryColor/10 font-semibold text-primaryColor"
+              : "bg-slate-100 text-descriptionColor"
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          {applicants.toLocaleString()} {applicants === 1 ? "applicant" : "applicants"}
+        </Link>
+      </>
+    );
+  },
+};
 
 /** Columns of the company's job lists (active and archived). */
 export function buildJobListColumns({ page = 1, pageSize = 10 }: { page?: number; pageSize?: number } = {}) {

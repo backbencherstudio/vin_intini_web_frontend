@@ -4,7 +4,7 @@ import StateCardSkleton from "@/components/reusable/All Skleton/StateCardSkleton
 import CommonStateCard, {
   CommonStateCardProps,
 } from "@/components/reusable/CommonStateCard";
-import DynamicTable from "@/components/reusable/DynamicTable";
+import DynamicTable, { MobileCardFact } from "@/components/reusable/DynamicTable";
 import SelecteInputField from "@/components/reusable/InputFiled/SelecteInputField";
 import Pagination from "@/components/reusable/Pagination";
 import Search from "@/components/reusable/Search";
@@ -416,6 +416,7 @@ export default function PublicationPage() {
                 onChange={(val) => setNetworkFilter(val)}
                 options={NETWORK_FILTER_OPTIONS}
                 className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                lockScroll={false}
               />
             </div>
 
@@ -425,6 +426,7 @@ export default function PublicationPage() {
                 onChange={(val) => setStatusFilter(val)}
                 options={PUBLICATION_FILTER_STATUS_OPTIONS}
                 className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                lockScroll={false}
               />
             </div>
           </div>
@@ -432,6 +434,35 @@ export default function PublicationPage() {
 
         {/* Dynamic Table */}
         <DynamicTable
+          mobileCard={{
+              primary: "title",
+              actions: "actions",
+              status: "status",
+              aside: "is_boosted",
+              meta: (row: any) => {
+                const views = Number(row.views_count ?? 0);
+                return (
+                  <>
+                    <MobileCardFact
+                      icon={<OpenEyeIcon />}
+                      value={views.toLocaleString()}
+                      label={`views · ${Math.min(Number(row.unique_views_count ?? 0), views).toLocaleString()} unique`}
+                    />
+                    <MobileCardFact
+                      icon={<LikeIcon />}
+                      value={Number(row.likes_count ?? 0).toLocaleString()}
+                      label="likes"
+                    />
+                    {row.created_at && (
+                      <MobileCardFact
+                        icon={<CalendarDays />}
+                        label={dayjs(row.created_at).format("MMM D, YYYY")}
+                      />
+                    )}
+                  </>
+                );
+              },
+            }}
           columns={columns}
           data={publicationsList}
           tableMinWidth="1000px"

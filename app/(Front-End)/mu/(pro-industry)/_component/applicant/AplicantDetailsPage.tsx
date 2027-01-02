@@ -1,11 +1,12 @@
 "use client";
 
-import DynamicTable from "@/components/reusable/DynamicTable";
+import DynamicTable, { MobileCardFact } from "@/components/reusable/DynamicTable";
 import Pagination from "@/components/reusable/Pagination";
 
 import { useGetAllJobApplicantsQuery } from "@/feature/slice/jobs/jobSlice";
 import { ApplicantItemType } from "@/lib/type";
 import { OpenEyeIcon } from "@/public/svgIcons/Icons";
+import { Briefcase, CalendarDays, Hash, Network } from "lucide-react";
 import Link from "next/link";
 import {
   useParams,
@@ -262,6 +263,22 @@ export default function AplicantDetailsPage({
         /* Dynamic Table */
         <div className="bg-white rounded-xl border border-grayColor2 overflow-hidden shadow-xs">
           <DynamicTable
+            mobileCard={{
+            primary: "applicant_name",
+            actions: "action",
+            status: "status",
+            meta: (row: ApplicantItemType) => (
+              <>
+                <MobileCardFact
+                  icon={<Hash />}
+                  label={formatApplicationId(row.application_id || row.id) || (row.id ? `#${row.id}` : "-")}
+                />
+                {row.position && <MobileCardFact icon={<Briefcase />} label={row.position} />}
+                {row.applied_on && <MobileCardFact icon={<CalendarDays />} label={row.applied_on} />}
+                {row.network && <MobileCardFact icon={<Network />} label={row.network} />}
+              </>
+            ),
+          }}
             columns={columns}
             data={rawApplicants}
             header={{

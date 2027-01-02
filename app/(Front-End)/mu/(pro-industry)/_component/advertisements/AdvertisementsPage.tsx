@@ -5,7 +5,7 @@ import StateCardSkleton from "@/components/reusable/All Skleton/StateCardSkleton
 import CommonStateCard, {
   CommonStateCardProps,
 } from "@/components/reusable/CommonStateCard";
-import DynamicTable from "@/components/reusable/DynamicTable";
+import DynamicTable, { MobileCardFact } from "@/components/reusable/DynamicTable";
 import SelecteInputField from "@/components/reusable/InputFiled/SelecteInputField";
 import Pagination from "@/components/reusable/Pagination";
 import Search from "@/components/reusable/Search";
@@ -40,6 +40,10 @@ export default function AdvertisementsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [networkFilter, setNetworkFilter] = useState<string>("all");
+  // Matches the Promotion column: boosted now, or not (the API's boost_status).
+  const [promotionFilter, setPromotionFilter] = useState<string>("all");
+  // Product type: the second part of each row's meta line (the API's industry_type).
+  const [typeFilter, setTypeFilter] = useState<string>("all");
   const [previewProductId, setPreviewProductId] = useState<
     number | string | null
   >(null);
@@ -65,7 +69,7 @@ export default function AdvertisementsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, statusFilter, networkFilter]);
+  }, [searchQuery, statusFilter, networkFilter, promotionFilter, typeFilter]);
 
   const { data: dashboardResponse, isLoading: isDashboardLoading } =
     useGetAdvertisementDashboardQuery({});
@@ -77,6 +81,8 @@ export default function AdvertisementsPage() {
       ...(searchQuery.trim() ? { search: searchQuery.trim() } : {}),
       ...(statusFilter !== "all" ? { status: statusFilter } : {}),
       ...(networkFilter !== "all" ? { network_type: networkFilter } : {}),
+      ...(promotionFilter !== "all" ? { boost_status: promotionFilter } : {}),
+      ...(typeFilter !== "all" ? { industry_type: typeFilter } : {}),
     });
 
   const dashboardData = dashboardResponse?.data;
@@ -126,7 +132,82 @@ export default function AdvertisementsPage() {
   const listFrom = listTotal === 0 ? 0 : (listPage - 1) * listPageSize + 1;
   const listTo = (listPage - 1) * listPageSize + advertisements.length;
   const hasFilters =
-    Boolean(searchQuery.trim()) || statusFilter !== "all" || networkFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    statusFilter !== "all" ||
+    networkFilter !== "all" ||
+    promotionFilter !== "all" ||
+    typeFilter !== "all";
+
+  const noDataMessage = isListingLoading
+    ? "Loading products..."
+    : hasFilters
+      ? "No products match your search or filters."
+      : "You have not listed any products yet.";
+
+  // The product's picture, name, meta line and ID: the table's Product cell and the top of a phone card.
+  const productCell = (row: any) => {
+    const isBoosted = isProductBoosted(row);
+    const network = String(row.network_type || "").toLowerCase();
+    // Shared psychotropics show "Psychology & Neuroscience" (network_label from the API).
+    const networkLabel = row.network_label || (network ? productLabel(network) : null);
+    const industry = String(row.industry_type || "").toLowerCase();
+    const subCategory = row.category_name || row.section_name || null;
+
+    return (
+      <div className="flex items-center gap-3 py-3 px-2 max-w-[340px]">
+        <div
+          className={`w-12 h-12 rounded-xl border overflow-hidden shrink-0 flex items-center justify-center ${
+            isBoosted
+              ? "border-purple-200 ring-2 ring-purple-100 bg-purple-50/40"
+              : "border-borderColor/70 bg-slate-50"
+          }`}
+        >
+          {row.image_url ? (
+            <Image
+              src={row.image_url}
+              alt={row.product_name || "Product"}
+              width={48}
+              height={48}
+              // Wide or tall photos are cropped to a square: fetch enough pixels so the crop stays sharp.
+              sizes="256px"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-sm font-bold text-primaryColor">
+              {(row.product_name || "P").charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setPreviewProductId(row.id)}
+            title={row.product_name}
+            className="block max-w-full truncate text-left text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors cursor-pointer"
+          >
+            {row.product_name}
+          </button>
+          {/* Quiet grey meta lines: the table's colour is kept for status and promotion */}
+          <p className="mt-0.5 truncate text-xs text-descriptionColor" title={[networkLabel, productLabel(industry), subCategory].filter(Boolean).join(" · ")}>
+            {[networkLabel, industry && productLabel(industry), subCategory]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {row.product_id && (
+            <p className="mt-0.5 text-[11px] text-grayColor1 tabular-nums">ID {row.product_id}</p>
+          )}
+          {row.status === "rejected" && row.rejection_reason && (
+            <p
+              title={row.rejection_reason}
+              className="mt-1.5 line-clamp-1 rounded border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700"
+            >
+              Reason: {row.rejection_reason}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const columns = [
     {
@@ -145,69 +226,7 @@ export default function AdvertisementsPage() {
       accessor: "product_name",
       position: "justify-start",
       width: "320px",
-      formatter: (_: any, row: any) => {
-        const isBoosted = isProductBoosted(row);
-        const network = String(row.network_type || "").toLowerCase();
-        // Shared psychotropics show "Psychology & Neuroscience" (network_label from the API).
-        const networkLabel = row.network_label || (network ? productLabel(network) : null);
-        const industry = String(row.industry_type || "").toLowerCase();
-        const subCategory = row.category_name || row.section_name || null;
-
-        return (
-          <div className="flex items-center gap-3 py-3 px-2 max-w-[340px]">
-            <div
-              className={`w-12 h-12 rounded-xl border overflow-hidden shrink-0 flex items-center justify-center ${
-                isBoosted
-                  ? "border-purple-200 ring-2 ring-purple-100 bg-purple-50/40"
-                  : "border-borderColor/70 bg-slate-50"
-              }`}
-            >
-              {row.image_url ? (
-                <Image
-                  src={row.image_url}
-                  alt={row.product_name || "Product"}
-                  width={48}
-                  height={48}
-                  // Wide or tall photos are cropped to a square: fetch enough pixels so the crop stays sharp.
-                  sizes="256px"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-sm font-bold text-primaryColor">
-                  {(row.product_name || "P").charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <button
-                type="button"
-                onClick={() => setPreviewProductId(row.id)}
-                title={row.product_name}
-                className="block max-w-full truncate text-left text-sm font-semibold text-headerColor hover:text-primaryColor transition-colors cursor-pointer"
-              >
-                {row.product_name}
-              </button>
-              {/* Quiet grey meta lines: the table's colour is kept for status and promotion */}
-              <p className="mt-0.5 truncate text-xs text-descriptionColor" title={[networkLabel, productLabel(industry), subCategory].filter(Boolean).join(" · ")}>
-                {[networkLabel, industry && productLabel(industry), subCategory]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {row.product_id && (
-                <p className="mt-0.5 text-[11px] text-grayColor1 tabular-nums">ID {row.product_id}</p>
-              )}
-              {row.status === "rejected" && row.rejection_reason && (
-                <p
-                  title={row.rejection_reason}
-                  className="mt-1.5 line-clamp-1 rounded border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-red-700"
-                >
-                  Reason: {row.rejection_reason}
-                </p>
-              )}
-            </div>
-          </div>
-        );
-      },
+      formatter: (_: any, row: any) => productCell(row),
     },
     {
       label: "Status",
@@ -318,7 +337,7 @@ export default function AdvertisementsPage() {
       {/* Unified Product Listings Panel */}
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
         {/* Panel Header Toolbar */}
-        <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-borderColor/70 flex flex-col gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-headerColor">
               Your Product Listings
@@ -340,12 +359,14 @@ export default function AdvertisementsPage() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div className="w-full sm:w-56">
+          {/* Under the title: one row on a wide screen (search a little wider); on a smaller laptop the
+              search gets its own line above the 4 filters; 2 columns on a tablet, stacked on a phone. */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]">
+            <div className="w-full sm:col-span-2 lg:col-span-4 xl:col-span-1">
               <Search placeHolder="Search products..." className="w-full h-9.5" />
             </div>
 
-            <div className="w-full sm:w-40">
+            <div className="w-full">
               <SelecteInputField
                 value={networkFilter}
                 onChange={(val) => setNetworkFilter(val)}
@@ -355,10 +376,39 @@ export default function AdvertisementsPage() {
                   { value: "neuroscience", label: "Neuroscience" },
                 ]}
                 className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                lockScroll={false}
               />
             </div>
 
-            <div className="w-full sm:w-36">
+            <div className="w-full">
+              <SelecteInputField
+                value={typeFilter}
+                onChange={(val) => setTypeFilter(val)}
+                options={[
+                  { value: "all", label: "All Types" },
+                  { value: "biotechnology", label: "Biotechnology" },
+                  { value: "psychotropics", label: "Psychotropics" },
+                ]}
+                className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                lockScroll={false}
+              />
+            </div>
+
+            <div className="w-full">
+              <SelecteInputField
+                value={promotionFilter}
+                onChange={(val) => setPromotionFilter(val)}
+                options={[
+                  { value: "all", label: "All Promotion" },
+                  { value: "active", label: "Boosted" },
+                  { value: "not_boosted", label: "Not boosted" },
+                ]}
+                className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                lockScroll={false}
+              />
+            </div>
+
+            <div className="w-full">
               <SelecteInputField
                 value={statusFilter}
                 onChange={(val) => setStatusFilter(val)}
@@ -370,13 +420,46 @@ export default function AdvertisementsPage() {
                   { value: "rejected", label: "Rejected" },
                 ]}
                 className="h-9.5! text-sm font-medium rounded-lg shadow-none border border-borderColor bg-white"
+                lockScroll={false}
               />
             </div>
           </div>
         </div>
 
-        {/* Dynamic Table */}
         <DynamicTable
+          mobileCard={{
+            primary: "product_name",
+            actions: "actions",
+            status: "status",
+            aside: "is_boosted",
+            meta: (row: any) => {
+              const views = Number(row.views_count ?? 0);
+              return (
+                <>
+                  <MobileCardFact
+                    icon={<OpenEyeIcon />}
+                    value={views.toLocaleString()}
+                    label={`views · ${Math.min(Number(row.unique_views_count ?? 0), views).toLocaleString()} unique`}
+                  />
+                  <MobileCardFact
+                    icon={<LikeIcon />}
+                    value={Number(row.likes_count ?? 0).toLocaleString()}
+                    label="likes"
+                  />
+                  {row.created_at && !Number.isNaN(new Date(row.created_at).getTime()) && (
+                    <MobileCardFact
+                      icon={<CalendarDays />}
+                      label={new Date(row.created_at).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    />
+                  )}
+                </>
+              );
+            },
+          }}
           columns={columns}
           data={advertisements}
           tableMinWidth="980px"
@@ -393,13 +476,7 @@ export default function AdvertisementsPage() {
             border:
               "border-b last:border-b-0 border-x-0 border-borderColor/60",
           }}
-          noDataMessage={
-            isListingLoading
-              ? "Loading products..."
-              : hasFilters
-                ? "No products match your search or filters."
-                : "You have not listed any products yet."
-          }
+          noDataMessage={noDataMessage}
         />
 
         {/* Panel Footer Pagination */}
