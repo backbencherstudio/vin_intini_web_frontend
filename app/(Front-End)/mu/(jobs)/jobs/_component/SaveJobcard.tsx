@@ -253,12 +253,10 @@ function SaveJobcard({
       {canApply && (
         <div className=" flex items-center gap-2 mt-4">
           {jobData?.is_applied ? (
-            <ButtonReuseable
-              title="Applied"
-              disabled
-              icon={<IoMdDoneAll className="w-4 h-4 text-lightGreenColor2" />}
-              className="px-5 font-semibold! py-2! rounded-full! disabled:bg-lightGreenColor2/10! disabled:text-lightGreenColor2! disabled:border-lightGreenColor2! cursor-not-allowed! text-sm!"
-            />
+            <span className="w-full py-2 border border-lightGreenColor2 bg-lightGreenColor2/10 text-lightGreenColor2 rounded-lg flex items-center justify-center gap-2 font-medium cursor-default select-none">
+              <IoMdDoneAll className="w-4 h-4" />
+              Applied
+            </span>
           ) : !isOpenForApplications ? null : access === "apply" ? (
             <ButtonReuseable
               title="Apply Now"
