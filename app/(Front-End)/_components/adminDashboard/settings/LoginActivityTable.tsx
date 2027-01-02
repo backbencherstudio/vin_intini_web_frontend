@@ -34,7 +34,7 @@ import {
   Smartphone,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -78,7 +78,6 @@ export default function LoginActivityTable() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [hasUserToggled, setHasUserToggled] = useState(false);
 
   const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -97,11 +96,8 @@ export default function LoginActivityTable() {
       loginActivities.some((row) => row.is_suspicious),
   );
 
-  useEffect(() => {
-    if (!hasUserToggled && hasSuspiciousAlert) {
-      setIsExpanded(true);
-    }
-  }, [hasSuspiciousAlert, hasUserToggled]);
+  // Starts closed even with a suspicious login: the "Needs review" badge on the
+  // header says so, and the member opens it when they want to.
   const [logoutActivity, { isLoading: logoutLoading }] =
     useLogoutActiveSessionsMutation();
 
@@ -453,7 +449,6 @@ export default function LoginActivityTable() {
         type="button"
         aria-expanded={isExpanded}
         onClick={() => {
-          setHasUserToggled(true);
           setIsExpanded((prev) => !prev);
         }}
         className="flex w-full cursor-pointer items-center justify-between gap-4 p-5 text-left transition-colors hover:bg-[#FAFAFA] sm:p-6"

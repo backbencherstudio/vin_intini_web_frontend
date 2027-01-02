@@ -64,7 +64,7 @@ export default function RecoveryEmail({ onSuccess }: Props) {
         <div className="relative">
           <CustomInput
             label="Password"
-            className="relative"
+            className="pr-10"
             placeholder="⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆⋆"
             type={showPassword ? "text" : "password"}
             {...register("password", {
@@ -72,8 +72,10 @@ export default function RecoveryEmail({ onSuccess }: Props) {
             })}
           />
           <button
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-11 cursor-pointer text-end"
+            className="absolute right-3 top-[46px] -translate-y-1/2 cursor-pointer"
           >
             {showPassword ? (
               <Eye className="h-5 w-5 text-grayColor1" />

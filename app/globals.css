@@ -206,6 +206,13 @@ body, input, textarea, button, select, p, span, div, h1, h2, h3, h4, h5, h6 {
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Tailwind v4 dropped the pointer cursor on buttons; bring it back site-wide
+     (a cursor-* utility on a button still wins). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 /* Shared visual rules for every admin page and every native/admin table. */

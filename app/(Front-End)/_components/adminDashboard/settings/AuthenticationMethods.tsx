@@ -5,7 +5,6 @@ import {
   useResendRecoveryEmailOtpMutation,
 } from "@/feature/slice/admin/securitySettings";
 import { BiQr } from "react-icons/bi";
-import { Copy, Monitor, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import RegenerateCode from "./2FactorAuthentication/RegenerateCode";
 import CustomModal from "@/components/reusable/dashboard/CustomModal";
@@ -16,6 +15,11 @@ import RegenerateBackupCode from "./2FactorAuthentication/Enable2FactorModal/Reg
 import { MdOutlineMailLock } from "react-icons/md";
 import { BsKey } from "react-icons/bs";
 import toast from "react-hot-toast";
+
+const BADGE =
+  "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-[140%]";
+const ACTION_BUTTON =
+  "shrink-0 cursor-pointer rounded-md border border-borderColor px-2.5 py-1 text-xs font-semibold text-primaryColor transition-colors hover:bg-primaryColor/5 disabled:cursor-not-allowed disabled:opacity-60";
 
 interface AuthenticationMethodsProps {
   onEnableTwoFactor: () => void;
@@ -85,6 +89,14 @@ export default function AuthenticationMethods({
     }
   };
 
+  const twoFactorOn = securityData?.two_factor_enabled === true;
+  const recoveryVerified = securityData?.recovery_email_verified === true;
+
+  const startRecoveryEmailChange = () => {
+    setStep(1);
+    setRecoveryModalOpen(true);
+  };
+
   const handleGenerateSuccess = (codes: string[]) => {
     // First modal close
     setIsModalOpen(false);
@@ -100,7 +112,7 @@ export default function AuthenticationMethods({
     <div className="">
       <section className="h-full rounded-md border p-4">
         <h2 className="text-headerColor text-[20px] font-semibold leading-[130%] tracking-[0.1px] ">
-          Authentication Method
+          Authentication Methods
         </h2>
 
         <div className="mt-5 space-y-5  ">
@@ -120,12 +132,14 @@ export default function AuthenticationMethods({
               </p>
             </div>
 
-            {securityData?.two_factor_enabled ? (
-              <span className="rounded-full border border-[#287F6E] px-2 py-1 text-center text-[12px] font-semibold leading-[132%] text-[#287F6E]">
-                Active
+            {isLoading ? null : twoFactorOn ? (
+              <span className={`${BADGE} border-[#287F6E] bg-green-50 text-[#287F6E]`}>
+                On
               </span>
             ) : (
-              <span></span>
+              <span className={`${BADGE} border-gray-200 bg-gray-50 text-gray-500`}>
+                Off
+              </span>
             )}
           </div>
 
@@ -145,13 +159,16 @@ export default function AuthenticationMethods({
               </p>
             </div>
 
-            <button
-              type="button"
-              className="cursor-pointer"
-              onClick={handleBackupCodesClick}
-            >
-              <MoreHorizontal size={16} className="text-black" />
-            </button>
+            {/* Codes exist only with 2FA on; the line above says so when it is off. */}
+            {twoFactorOn && (
+              <button
+                type="button"
+                className={ACTION_BUTTON}
+                onClick={handleBackupCodesClick}
+              >
+                Regenerate
+              </button>
+            )}
           </div>
 
           {/* Recovery Email */}
@@ -170,34 +187,46 @@ export default function AuthenticationMethods({
               </p>
 
               <p className="mt-1 text-[#7B7B7B] text-[14px] font-normal leading-[140%] tracking-[0.07px]">
-                {securityData?.recovery_email || "N/A"}
+                {hasRecoveryEmail
+                  ? recoveryEmail
+                  : "Add one to get back into your account if you lose access."}
               </p>
             </button>
 
-            {securityData?.recovery_email_verified ? (
-              <span className="rounded-full bg-green-100 px-2 py-1 text-[9px] font-semibold text-[#287F6E] border border-[#287F6E]">
+            {isLoading ? null : recoveryVerified ? (
+              <span className={`${BADGE} border-[#287F6E] bg-green-50 text-[#287F6E]`}>
                 Verified
               </span>
             ) : hasRecoveryEmail ? (
-              <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[9px] font-semibold text-amber-700">
+              <span className={`${BADGE} border-amber-200 bg-amber-50 text-amber-700`}>
                 Unverified
               </span>
             ) : (
-              <span className="rounded-full border border-gray-200 bg-gray-50 px-2 py-1 text-[9px] font-medium text-gray-500">
+              <span className={`${BADGE} border-gray-200 bg-gray-50 text-gray-500`}>
                 Not added
               </span>
             )}
 
-            <button
-              type="button"
-              className="cursor-pointer"
-              aria-label={
-                hasRecoveryEmail ? "View recovery email" : "Add recovery email"
-              }
-              onClick={handleRecoveryEmailClick}
-            >
-              <MoreHorizontal size={16} className="text-black" />
-            </button>
+            {!isLoading && (
+              <button
+                type="button"
+                disabled={isResendingRecoveryOtp}
+                className={ACTION_BUTTON}
+                onClick={() => {
+                  if (!hasRecoveryEmail) handleRecoveryEmailClick();
+                  else if (!recoveryVerified) void handleVerifyRecoveryEmail();
+                  else startRecoveryEmailChange();
+                }}
+              >
+                {!hasRecoveryEmail
+                  ? "Add"
+                  : !recoveryVerified
+                    ? isResendingRecoveryOtp
+                      ? "Sending..."
+                      : "Verify"
+                    : "Change"}
+              </button>
+            )}
           </div>
         </div>
       </section>

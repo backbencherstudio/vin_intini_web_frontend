@@ -55,6 +55,7 @@ export default function StepPassword({
       <div className="mt-3 relative">
         <CustomInput
           label="Password"
+          className="pr-10"
           type={showPassword ? "text" : "password"}
           required
           value={password}
@@ -64,12 +65,12 @@ export default function StepPassword({
         />
         {showPassword ? (
           <Eye
-            className="absolute right-3 top-[41%] -translate-y-1/2 cursor-pointer text-grayColor1"
+            className="absolute right-3 top-[46px] -translate-y-1/2 h-5 w-5 cursor-pointer text-grayColor1"
             onClick={() => setShowPassword(false)}
           />
         ) : (
           <EyeOff
-            className="absolute right-3 top-[41%] -translate-y-1/2 cursor-pointer text-grayColor1"
+            className="absolute right-3 top-[46px] -translate-y-1/2 h-5 w-5 cursor-pointer text-grayColor1"
             onClick={() => setShowPassword(true)}
           />
         )}

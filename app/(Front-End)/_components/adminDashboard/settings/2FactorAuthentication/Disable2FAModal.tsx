@@ -68,7 +68,7 @@ export default function Disable2FAModal({
           <div className="relative">
             <CustomInput
               label="Password"
-              className=""
+              className="pr-10"
               type={showPassword ? "text" : "password"}
               required
               value={password}
@@ -79,13 +79,13 @@ export default function Disable2FAModal({
             <div className="">
               {showPassword ? (
                 <EyeIcon
-                  className="absolute right-3 top-11 cursor-pointer text-grayColor1"
+                  className="absolute right-3 top-[46px] -translate-y-1/2 cursor-pointer text-grayColor1"
                   onClick={() => setShowPassword(false)}
                   size={20}
                 />
               ) : (
                 <EyeOffIcon
-                  className="absolute right-3 top-11 cursor-pointer text-grayColor1"
+                  className="absolute right-3 top-[46px] -translate-y-1/2 cursor-pointer text-grayColor1"
                   onClick={() => setShowPassword(true)}
                   size={20}
                 />
