@@ -33,8 +33,7 @@ function ApplicantUserDetails({
   );
 
   const applicant = (responseData?.data ?? responseData) as
-    | JobApplicationDetailsType
-    | undefined;
+    JobApplicationDetailsType | undefined;
 
   if (isError) {
     return <ApplicantError refetch={refetch} />;
@@ -89,21 +88,25 @@ function ApplicantUserDetails({
                   className="text-xs md:text-sm text-descriptionColor leading-relaxed whitespace-pre-line"
                 ></p>
               </section>
-              <section className="rounded-xl border border-grayColor2 bg-white p-5 md:p-6">
-                <h2 className="text-base md:text-lg font-semibold text-headerColor mb-3">
-                  Cover Letter
-                </h2>
-                <div className="text-xs md:text-sm text-descriptionColor leading-relaxed space-y-3">
-                  <p
-                    dangerouslySetInnerHTML={{
-                      __html:
-                        sanitizeHtml(applicant?.cover_letter) ||
-                        "No candidate description provided.",
-                    }}
-                    className="whitespace-pre-line leading-relaxed"
-                  ></p>
-                </div>
-              </section>
+              {/* Typed cover letters come from applications made before the
+                  cover letter moved to the file upload. */}
+              {sanitizeHtml(applicant?.cover_letter)
+                .replace(/<[^>]*>|&nbsp;/g, "")
+                .trim() && (
+                <section className="rounded-xl border border-grayColor2 bg-white p-5 md:p-6">
+                  <h2 className="text-base md:text-lg font-semibold text-headerColor mb-3">
+                    Cover Letter
+                  </h2>
+                  <div className="text-xs md:text-sm text-descriptionColor leading-relaxed space-y-3">
+                    <p
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(applicant?.cover_letter),
+                      }}
+                      className="whitespace-pre-line leading-relaxed"
+                    ></p>
+                  </div>
+                </section>
+              )}
             </div>
 
             {/* RIGHT COLUMN: Overview, Skills, Attachments, Links, Submission Details */}
@@ -131,11 +134,9 @@ function ApplicantUserDetails({
                         : "Negotiable"}
                     </span>
                   </div>
-                
+
                   <div className="flex justify-between items-center">
-                    <span className="text-descriptionColor">
-                     Work Mode
-                    </span>
+                    <span className="text-descriptionColor">Work Mode</span>
                     <span className="font-semibold text-headerColor capitalize">
                       {applicant?.job?.work_mode
                         ? applicant.job.work_mode.split("_").join(" ")
@@ -173,7 +174,9 @@ function ApplicantUserDetails({
                 <h2 className="text-base md:text-lg   lg:text-xl font-semibold text-headerColor mb-3.5">
                   Attachments
                 </h2>
-                <ApplicationAttachmentList files={applicationFiles(applicant)} />
+                <ApplicationAttachmentList
+                  files={applicationFiles(applicant)}
+                />
               </section>
 
               {/* Links Card */}

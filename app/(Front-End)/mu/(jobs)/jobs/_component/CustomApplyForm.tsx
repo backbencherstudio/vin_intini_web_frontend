@@ -32,7 +32,6 @@ interface CustomApplyFormValues {
   location: string;
   linkedinUrl: string;
   portfolioUrl: string;
-  coverLetter: string;
   aboutYourself: string;
   skills: string;
   resumes: File[];
@@ -75,7 +74,6 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
       location: "",
       linkedinUrl: "",
       portfolioUrl: "",
-      coverLetter: "",
       aboutYourself: "",
       skills: "",
       resumes: [],
@@ -132,10 +130,11 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
     }
   }, [user, setValue]);
 
-  // At least one file: a resume, CV or both (ApplicationFilesField).
+  // At least one file: a cover letter, resume, CV or several (ApplicationFilesField).
   useEffect(() => {
     register("resumes", {
-      validate: (files) => files.length > 0 || "Resume is required",
+      validate: (files) =>
+        files.length > 0 || "Upload at least your resume or CV",
     });
   }, [register]);
 
@@ -176,10 +175,11 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
   const onSubmit = async (values: CustomApplyFormValues) => {
     try {
       const pendingSkill = skillInput.replace(/,/g, "").trim();
-      const finalSkills = pendingSkill &&
+      const finalSkills =
+        pendingSkill &&
         !skillsList.some((s) => s.toLowerCase() === pendingSkill.toLowerCase())
-        ? [...skillsList, pendingSkill]
-        : skillsList;
+          ? [...skillsList, pendingSkill]
+          : skillsList;
 
       const formData = new FormData();
       formData.append("application_type", "custom");
@@ -192,7 +192,6 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
       formData.append("location", values.location || "");
       formData.append("linkedin_url", values.linkedinUrl || "");
       formData.append("portfolio_url", values.portfolioUrl || "");
-      formData.append("cover_letter", values.coverLetter || "");
       formData.append("about_yourself", values.aboutYourself || "");
       formData.append("skills", finalSkills.join(", ") || values.skills || "");
       values.resumes.forEach((file) => formData.append("resumes[]", file));
@@ -308,7 +307,10 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
                 error={errors.expectedSalary?.message}
                 {...register("expectedSalary", {
                   required: "Expected salary is required",
-                  min: { value: 0, message: "Expected salary cannot be negative" },
+                  min: {
+                    value: 0,
+                    message: "Expected salary cannot be negative",
+                  },
                 })}
                 className="rounded-lg h-11! md:h-12!"
               />
@@ -341,30 +343,6 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
               {...register("portfolioUrl")}
               className="rounded-lg h-11! md:h-12!"
             />
-
-            {/* Row 6: Cover Letter (JoditEditor) */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-descriptionColor block">
-                Cover Letter
-              </label>
-              <Controller
-                name="coverLetter"
-                control={control}
-                render={({ field }) => (
-                  <JoditEditor
-                    value={field.value || ""}
-                    placeholder="Add a cover letter or anything else you want to share"
-                    onChange={(content) => field.onChange(content)}
-                    onBlur={() => field.onBlur()}
-                  />
-                )}
-              />
-              {errors.coverLetter && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.coverLetter.message}
-                </p>
-              )}
-            </div>
 
             {/* Row 7: Tell us about yourself (JoditEditor) */}
             <div className="space-y-1.5">
@@ -439,10 +417,10 @@ function CustomApplyForm({ jobId }: CustomApplyFormProps) {
               )}
             </div>
 
-            {/* Row 9: Upload Resume/Curriculum Vitae * */}
+            {/* Row 9: Upload Cover Letter / Resume / Curriculum Vitae * */}
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-descriptionColor block">
-                Upload Resume/Curriculum Vitae{" "}
+                Upload Cover Letter / Resume / Curriculum Vitae{" "}
                 <span className="text-redColor">*</span>
               </label>
 
