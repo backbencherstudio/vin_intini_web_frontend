@@ -11,10 +11,13 @@ import emptyImage from "@/public/empty_user.jpg";
 
 interface ApplicantOverviewProps {
   recentApplicants?: any[];
+  /** While the dashboard loads: grey rows shaped like the table. */
+  loading?: boolean;
 }
 
 export default function ApplicantOverview({
   recentApplicants = [],
+  loading = false,
 }: ApplicantOverviewProps) {
   const applicantColumns = [
     {
@@ -203,6 +206,8 @@ export default function ApplicantOverview({
           columns={applicantColumns}
           tableMinWidth="960px"
           data={recentApplicants}
+          loading={loading}
+          loadingRows={5}
           header={{
             bg: "#F8FAFC",
             padding: "11px 14px",

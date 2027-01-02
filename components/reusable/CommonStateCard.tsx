@@ -14,6 +14,8 @@ export interface CommonStateCardProps {
   iconBg?: string;
   iconColor?: string;
   className?: string;
+  /** Keeps the card in place while the numbers load: the value and the line under it become grey bars. */
+  loading?: boolean;
 }
 
 export default function CommonStateCard({
@@ -28,6 +30,7 @@ export default function CommonStateCard({
   iconBg,
   iconColor,
   className = "",
+  loading = false,
 }: CommonStateCardProps) {
   const displayTotal =
     typeof total === "number" ? total.toLocaleString() : total;
@@ -50,40 +53,53 @@ export default function CommonStateCard({
             )}
           </div>
         )}
-        <span className="text-sm font-medium text-descriptionColor">{title}</span>
+        <span className="text-sm font-medium text-descriptionColor">
+          {title}
+        </span>
       </div>
 
-      {/* Total Number */}
-      <h3 className="text-2xl sm:text-3xl font-bold text-headerColor tabular-nums mt-2.5">
-        {displayTotal}
-      </h3>
-
-      {/* Growth Badge + Description */}
-      {(growthPercentage !== undefined || badgeText) && (
-        <div className="flex items-center gap-2 mt-2">
-          <span
-            className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-xs ${
-              isPositive
-                ? "bg-primaryColor/10 text-primaryColor"
-                : "bg-red-50 text-red-500"
-            }`}
-          >
-            {isPositive ? (
-              <TrendingUp className="w-3 h-3" />
-            ) : (
-              <TrendingDown className="w-3 h-3" />
-            )}
-            <span>
-              {badgeText ?? `${isPositive ? "+" : "-"}${growthPercentage}%`}
-            </span>
-          </span>
-          {growthText && (
-            <span className="text-xs text-grayColor1">{growthText}</span>
+      {loading ? (
+        <>
+          <div className="mt-2.5 h-8 w-20 animate-pulse rounded bg-slate-200/70 sm:h-9" />
+          {(growthPercentage !== undefined || badgeText || note) && (
+            <div className="mt-2 h-4 w-28 animate-pulse rounded bg-slate-200/70" />
           )}
-        </div>
-      )}
-      {growthPercentage === undefined && !badgeText && note && (
-        <p className="mt-2 text-xs text-grayColor1">{note}</p>
+        </>
+      ) : (
+        <>
+          {/* Total Number */}
+          <h3 className="text-2xl sm:text-3xl font-bold text-headerColor tabular-nums mt-2.5">
+            {displayTotal}
+          </h3>
+
+          {/* Growth Badge + Description */}
+          {(growthPercentage !== undefined || badgeText) && (
+            <div className="flex items-center gap-2 mt-2">
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-xs ${
+                  isPositive
+                    ? "bg-primaryColor/10 text-primaryColor"
+                    : "bg-red-50 text-red-500"
+                }`}
+              >
+                {isPositive ? (
+                  <TrendingUp className="w-3 h-3" />
+                ) : (
+                  <TrendingDown className="w-3 h-3" />
+                )}
+                <span>
+                  {badgeText ?? `${isPositive ? "+" : "-"}${growthPercentage}%`}
+                </span>
+              </span>
+              {growthText && (
+                <span className="text-xs text-grayColor1">{growthText}</span>
+              )}
+            </div>
+          )}
+          {growthPercentage === undefined && !badgeText && note && (
+            <p className="mt-2 text-xs text-grayColor1">{note}</p>
+          )}
+        </>
       )}
     </div>
   );

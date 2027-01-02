@@ -8,9 +8,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
 import EmptyJobs from "./EmptyJobs";
-import { buildJobListColumns, JOB_LIST_ROW_STYLE, JOB_LIST_TABLE_HEADER, JobListTableBar, JOB_LIST_MOBILE_CARD } from "./jobListColumns";
+import {
+  buildJobListColumns,
+  JOB_LIST_ROW_STYLE,
+  JOB_LIST_TABLE_HEADER,
+  JobListTableBar,
+  JOB_LIST_MOBILE_CARD,
+  JOB_LIST_FOOTER_CLASS,
+} from "./jobListColumns";
 import { JobItem } from "./JobListCard";
-import JoblistSkleton from "./JoblistSkleton";
 
 export default function AllJobList() {
   const defaultLimit = 10;
@@ -86,7 +92,9 @@ export default function AllJobList() {
 
   const updateUrl = (updates: Record<string, string | number>) => {
     const params = new URLSearchParams(searchParams.toString());
-    Object.entries(updates).forEach(([key, val]) => params.set(key, String(val)));
+    Object.entries(updates).forEach(([key, val]) =>
+      params.set(key, String(val)),
+    );
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
@@ -94,9 +102,7 @@ export default function AllJobList() {
 
   return (
     <div className="w-full pb-10">
-      {isLoading ? (
-        <JoblistSkleton />
-      ) : isError ? (
+      {isError ? (
         <div className="bg-white rounded-xl border border-red-100 p-8 text-center max-w-md mx-auto my-8">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
           <h3 className="text-base font-bold text-headerColor">
@@ -114,35 +120,42 @@ export default function AllJobList() {
             <RefreshCw className="w-3.5 h-3.5" /> Retry
           </button>
         </div>
-      ) : rawJobs.length === 0 ? (
+      ) : !isLoading && rawJobs.length === 0 ? (
         <EmptyJobs clearAllFilters={clearAllFilters} />
       ) : (
         /* Dynamic Table and Pagination */
         <div className="space-y-4">
           <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-            <JobListTableBar title="All jobs" page={page} pageSize={pageSize} shown={rawJobs.length} total={total} />
+            <JobListTableBar title="All jobs" />
             <DynamicTable
               mobileCard={JOB_LIST_MOBILE_CARD}
               columns={columns}
               data={rawJobs}
+              // The same table, in grey, while the list loads.
+              loading={isLoading}
               header={JOB_LIST_TABLE_HEADER}
               rowStyle={JOB_LIST_ROW_STYLE}
               noDataMessage="No job positions found."
             />
-          </div>
 
-          {total > 0 && (
-            <Pagination
-              page={page}
-              pageSize={pageSize}
-              total={total}
-              totalPages={totalPages}
-              onPageChange={(p) => updateUrl({ current_page: p })}
-              showPageSize
-              onPageSizeChange={(limit) => updateUrl({ limit, current_page: 1 })}
-              pageSizeOptions={[10, 20, 30, 50]}
-            />
-          )}
+            {!isLoading && total > 0 && (
+              <div className={JOB_LIST_FOOTER_CLASS}>
+                <Pagination
+                  itemName="job"
+                  page={page}
+                  pageSize={pageSize}
+                  total={total}
+                  totalPages={totalPages}
+                  onPageChange={(p) => updateUrl({ current_page: p })}
+                  showPageSize
+                  onPageSizeChange={(limit) =>
+                    updateUrl({ limit, current_page: 1 })
+                  }
+                  pageSizeOptions={[10, 20, 30, 50]}
+                />
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

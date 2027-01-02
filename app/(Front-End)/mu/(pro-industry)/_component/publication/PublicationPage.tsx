@@ -1,6 +1,5 @@
 "use client";
 
-import StateCardSkleton from "@/components/reusable/All Skleton/StateCardSkleton";
 import CommonStateCard, {
   CommonStateCardProps,
 } from "@/components/reusable/CommonStateCard";
@@ -137,9 +136,6 @@ export default function PublicationPage() {
 
   const listPage = pagination?.current_page || currentPage;
   const listPageSize = pagination?.per_page || perPage;
-  const listTotal = pagination?.total ?? publicationsList.length;
-  const listFrom = listTotal === 0 ? 0 : (listPage - 1) * listPageSize + 1;
-  const listTo = (listPage - 1) * listPageSize + publicationsList.length;
   const hasFilters =
     Boolean(searchQuery.trim()) || networkFilter !== "all" || statusFilter !== "all";
 
@@ -370,15 +366,15 @@ export default function PublicationPage() {
       )}
 
       {/* Top Stat Cards using CommonStateCard (layout="split") */}
-      {isMyPublicationsLoading && !publicationsList.length ? (
-        <StateCardSkleton />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {stateCards.map((card) => (
-            <CommonStateCard key={card.title} {...card} />
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {stateCards.map((card) => (
+          <CommonStateCard
+            key={card.title}
+            {...card}
+            loading={isMyPublicationsLoading && !publicationsList.length}
+          />
+        ))}
+      </div>
 
       {/* Unified Publication Listings Panel */}
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
@@ -388,21 +384,6 @@ export default function PublicationPage() {
             <h2 className="text-base sm:text-lg font-bold text-headerColor">
               Your Publication Listings
             </h2>
-            <p className="mt-0.5 text-xs text-grayColor1 tabular-nums">
-              {listTotal === 0 ? (
-                "No publications to show"
-              ) : (
-                <>
-                  Showing{" "}
-                  <span className="font-semibold text-descriptionColor">
-                    {listFrom}–{listTo}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-descriptionColor">{listTotal}</span>{" "}
-                  {listTotal === 1 ? "publication" : "publications"}
-                </>
-              )}
-            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -465,6 +446,7 @@ export default function PublicationPage() {
             }}
           columns={columns}
           data={publicationsList}
+          loading={isMyPublicationsLoading && !publicationsList.length}
           tableMinWidth="1000px"
           header={{
             bg: "#F8FAFC",
@@ -492,6 +474,7 @@ export default function PublicationPage() {
         {pagination && pagination.total > 0 && (
           <div className="px-5 py-3.5 border-t border-borderColor/60 bg-[#FAFBFD]">
             <Pagination
+              itemName="publication"
               page={currentPage}
               pageSize={perPage}
               total={pagination.total}

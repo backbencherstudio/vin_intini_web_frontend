@@ -246,14 +246,9 @@ export default function AplicantDetailsPage({
       {/* Top Filter Bar */}
       <ApplicantsFilter status_count={responseData?.status_counts} />
       {/* Content Section */}
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-grayColor2 p-8 text-center my-4">
-          <div className="animate-spin w-8 h-8 border-3 border-primaryColor border-t-transparent rounded-full mx-auto mb-3" />
-          <p className="text-sm text-descriptionColor">Loading applicants...</p>
-        </div>
-      ) : isError ? (
+      {isError ? (
         <AllJobList />
-      ) : rawApplicants.length === 0 ? (
+      ) : !isLoading && rawApplicants.length === 0 ? (
         <EmptyJobs
           clearAllFilters={() => {
             router.replace(pathname, { scroll: false });
@@ -281,6 +276,7 @@ export default function AplicantDetailsPage({
           }}
             columns={columns}
             data={rawApplicants}
+            loading={isLoading}
             header={{
               position: "justify-start",
               padding: "14px 16px",

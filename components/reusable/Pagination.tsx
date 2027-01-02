@@ -12,6 +12,13 @@ interface PaginationProps {
   showPageSize?: boolean;
   onPageSizeChange?: (pageSize: number) => void;
   pageSizeOptions?: number[];
+  /**
+   * What the list holds, e.g. "publication": shows "Showing 1–10 of 24 publications"
+   * on the left of the bar. Without it the bar has only the page controls.
+   */
+  itemName?: string;
+  /** Plural of itemName when it is not itemName + "s". */
+  itemNamePlural?: string;
 }
 
 export default function Pagination({
@@ -23,6 +30,8 @@ export default function Pagination({
   showPageSize = false,
   onPageSizeChange,
   pageSizeOptions = [10, 20, 30, 50],
+  itemName,
+  itemNamePlural,
 }: PaginationProps) {
   const getPages = () => {
     if (totalPages <= 0) return [];
@@ -47,8 +56,13 @@ export default function Pagination({
   const isFirstPage = page <= 1;
   const isLastPage = totalPages === 0 || page >= totalPages;
 
-  return (
-    <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:justify-end sm:gap-3">
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+
+  const controls = (
+    <div
+      className={`${itemName ? "" : "mt-5 "}flex flex-wrap items-center justify-center gap-2 sm:justify-end sm:gap-3`}
+    >
       {/* Previous */}
       <button
         type="button"
@@ -133,5 +147,46 @@ export default function Pagination({
         </div>
       )}
     </div>
+  );
+
+  if (!itemName) return controls;
+
+  return (
+    <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+      <ListCount
+        from={from}
+        to={to}
+        total={total}
+        itemName={itemName}
+        itemNamePlural={itemNamePlural}
+      />
+      {controls}
+    </div>
+  );
+}
+
+/** "Showing 1–10 of 24 jobs", as on the left of the pagination bar. */
+export function ListCount({
+  from,
+  to,
+  total,
+  itemName,
+  itemNamePlural,
+}: {
+  from: number;
+  to: number;
+  total: number;
+  itemName: string;
+  itemNamePlural?: string;
+}) {
+  return (
+    <p className="text-xs text-grayColor1 tabular-nums sm:text-sm">
+      Showing{" "}
+      <span className="font-semibold text-descriptionColor">
+        {from}–{to}
+      </span>{" "}
+      of <span className="font-semibold text-descriptionColor">{total}</span>{" "}
+      {total === 1 ? itemName : itemNamePlural || `${itemName}s`}
+    </p>
   );
 }

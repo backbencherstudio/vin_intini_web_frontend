@@ -1,7 +1,6 @@
 "use client";
 
 import CommonStatusDropdown from "@/components/reusable/CommonStatusDropdown";
-import StateCardSkleton from "@/components/reusable/All Skleton/StateCardSkleton";
 import CommonStateCard, {
   CommonStateCardProps,
 } from "@/components/reusable/CommonStateCard";
@@ -145,9 +144,6 @@ function AddCampaignContent() {
 
   const listPage = meta?.current_page || page;
   const listPageSize = meta?.per_page || pageSize;
-  const listTotal = meta?.total ?? campaignsList.length;
-  const listFrom = listTotal === 0 ? 0 : (listPage - 1) * listPageSize + 1;
-  const listTo = (listPage - 1) * listPageSize + campaignsList.length;
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     typeFilter !== "all" ||
@@ -539,15 +535,11 @@ function AddCampaignContent() {
         </Link>
       </div>
 
-      {isLoading ? (
-        <StateCardSkleton />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {stateCards.map((card) => (
-            <CommonStateCard key={card.title} {...card} />
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        {stateCards.map((card) => (
+          <CommonStateCard key={card.title} {...card} loading={isLoading} />
+        ))}
+      </div>
 
       <div className="overflow-hidden rounded-2xl border border-borderColor/80 bg-white shadow-xs">
         <div className="flex flex-col justify-between gap-3 border-b border-borderColor/70 px-5 py-4 xl:flex-row xl:items-center">
@@ -555,20 +547,6 @@ function AddCampaignContent() {
             <h2 className="text-base font-bold text-headerColor sm:text-lg">
               Your Advertisement Listings
             </h2>
-            <p className="mt-0.5 text-xs text-grayColor1 tabular-nums">
-              {listTotal === 0 ? (
-                "No campaigns to show"
-              ) : (
-                <>
-                  Showing{" "}
-                  <span className="font-semibold text-descriptionColor">
-                    {listFrom}–{listTo}
-                  </span>{" "}
-                  of <span className="font-semibold text-descriptionColor">{listTotal}</span>{" "}
-                  {listTotal === 1 ? "campaign" : "campaigns"}
-                </>
-              )}
-            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:items-center">
@@ -605,73 +583,69 @@ function AddCampaignContent() {
           </div>
         </div>
 
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-20 text-descriptionColor">
-            <Loader2 className="h-6 w-6 animate-spin text-primaryColor" />
-            <span className="text-sm font-medium">Loading campaigns...</span>
-          </div>
-        ) : (
-          <DynamicTable
-            mobileCard={{
-              primary: "product_name",
-              actions: "actions",
-              details: ["starts_at"],
-              status: "status",
-              meta: (item: BoostCampaignItem) => (
-                <>
-                  <MobileCardFact
-                    icon={<OpenEyeIcon />}
-                    value={Number(item.total_impressions || 0).toLocaleString()}
-                    label="impressions"
-                  />
-                  <MobileCardFact
-                    icon={<MousePointerClick />}
-                    value={Number(item.total_clicks || 0).toLocaleString()}
-                    label="clicks"
-                  />
-                  <MobileCardFact
-                    icon={<BarChart3 />}
-                    value={item.ctr_formatted || `${item.ctr || 0}%`}
-                    label="CTR"
-                  />
-                </>
-              ),
-              aside: (item: BoostCampaignItem) => (
+        {/* The same table, in grey, while the campaigns load. */}
+        <DynamicTable
+          loading={isLoading}
+          mobileCard={{
+            primary: "product_name",
+            actions: "actions",
+            details: ["starts_at"],
+            status: "status",
+            meta: (item: BoostCampaignItem) => (
+              <>
                 <MobileCardFact
-                  icon={<Wallet />}
-                  value={item.amount_paid_formatted || `$${Number(item.amount_paid || 0).toFixed(2)}`}
-                  label={`· ${item.duration_days} ${item.duration_days === 1 ? "day" : "days"}`}
+                  icon={<OpenEyeIcon />}
+                  value={Number(item.total_impressions || 0).toLocaleString()}
+                  label="impressions"
                 />
-              ),
-            }}
-            columns={columns}
-            data={campaignsList}
-            tableMinWidth="1000px"
-            header={{
-              bg: "#F8FAFC",
-              padding: "12px 16px",
-              text: "#64748B",
-              fontWeight: "600",
-              fontSize: "12px",
-            }}
-            rowStyle={{
-              hover: true,
-              hoverbg: "hover:bg-slate-50/70",
-              border: "border-b last:border-b-0 border-x-0 border-borderColor/60",
-              rowClickable: true,
-              rowClick: (row: BoostCampaignItem) => setInsightsId(row.id),
-            }}
-            noDataMessage={
-              hasFilters
-                ? "No campaigns match your search or filters."
-                : "You have not boosted a product or publication yet."
-            }
-          />
-        )}
+                <MobileCardFact
+                  icon={<MousePointerClick />}
+                  value={Number(item.total_clicks || 0).toLocaleString()}
+                  label="clicks"
+                />
+                <MobileCardFact
+                  icon={<BarChart3 />}
+                  value={item.ctr_formatted || `${item.ctr || 0}%`}
+                  label="CTR"
+                />
+              </>
+            ),
+            aside: (item: BoostCampaignItem) => (
+              <MobileCardFact
+                icon={<Wallet />}
+                value={item.amount_paid_formatted || `$${Number(item.amount_paid || 0).toFixed(2)}`}
+                label={`· ${item.duration_days} ${item.duration_days === 1 ? "day" : "days"}`}
+              />
+            ),
+          }}
+          columns={columns}
+          data={campaignsList}
+          tableMinWidth="1000px"
+          header={{
+            bg: "#F8FAFC",
+            padding: "12px 16px",
+            text: "#64748B",
+            fontWeight: "600",
+            fontSize: "12px",
+          }}
+          rowStyle={{
+            hover: true,
+            hoverbg: "hover:bg-slate-50/70",
+            border: "border-b last:border-b-0 border-x-0 border-borderColor/60",
+            rowClickable: true,
+            rowClick: (row: BoostCampaignItem) => setInsightsId(row.id),
+          }}
+          noDataMessage={
+            hasFilters
+              ? "No campaigns match your search or filters."
+              : "You have not boosted a product or publication yet."
+          }
+        />
 
         {meta && meta.total > 0 && (
           <div className="border-t border-borderColor/60 bg-[#FAFBFD] px-5 py-3.5">
             <Pagination
+              itemName="campaign"
               page={listPage}
               pageSize={listPageSize}
               total={meta.total}

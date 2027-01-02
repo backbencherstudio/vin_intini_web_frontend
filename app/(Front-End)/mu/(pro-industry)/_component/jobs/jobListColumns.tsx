@@ -268,29 +268,14 @@ export function buildJobListColumns({ page = 1, pageSize = 10 }: { page?: number
   ];
 }
 
-/** "Showing 1-10 of 24 jobs" bar above a job list table. */
-export function JobListTableBar({
-  title,
-  page,
-  pageSize,
-  shown,
-  total,
-}: {
-  title: string;
-  page: number;
-  pageSize: number;
-  shown: number;
-  total: number;
-}) {
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = (page - 1) * pageSize + shown;
+/** Title bar above a job list table; the "Showing 1–10 of 24 jobs" count is in the footer under it. */
+export function JobListTableBar({ title }: { title: string }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3.5">
+    <div className="border-b border-gray-100 px-5 py-3.5">
       <h3 className="text-base font-semibold text-headerColor">{title}</h3>
-      <p className="text-xs text-grayColor1 tabular-nums">
-        Showing <span className="font-semibold text-descriptionColor">{from}–{to}</span> of{" "}
-        <span className="font-semibold text-descriptionColor">{total}</span> jobs
-      </p>
     </div>
   );
 }
+
+/** Footer of a job list panel, the same look as the Products and Publications footers. */
+export const JOB_LIST_FOOTER_CLASS = "border-t border-gray-100 bg-[#FAFBFD] px-5 py-3.5";

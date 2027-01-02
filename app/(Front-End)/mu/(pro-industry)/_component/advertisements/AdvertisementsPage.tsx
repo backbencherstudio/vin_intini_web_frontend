@@ -1,7 +1,5 @@
 "use client";
 
-import GraphSkeleton from "@/components/reusable/All Skleton/GraphSkeleton";
-import StateCardSkleton from "@/components/reusable/All Skleton/StateCardSkleton";
 import CommonStateCard, {
   CommonStateCardProps,
 } from "@/components/reusable/CommonStateCard";
@@ -128,9 +126,6 @@ export default function AdvertisementsPage() {
 
   const listPage = pagination?.current_page || page;
   const listPageSize = pagination?.per_page || pageSize;
-  const listTotal = pagination?.total ?? advertisements.length;
-  const listFrom = listTotal === 0 ? 0 : (listPage - 1) * listPageSize + 1;
-  const listTo = (listPage - 1) * listPageSize + advertisements.length;
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     statusFilter !== "all" ||
@@ -321,18 +316,11 @@ export default function AdvertisementsPage() {
   return (
     <div className="w-full space-y-6 pb-10">
       {/* Top Stat Cards */}
-      {isDashboardLoading ? (
-        <div className="space-y-4">
-          <StateCardSkleton />
-          <GraphSkeleton />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {stateCards.map((card) => (
-            <CommonStateCard key={card.title} {...card} />
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {stateCards.map((card) => (
+          <CommonStateCard key={card.title} {...card} loading={isDashboardLoading} />
+        ))}
+      </div>
 
       {/* Unified Product Listings Panel */}
       <div className="bg-white rounded-2xl border border-borderColor/80 shadow-xs overflow-hidden">
@@ -342,21 +330,6 @@ export default function AdvertisementsPage() {
             <h2 className="text-base sm:text-lg font-bold text-headerColor">
               Your Product Listings
             </h2>
-            <p className="mt-0.5 text-xs text-grayColor1 tabular-nums">
-              {listTotal === 0 ? (
-                "No products to show"
-              ) : (
-                <>
-                  Showing{" "}
-                  <span className="font-semibold text-descriptionColor">
-                    {listFrom}–{listTo}
-                  </span>{" "}
-                  of{" "}
-                  <span className="font-semibold text-descriptionColor">{listTotal}</span>{" "}
-                  products
-                </>
-              )}
-            </p>
           </div>
 
           {/* Under the title: one row on a wide screen (search a little wider); on a smaller laptop the
@@ -462,6 +435,7 @@ export default function AdvertisementsPage() {
           }}
           columns={columns}
           data={advertisements}
+          loading={isListingLoading}
           tableMinWidth="980px"
           header={{
             bg: "#F8FAFC",
@@ -483,6 +457,7 @@ export default function AdvertisementsPage() {
         {pagination && pagination.total > 0 && (
           <div className="px-5 py-3.5 border-t border-borderColor/60 bg-[#FAFBFD]">
             <Pagination
+              itemName="product"
               page={pagination.current_page || page}
               pageSize={pagination.per_page || pageSize}
               total={pagination.total}

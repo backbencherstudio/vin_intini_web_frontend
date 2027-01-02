@@ -10,10 +10,13 @@ import { formatBadge } from "@/lib/jobStatusHelper";
 
 interface RecentJobsListProps {
   recentJobs?: any[];
+  /** While the dashboard loads: grey rows shaped like the table. */
+  loading?: boolean;
 }
 
 export default function RecentJobsList({
   recentJobs = [],
+  loading = false,
 }: RecentJobsListProps) {
   const recentJobsColumns = [
     {
@@ -230,6 +233,8 @@ export default function RecentJobsList({
           }}
           columns={recentJobsColumns}
           data={recentJobs}
+          loading={loading}
+          loadingRows={3}
           tableMinWidth="960px"
           header={{
             bg: "#F8FAFC",

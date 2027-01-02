@@ -91,15 +91,23 @@ function RecruiterStateList({ cards, isLoading }: RecruiterStateListProps) {
             </div>
             <div className="mt-2">
                  <h3 className="text-3xl font-bold text-headerColor">
-                  {isLoading ? "0" : item.value}
+                  {isLoading ? (
+                    <span className="mt-1 block h-8 w-16 animate-pulse rounded bg-slate-200/70" />
+                  ) : (
+                    item.value
+                  )}
                 </h3>
               <div className="flex items-end justify-between mt-1.5">
                
-                <span
-                  className={`text-xs leading-[132%] text-lightGreenColor2/80 bg-lightGreenColor/60 px-2 py-0.5 font-semibold rounded-full `}
-                >
-                  {item.growth}
-                </span>
+                {isLoading ? (
+                  <span className="block h-5 w-24 animate-pulse rounded-full bg-slate-200/70" />
+                ) : (
+                  <span
+                    className={`text-xs leading-[132%] text-lightGreenColor2/80 bg-lightGreenColor/60 px-2 py-0.5 font-semibold rounded-full `}
+                  >
+                    {item.growth}
+                  </span>
+                )}
               </div>
             </div>
           </Link>

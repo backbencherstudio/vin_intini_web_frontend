@@ -33,11 +33,14 @@ type ActivityFeedItem = ActivityFeedEntry;
 interface RecruiterApplicantOverviewProps {
   applicantsChart?: ApplicantsChartData;
   activityFeed?: ActivityFeedItem[];
+  /** While the dashboard loads: a grey chart area and feed rows. */
+  loading?: boolean;
 }
 
 function RecruiterApplicantOverview({
   applicantsChart,
   activityFeed = [],
+  loading = false,
 }: RecruiterApplicantOverviewProps) {
   const [chartRange, setChartRange] = useState<"weekly" | "monthly" >(
     "weekly",
@@ -91,7 +94,10 @@ function RecruiterApplicantOverview({
 
         {/* Line Chart */}
         <div className="relative h-68 w-full mt-2">
-          {!hasApplicants && (
+          {loading && (
+            <div className="absolute inset-0 z-20 animate-pulse rounded-xl bg-slate-100" />
+          )}
+          {!loading && !hasApplicants && (
             <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center text-center">
               <p className="text-sm font-semibold text-headerColor">
                 No applications {chartRange === "weekly" ? "this week" : "this year"} yet
@@ -194,7 +200,19 @@ function RecruiterApplicantOverview({
           </div>
 
           <div className="  ">
-            {activityFeed.length > 0 ? (
+            {loading ? (
+              <div className="space-y-5 pt-1">
+                {[0, 1, 2].map((k) => (
+                  <div key={k} className="flex gap-3">
+                    <span className="mt-1 block h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-slate-200/70" />
+                    <div className="w-full space-y-2">
+                      <span className="block h-3.5 w-3/5 animate-pulse rounded bg-slate-200/70" />
+                      <span className="block h-3 w-full animate-pulse rounded bg-slate-200/70" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : activityFeed.length > 0 ? (
               activityFeed.map((item) => <ActivityFeedItemRow key={item.id} item={item} />)
             ) : (
               <div className="py-8 text-center text-xs text-grayColor1">

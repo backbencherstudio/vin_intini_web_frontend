@@ -60,7 +60,17 @@ interface DynamicTableProps {
    * The card reuses the table's own cells, placed by accessor (see MobileCardConfig).
    */
   mobileCard?: MobileCardConfig;
+  /** While the first page loads: grey rows shaped like the table (cards on a phone) instead of data. */
+  loading?: boolean;
+  /** How many placeholder rows to show while loading. */
+  loadingRows?: number;
 }
+
+const Bone = ({ className = "" }: { className?: string }) => (
+  <span
+    className={`block animate-pulse rounded bg-slate-200/70 ${className}`}
+  />
+);
 
 /** Where a phone card places the table's cells. */
 export interface MobileCardConfig {
@@ -135,6 +145,8 @@ export default function DynamicTable({
   className,
   rowStyle,
   mobileCard,
+  loading = false,
+  loadingRows = 6,
 }: DynamicTableProps) {
   // const totalPages = Math.ceil(data.length / itemsPerPage);
   // const data = data.slice(
@@ -202,9 +214,81 @@ export default function DynamicTable({
   const slotClass = (slot: unknown) =>
     typeof slot === "function" ? "min-w-0" : CARD_CELL;
 
+  const skeletonKeys = Array.from({ length: loadingRows }, (_, i) => i);
+  const isSerialColumn = (col: ColumnConfig) =>
+    ["no", "sl", "index", "serial"].includes(col.accessor);
+  const firstContentIndex = columns.findIndex((col) => !isSerialColumn(col));
+
+  // A phone card's outline: picture and title lines, a meta line, status and counts.
+  const skeletonCards = (
+    <ul
+      aria-hidden
+      className={
+        mobileCard?.boxed ? "space-y-3" : "divide-y divide-borderColor/60"
+      }
+    >
+      {skeletonKeys.map((k) => (
+        <li
+          key={k}
+          className={`px-4 py-4 ${mobileCard?.boxed ? "rounded-xl border border-borderColor" : ""}`}
+        >
+          <div className="flex items-start gap-3">
+            <Bone className="h-11 w-11 shrink-0 rounded-xl" />
+            <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+              <Bone className="h-3.5 w-3/5" />
+              <Bone className="h-3 w-2/5" />
+            </div>
+          </div>
+          <Bone className="mt-3.5 h-3 w-4/5" />
+          <div className="mt-3.5 flex items-center justify-between">
+            <Bone className="h-6 w-20 rounded-full" />
+            <Bone className="h-3 w-28" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  // A table row's outline, cell by cell: the first text column gets a picture and two lines.
+  const skeletonRows = skeletonKeys.map((k) => (
+    <tr
+      key={k}
+      aria-hidden
+      className={`${rowStyle?.border ? `border ${rowStyle.border}` : ""}`}
+    >
+      {columns.map((col, idx) => (
+        <td
+          key={idx}
+          style={{ width: col.width || "auto" }}
+          className="px-4 py-4"
+        >
+          {isSerialColumn(col) ? (
+            <Bone className="mx-auto h-3 w-4" />
+          ) : idx === firstContentIndex ? (
+            <div className="flex items-center gap-3">
+              <Bone className="h-11 w-11 shrink-0 rounded-xl" />
+              <div className="w-full max-w-48 space-y-2">
+                <Bone className="h-3.5 w-4/5" />
+                <Bone className="h-3 w-1/2" />
+              </div>
+            </div>
+          ) : (
+            <Bone
+              className={`h-3 ${
+                col.position === "justify-center" ? "mx-auto" : ""
+              } ${idx === columns.length - 1 ? "w-4" : "w-3/5 max-w-24"}`}
+            />
+          )}
+        </td>
+      ))}
+    </tr>
+  ));
+
   const cards = mobileCard && (
     <div className="md:hidden">
-      {data.length === 0 ? (
+      {loading ? (
+        skeletonCards
+      ) : data.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-Gray-Black-400">
           {noDataMessage}
         </p>
@@ -336,7 +420,9 @@ export default function DynamicTable({
                 </tr>
               </thead>
               <tbody>
-                {data.length > 0 ? (
+                {loading ? (
+                  skeletonRows
+                ) : data.length > 0 ? (
                   data.map((row, i) => {
                     const checkFields = rowStyle?.rowClickCheck
                       ? rowStyle.rowClickCheck.split(",").map((f) => f.trim())
